@@ -110,8 +110,10 @@ class BoardLocator:
                         top=y-row*size
                         if top < -1 or top+8*size>h+1: continue
                         votes[(round(left/3),round(top/3))]+=1
-            for (vx,vy),count in votes.most_common(10):
-                if count<10: continue
+            # Fractional grid pitch can split votes for the true origin between
+            # adjacent bins. Verify every origin with enough support.
+            for (vx,vy),count in votes.most_common():
+                if count<10: break
                 # Refine voting bins using the observed square edges.
                 lefts=[x-round((x-vx*3)/size)*size for x,_,_ in tiles]
                 tops=[y-round((y-vy*3)/size)*size for _,y,_ in tiles]
@@ -121,6 +123,8 @@ class BoardLocator:
                 score=self.confidence(small,region)
                 if score>=.88:
                     actual=BoardRegion(round(region.x/scale),round(region.y/scale),round(region.size/scale),score)
+                    if score == 1.0 and previous is None:
+                        return self.refine(image, actual)
                     distance=0 if previous is None else abs(actual.x-previous.x)+abs(actual.y-previous.y)+abs(actual.size-previous.size)
                     proposals.append((score,-distance,actual))
         return self.refine(image,max(proposals,key=lambda p:p[:2])[2]) if proposals else None

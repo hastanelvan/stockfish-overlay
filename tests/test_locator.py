@@ -6,8 +6,8 @@ from board_locator import BoardLocator, BoardRegion
 from test_tracker import render
 
 class LocatorTests(unittest.TestCase):
-    def screen(self, x=170,y=90,size=480):
-        image=np.full((900,1400,3),40,dtype=np.uint8)
+    def screen(self, x=170,y=90,size=480,screen_shape=(900,1400)):
+        image=np.full((*screen_shape,3),40,dtype=np.uint8)
         board=render(chess.Board())
         if size!=480: board=cv2.resize(board,(size,size))
         image[y:y+size,x:x+size]=board
@@ -23,6 +23,14 @@ class LocatorTests(unittest.TestCase):
                 self.assertLessEqual(abs(region.y-y),5)
                 self.assertLessEqual(abs(region.size-size),8)
                 previous=region
+
+    def test_fractional_tile_pitch_at_adjacent_screen_positions(self):
+        # At 1920 px wide, a native 60 px square becomes 37.5 search pixels.
+        for x, y in [(480, 160), (479, 160), (480, 161)]:
+            with self.subTest(x=x, y=y):
+                region = BoardLocator().find(self.screen(x, y, screen_shape=(1080, 1920)))
+                self.assertIsNotNone(region)
+                self.assertEqual((region.x, region.y, region.size), (x, y, 480))
 
     def test_reject_empty_and_obscured(self):
         self.assertIsNone(BoardLocator().find(np.full((600,900,3),50,dtype=np.uint8)))
