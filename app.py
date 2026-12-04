@@ -137,7 +137,7 @@ class Analyzer(QThread):
     failure = Signal(str)
     variations = Signal(object)  # Ranked alternative root moves, not successive plies.
 
-    def __init__(self, fen: str, executable: str, seconds: float, session=None, multipv=1,
+    def __init__(self, fen: str | chess.Board, executable: str, seconds: float, session=None, multipv=1,
                  elo=None, human_like=False, last_move=None):
         super().__init__()
         self.multipv = multipv
@@ -146,14 +146,15 @@ class Analyzer(QThread):
         self.human_like = human_like
         self.last_move = last_move
         self.session = session
-        self.fen = fen
+        # Snapshot the known moves before the UI can advance the live board.
+        self.position = fen.copy() if isinstance(fen, chess.Board) else fen
         self.executable = executable
         self.seconds = seconds
 
     def run(self):
         engine = None
         try:
-            position = chess.Board(self.fen)
+            position = chess.Board(self.position) if isinstance(self.position, str) else self.position
             if position.is_game_over():
                 self.failure.emit("Oyun bu konumda bitmiş; önerilecek hamle yok.")
                 return
@@ -422,7 +423,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(hide_button)
 
         self.best_move = None
-        self.last_capture_position = None
+        self._played_board: chess.Board | None = None
+        self._current_analysis: Analyzer | None = None
         self.uci_entry = QLineEdit()
         self.uci_entry.setPlaceholderText("Örn. e2e4 (hamleyi elle uygula)")
         apply_move = QPushButton("Hamleyi uygula")
@@ -442,6 +444,15 @@ class MainWindow(QMainWindow):
         notes.setWordWrap(True)
         layout.addWidget(notes)
         self.setCentralWidget(root)
+        self.fen_entry.textChanged.connect(self.position_changed)
+
+    def position_changed(self):
+        self._played_board = None
+        self._current_analysis = None
+        self.best_move = None
+        self.overlay.set_move(None)
+        self.overlay.hide()
+        self.status_label.setText("Konum değişti. Güncel konum için yeniden analiz et.")
 
     def choose_engine(self):
         path, _ = QFileDialog.getOpenFileName(self, "Stockfish çalıştırılabilir dosyası", "", "Windows uygulaması (*.exe);;Tüm dosyalar (*)")
@@ -460,14 +471,22 @@ class MainWindow(QMainWindow):
             self.analyze()
 
     def choose_area(self):
+        if self.picker is not None and self.picker.isVisible():
+            self.picker.activateWindow()
+            return
         self.overlay.hide()
         self.picker = RegionPicker()
         self.picker.selected.connect(self.area_selected)
-        self.picker.cancelled.connect(lambda: self.status_label.setText("Tahta seçimi iptal edildi."))
+        self.picker.cancelled.connect(self.area_cancelled)
         self.picker.show()
         self.picker.activateWindow()
 
+    def area_cancelled(self):
+        self.picker = None
+        self.status_label.setText("Tahta seçimi iptal edildi.")
+
     def area_selected(self, area: QRect):
+        self.picker = None
         self.overlay.set_board(area)
         self.status_label.setText(f"Tahta seçildi: {area.width()} × {area.height()} px. Şimdi analiz et.")
         if self.overlay.uci:
@@ -481,6 +500,14 @@ class MainWindow(QMainWindow):
         else:
             self.status_label.setText("Önce tahta seçip bir hamle analiz et.")
 
+    def _input_board(self):
+        if self._played_board is not None:
+            return self._played_board
+        board = chess.Board(self.fen_entry.text().strip())
+        if not board.is_valid():
+            raise ValueError("FEN'deki pozisyon geçerli değil.")
+        return board
+
     def analyze(self):
         path = self.engine_path.text().strip().strip('"')
         if not Path(path).is_file():
@@ -490,9 +517,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Tahta seçilmedi", "Önce ekrandan satranç tahtasını seç.")
             return
         try:
-            board = chess.Board(self.fen_entry.text().strip())
-            if not board.is_valid():
-                raise ValueError("FEN'deki pozisyon geçerli değil.")
+            board = self._input_board()
         except ValueError as exc:
             QMessageBox.warning(self, "FEN hatası", str(exc))
             return
@@ -502,12 +527,9 @@ class MainWindow(QMainWindow):
         self.strength.setEnabled(False)
         self.human_like.setEnabled(False)
         self.status_label.setText("Stockfish analiz ediyor...")
-        fen = board.fen()
-        last_move = None
-        if self.last_capture_position and self.last_capture_position[0] == fen:
-            last_move = self.last_capture_position[1]
-        self.worker = Analyzer(fen, path, self.seconds.value(), elo=self.strength.currentData(),
-                               human_like=self.human_like.isChecked(), last_move=last_move)
+        self.worker = Analyzer(board, path, self.seconds.value(), elo=self.strength.currentData(),
+                               human_like=self.human_like.isChecked(), last_move=last_capture(board))
+        self._current_analysis = self.worker
         self.worker.success.connect(self.analysis_done)
         self.worker.failure.connect(self.analysis_failed)
         self.worker.finished.connect(lambda: self.analyze_button.setEnabled(True))
@@ -516,40 +538,42 @@ class MainWindow(QMainWindow):
         self.worker.start()
 
     def analysis_done(self, uci, san, score):
+        if self._current_analysis is None or self.sender() is not self._current_analysis:
+            return
         self.best_move = uci
         self.overlay.set_move(uci)
         self.overlay.show()
         self.status_label.setText(f"{self.worker.effective_strength_text} | Önerilen hamle: {san} ({uci}) | {score}")
 
     def analysis_failed(self, message):
+        if self._current_analysis is None or self.sender() is not self._current_analysis:
+            return
         self.status_label.setText(f"Analiz hatası: {message}")
 
     def apply_uci(self):
         try:
-            board = chess.Board(self.fen_entry.text().strip())
-            if not board.is_valid():
-                raise ValueError("FEN'deki pozisyon geçerli değil.")
+            board = self._input_board()
             move = chess.Move.from_uci(self.uci_entry.text().strip().lower())
             if move not in board.legal_moves:
                 raise ValueError("Bu konum için yasal bir hamle değil.")
-            capture = board.is_capture(move)
             board.push(move)
-            fen = board.fen()
-            self.last_capture_position = (fen, move) if capture else None
-            self.fen_entry.setText(fen)
+            self.fen_entry.setText(board.fen())
+            self._played_board = board
             self.uci_entry.clear()
-            self.overlay.set_move(None)
-            self.overlay.hide()
             self.status_label.setText("Hamle uygulandı. Güncel konum için yeniden analiz et.")
         except ValueError as exc:
             QMessageBox.warning(self, "Hamle hatası", str(exc))
 
     def closeEvent(self, event):
+        self._current_analysis = None
         self.overlay.close()
         if self.picker:
             self.picker.close()
         if self.worker is not None and self.worker.isRunning():
-            self.worker.wait(12000)  # engine subprocess is allowed to finish before closing
+            if not self.worker.wait(12000):
+                event.ignore()
+                self.status_label.setText("Motor kapanıyor; birkaç saniye sonra tekrar kapat.")
+                return
         super().closeEvent(event)
 
 

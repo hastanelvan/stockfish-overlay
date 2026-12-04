@@ -48,7 +48,7 @@ If an image is ambiguous or does not match a legal transition, the tracker retai
 - **Windows** (the intended desktop target; Windows behavior has not been fully end-to-end tested)
 - **Python 3.11 or 3.12**, with the Python launcher `py` available for the batch-file setup
 - A separate, locally downloaded **Stockfish UCI executable** (not included in this repository)
-- Dependencies in [`requirements.txt`](requirements.txt): PySide6, python-chess (`chess`), NumPy, and OpenCV
+- Dependencies in [`requirements.txt`](requirements.txt): PySide6-Essentials, python-chess (`chess`), NumPy, and OpenCV
 - A single visible, square, clearly patterned chessboard on the **primary monitor**
 
 Download the Stockfish engine from [stockfishchess.org](https://stockfishchess.org/). Stockfish is a third-party engine distributed under its own license; see the official [Stockfish repository](https://github.com/official-stockfish/Stockfish).
@@ -101,7 +101,7 @@ stockfish-overlay/
 
 ## Tests
 
-The tests cover synthetic board tracking, midgame recognition, reference import, capture sequences, board orientation, castling, en passant, promotion, board detection and recovery, engine strength and style, and the automatic UI flow.
+The tests cover synthetic board tracking, midgame recognition, reference import, capture sequences, board orientation, castling, en passant, promotion, board detection and recovery, engine strength and style, and both manual and automatic UI flows.
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests -v

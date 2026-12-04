@@ -36,6 +36,7 @@ The `tests/` directory covers the following behavior.
 - `test_locator.py`: synthetic-board localization, relocation, resizing, obscuring, and highlights.
 - `test_piece_templates.py` covers the built-in visual references and screenshot import.
 - `test_engine.py` covers Elo settings, selection of the final UCI move, human-like tie-breaking and session reuse. The engine-backed case uses an external Stockfish binary.
+- `test_ui_regressions.py` covers stale analysis results, manual move history, and the board selection window.
 - `test_auto_ui.py`: Qt automatic-tracking flow, conditional on an external Stockfish binary.
 
 These tests primarily use **synthetic boards**. They do not establish performance on live websites or unseen visual themes. Engine-backed tests are skipped if `STOCKFISH_TEST_ENGINE` is not configured.

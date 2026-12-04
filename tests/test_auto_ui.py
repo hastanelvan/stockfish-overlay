@@ -64,6 +64,7 @@ class AutoFlowTests(unittest.TestCase):
         board.push_uci('e2e4')
         self.display(render(board))
         self.until(lambda: window.last_analyzed_fen == board.fen())
+        self.assertEqual(window.worker.position.move_stack, board.move_stack)
         window.screen[:] = 40
         self.until(lambda: not window.board_visible)
         self.display(render(board), 50, 180, 400)

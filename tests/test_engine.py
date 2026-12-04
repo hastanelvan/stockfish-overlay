@@ -49,6 +49,27 @@ class StrengthTests(unittest.TestCase):
         self.assertEqual(results[0][0]["score"], "+0.20")
         self.assertEqual(self.engine.analysis.call_args.kwargs["options"], {"UCI_LimitStrength": True, "UCI_Elo": 2500})
 
+    def test_analysis_passes_snapshot_with_repetition_history(self):
+        board = chess.Board()
+        moves = ['g1f3', 'g8f6', 'f3g1', 'f6g8'] * 2
+        for uci in moves:
+            board.push_uci(uci)
+        session = MagicMock()
+        session.get.return_value = self.engine
+        analysis = self.engine.analysis.return_value.__enter__.return_value
+        analysis.wait.return_value = chess.engine.BestMove(board.parse_san("e4"), None)
+        analysis.multipv = []
+        worker = Analyzer(board, "engine", .1, session)
+        errors = []
+        worker.failure.connect(errors.append)
+        board.push_san("e4")
+        worker.run()
+        self.assertFalse(errors, errors)
+        position = self.engine.analysis.call_args.args[0]
+        self.assertEqual([move.uci() for move in position.move_stack], moves)
+        self.assertTrue(position.is_repetition(3))
+
+
 class HumanMoveTests(unittest.TestCase):
     def test_sound_development_keeps_black_perspective_and_elo_anchor(self):
         board = chess.Board()

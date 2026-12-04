@@ -67,6 +67,22 @@ class TrackerTests(unittest.TestCase):
         tracker.board=board.copy();tracker.transition_cache.clear()
         self.advance(tracker,board,'a7a8n')
 
+    def test_promotion_waits_for_two_matching_piece_choices(self):
+        tracker = BoardTracker(render(chess.Board()))
+        board = chess.Board('7k/P7/8/8/8/8/8/7K w - - 0 1')
+        tracker.resync(render(board), board.turn)
+        preview = board.copy()
+        preview.remove_piece_at(chess.A7)
+        for piece_type in (chess.PAWN, chess.PAWN, chess.KNIGHT, chess.QUEEN):
+            preview.set_piece_at(chess.A8, chess.Piece(piece_type, chess.WHITE))
+            result = tracker.observe(render(preview))
+            self.assertFalse(result and result.moves)
+            self.assertEqual(tracker.board.fen(), board.fen())
+        board.push_uci('a7a8q')
+        result = tracker.observe(render(board))
+        self.assertEqual(result.moves, ['a7a8q'])
+        self.assertEqual(tracker.board.fen(), board.fen())
+
     def test_castling_and_en_passant(self):
         for fen,move in [('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1','e1g1'),
                          ('7k/8/8/3pP3/8/8/8/7K w - d6 0 1','e5d6')]:

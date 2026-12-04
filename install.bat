@@ -6,7 +6,20 @@ if errorlevel 1 (
  pause
  exit /b 1
 )
-if not exist ".venv\Scripts\python.exe" py -m venv .venv
+if not exist ".venv\Scripts\python.exe" (
+ py -3.12 --version >nul 2>nul
+ if errorlevel 1 (
+  py -3.11 --version >nul 2>nul
+  if errorlevel 1 (
+   echo Python 3.12 veya 3.11 kurup tekrar dene.
+   pause
+   exit /b 1
+  )
+  py -3.11 -m venv .venv
+ ) else (
+  py -3.12 -m venv .venv
+ )
+)
 if errorlevel 1 (
  echo Python sanal ortami olusturulamadi.
  pause

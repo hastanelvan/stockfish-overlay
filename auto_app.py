@@ -507,7 +507,7 @@ class AutoWindow(QMainWindow):
             self.busy_capture = False
 
     def request_analysis(self):
-        if not self.tracker or not self.pending_analysis or not self.board_visible or not self.last_capture_ok:
+        if not self.running or not self.tracker or not self.pending_analysis or not self.board_visible or not self.last_capture_ok:
             return
         if self.worker is not None and self.worker.isRunning():
             return
@@ -525,7 +525,7 @@ class AutoWindow(QMainWindow):
         if fen == self.last_analyzed_fen:
             self.pending_analysis = False
             return
-        self.worker = Analyzer(fen, self.engine.text().strip().strip('"'), self.seconds.value(),
+        self.worker = Analyzer(board, self.engine.text().strip().strip('"'), self.seconds.value(),
                                self.engine_session, multipv=3, elo=self.strength.currentData(),
                                human_like=self.human_like.isChecked(),
                                last_move=last_capture(board))
@@ -555,6 +555,7 @@ class AutoWindow(QMainWindow):
 
     def closeEvent(self, event):
         self.running = False
+        self.generation += 1
         self.locator_generation += 1
         self.timer.stop()
         self.overlay.close()
