@@ -1,10 +1,27 @@
 # Stockfish Overlay — Visual Chessboard Tracking & Analysis
 
+[![Project code license: MIT](https://img.shields.io/badge/project%20code-MIT-blue)](LICENSE)
+[![python-chess dependency license: GPL-3.0-or-later](https://img.shields.io/badge/python--chess-GPL--3.0--or--later-blue)](https://github.com/niklasf/python-chess#license)
+
 A Python desktop prototype that reads a visible chess position, follows subsequent moves, and displays **up to three Stockfish suggestions** as transparent, click-through arrows. You can open an analysis board at the opening, middlegame, or endgame.
 
 Built as a hands-on project in **computer vision, state estimation, constraint-based inference, desktop UI development, and engine integration**. It is intended for personal chess study and engine-permitted practice—not for unauthorized assistance in live competitive games.
 
 > **Status:** Experimental / proof of concept. The repository includes source code and automated tests; behavior has not been comprehensively validated on real Windows installations, chess websites, screen layouts, or piece themes.
+
+## Install and run on Windows
+
+1. Download **Source code (zip)** from the [GitHub Releases page](https://github.com/hastanelvan/stockfish-overlay/releases) and extract it to a writable folder. A Git clone also works.
+2. Install **Python 3.12 or 3.11** with the Windows launcher (`py`). Separately download and extract **Stockfish for Windows** and remember the location of the engine `.exe`. The batch files install the Python packages and start the overlay. You supply the engine. [Python for Windows](https://www.python.org/downloads/windows/) · [Stockfish downloads](https://stockfishchess.org/download/)
+3. Run **`install.bat`** to create `.venv` and install Python dependencies.
+4. Run **`run_auto.bat`** to launch the automatic tracker.
+5. In the app, click **Dosya seç** (Choose file) and select the local Stockfish `.exe`.
+6. Open the position you want to study and keep the whole board visible on your primary display.
+7. Set **Siyah taşlar altta** if Black is at the bottom, then click **Otomatik takibi başlat** (Start automatic tracking).
+
+![Example analysis board with White to move. The green arrow shows d3 and the two red arrows show d4 and b4.](docs/overlay-preview.png)
+
+*White to move in the Italian Game. The overlay shows Stockfish's first choice in green (d3) and two alternatives in red (d4 and b4). All three arrows belong to the same turn.*
 
 ## What it does
 
@@ -32,7 +49,7 @@ BoardTracker: recognize the visible pieces from built-in or saved templates
 Legal transition search (python-chess) + uncertainty checks
         |
         v
-Verified board position (FEN)
+Verified board position and known move history
         |
         v
 Stockfish UCI analysis at the selected strength and style
@@ -40,6 +57,8 @@ Stockfish UCI analysis at the selected strength and style
         v
 PySide6 click-through arrow overlay
 ```
+
+A FEN string describes a single position. During continuous tracking, the app also passes the moves it has observed to Stockfish so the engine can account for repetitions. A fresh screen read starts a new history.
 
 If an image is ambiguous or does not match a legal transition, the tracker retains the last confirmed position instead of blindly applying a move. This reduces some failure modes, but does not guarantee correct recognition across arbitrary themes or animations.
 
@@ -53,17 +72,7 @@ If an image is ambiguous or does not match a legal transition, the tracker retai
 
 Download the Stockfish engine from [stockfishchess.org](https://stockfishchess.org/). Stockfish is a third-party engine distributed under its own license; see the official [Stockfish repository](https://github.com/official-stockfish/Stockfish).
 
-## Installation and running
-
-### Option A — Windows batch files
-
-1. Clone or download this repository.
-2. Extract it to a writable directory.
-3. Run **`install.bat`** to create `.venv` and install Python dependencies.
-4. Run **`run_auto.bat`** to launch the automatic tracker.
-5. In the app, click **Dosya seç** (Choose file) and select the local Stockfish `.exe`.
-6. Open the position you want to study and keep the whole board visible on your primary display.
-7. Set **Siyah taşlar altta** if Black is at the bottom, then click **Otomatik takibi başlat** (Start automatic tracking).
+## Using the tracker
 
 If the app has difficulty reading a different piece set, expand **Konumu düzelt veya yeniden oku**, select **Taş teması için örnek resim seç…**, and import a separate screenshot of that set in its standard starting arrangement. A tight crop of the 8 × 8 board works well. The app saves the theme for future sessions.
 
@@ -71,7 +80,7 @@ If the app has difficulty reading a different piece set, expand **Konumu düzelt
 
 When a game opens mid-position, last-move highlights or a king in check can reveal whose turn it is. If both turns are plausible, the app shows White as an assumption and can correct it on the next observed move. For an immediate correction, choose the side to move and click **Yeniden oku ve devam et**. The same panel accepts known castling rights such as `Kq`. You can also show suggestions only on the bottom player's turn and adjust the analysis time.
 
-### Option B — command line
+### Running from the command line
 
 ```powershell
 py -3.11 -m venv .venv
@@ -137,8 +146,11 @@ For implementation details and a reproducible validation checklist, see [TECHNIC
 
 Use this project for **offline analysis, self-study, or settings that explicitly allow engine assistance**. Do not use it to gain unauthorized assistance in rated, competitive, or otherwise restricted live games. Respect the rules of the chess platform or event.
 
-## Licensing
+## Licensing and credits
 
-The Stockfish binary is **not bundled**.
+- **Stockfish Overlay.** The original application source is available under the [MIT License](LICENSE).
+- **python-chess.** This separate Python library by Niklas Fiekas provides legal move generation, board state, and the UCI connection to Stockfish. It is installed as the `chess` package and is licensed under the GNU GPL version 3 or later. [Library and license](https://github.com/niklasf/python-chess#license)
+- **Chess pieces.** The built-in recognition templates use Colin M. L. Burnett's Cburnett piece designs through `chess.svg`. The README preview places the pieces on an example board and adds the application's arrows. The preview is shared under CC BY-SA 3.0. [Artwork source](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent) · [SVG rendering credits](https://python-chess.readthedocs.io/en/latest/svg.html) · [Preview license](https://creativecommons.org/licenses/by-sa/3.0/)
+- **Stockfish.** The engine is a separate GPLv3 project. This source release and the Windows batch files leave the engine download to the user. [Stockfish license](https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt)
 
-The original source code is licensed under the MIT License. Stockfish and third-party Python dependencies retain their own licenses.
+Other Python dependencies retain their respective licenses.
