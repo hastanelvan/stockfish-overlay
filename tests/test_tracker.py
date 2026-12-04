@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import numpy as np
@@ -39,6 +40,45 @@ class TrackerTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertTrue(result.moves, result.message)
         self.assertEqual(tracker.board.fen(),board.fen())
+
+    def test_only_identical_confirmed_frames_skip_recognition(self):
+        board = chess.Board()
+        image = render(board)
+        tracker = BoardTracker(image)
+        tracker.observe(image)
+        with patch.object(tracker, 'features', wraps=tracker.features) as features:
+            tracker.observe(image.copy())
+            features.assert_not_called()
+
+            # A single changed pixel in a reused input buffer must be checked.
+            image[0, 0, 0] ^= 1
+            tracker.observe(image)
+            features.assert_called_once()
+            self.assertTrue(tracker.last_position_matches)
+
+            board.push_uci('e2e4')
+            moved = render(board)
+            self.assertIsNone(tracker.observe(moved))
+            self.assertFalse(tracker.last_position_matches)
+            # Returning to the original frame must break the candidate's streak.
+            self.assertIsNone(tracker.observe(image))
+            self.assertTrue(tracker.last_position_matches)
+            self.assertIsNone(tracker.observe(moved))
+            self.assertEqual(tracker.observe(moved).moves, ['e2e4'])
+            features.reset_mock()
+            self.assertIsNone(tracker.observe(moved.copy()))
+            features.assert_not_called()
+
+    def test_resync_discards_the_previous_confirmed_frame(self):
+        board = chess.Board()
+        original = render(board)
+        tracker = BoardTracker(original)
+        tracker.observe(original)
+        board.push_uci('e2e4')
+        tracker.resync(render(board), board.turn)
+        tracker.observe(original)
+        self.assertFalse(tracker.last_position_matches)
+        self.assertEqual(tracker.board.board_fen(), board.board_fen())
 
     def test_capture_sequence_both_orientations(self):
         for flipped in (False,True):

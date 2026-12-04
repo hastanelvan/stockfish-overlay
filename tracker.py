@@ -411,6 +411,7 @@ class BoardTracker:
         if not board.is_valid():
             raise CalibrationError('Tanınan konum geçerli değil. Hamle sırasını ve görüntüyü kontrol et.')
         self.board = board
+        self._confirmed_frame = None
         self.turn_assumed = assumed
         self.last_observed = self.expected(board)
         self.last_position_matches = True
@@ -431,6 +432,10 @@ class BoardTracker:
         Requires two consecutive matching captures; otherwise waits for animation
         to finish. Can catch up by two plies if screenshots skip both moves.
         """
+        if self._confirmed_frame is not None and np.array_equal(image, self._confirmed_frame):
+            return None
+        # A changed frame must pass recognition before repeats can use this shortcut.
+        self._confirmed_frame = None
         features = self.features(image)
         observed = self.occupancy(features)
         self.last_observed = observed
@@ -452,6 +457,7 @@ class BoardTracker:
 
         self.last_position_matches = matches(self.board)
         if self.last_position_matches:
+            self._confirmed_frame = image.copy()
             self.streak = 0
             self.last_candidate = None
             self.missed = 0
@@ -492,6 +498,7 @@ class BoardTracker:
             self.missed += 1
             return Recognition(self.board.copy(), [], 'Görüntü belirsiz; taşların netleşmesi bekleniyor.')
         moves, self.board = best[2], best[3]
+        self._confirmed_frame = image.copy()
         self.last_position_matches = True
         self.turn_assumed = False
         self.streak = 0

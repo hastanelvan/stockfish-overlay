@@ -67,9 +67,11 @@ class AutoFlowTests(unittest.TestCase):
         self.assertEqual(window.worker.position.move_stack, board.move_stack)
         window.screen[:] = 40
         self.until(lambda: not window.board_visible)
+        self.assertFalse(window.overlay.isVisible())
+        board.push_uci('e7e5')
         self.display(render(board), 50, 180, 400)
         self.until(lambda: window.board_visible and window.overlay.board_area.width() == 400
-                   and window.overlay.isVisible())
+                   and window.last_analyzed_fen == board.fen() and window.overlay.isVisible())
         self.assertEqual(window.tracker.board.fen(), board.fen())
 
     def test_midgame_strength_change_and_jump(self):
