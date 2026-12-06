@@ -60,6 +60,8 @@ Stockfish UCI analysis at the selected strength and style
 PySide6 click-through arrow overlay
 ```
 
+The app keeps capturing the board while tracking. If the captured board image matches the last confirmed image pixel for pixel, the tracker skips piece recognition for that frame. As soon as a pixel changes, it checks the pieces again.
+
 A FEN string describes a single position. During continuous tracking, the app also passes the moves it has observed to Stockfish so the engine can account for repetitions. A fresh screen read starts a new history.
 
 If an image is ambiguous or does not match a legal transition, the tracker retains the last confirmed position instead of blindly applying a move. This reduces some failure modes, but does not guarantee correct recognition across arbitrary themes or animations.
@@ -114,6 +116,8 @@ stockfish-overlay/
 ## Tests
 
 The tests cover synthetic board tracking, midgame recognition, reference import, capture sequences, board orientation, castling, en passant, promotion, board detection and recovery, engine strength and style, and both manual and automatic UI flows.
+
+**Beta.2 validation.** All 41 automated tests passed on Windows with Stockfish 19. In a separate check on locally rendered browser boards, the tracker followed all 54 expected moves across six combinations of piece theme (built-in Cburnett and imported Merida) and browser scale (100%, 125% and 150%). The sequences included captures, castling and promotion.
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests -v
