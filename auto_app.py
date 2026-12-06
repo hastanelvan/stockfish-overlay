@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget, QLineEdit, QComboBox, QFrame, QGroupBox, QScrollArea,
 )
 
+from i18n import InterfaceLanguage, Message
 from app import EngineSession, Analyzer, Overlay, RegionPicker, StrengthChooser, last_capture
 from piece_templates import import_reference_image
 from tracker import BoardTracker, CalibrationError
@@ -28,7 +29,9 @@ from board_locator import BoardLocator, BoardRegion, DetectionWorker
 class AutoWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('Stockfish Overlay — Otomatik Antrenman')
+        self.settings = QSettings('OverlayLab', 'StockfishOverlay')
+        self.language = InterfaceLanguage(self.settings)
+        self.language.bind(self.setWindowTitle, 'Stockfish Overlay — Automatic Training')
         self.setMinimumWidth(550)
         self.overlay = Overlay()
         self.picker = None
@@ -55,7 +58,6 @@ class AutoWindow(QMainWindow):
         self.timer.timeout.connect(self.tick)
         self.timer.setInterval(100)
 
-        self.settings = QSettings('OverlayLab', 'StockfishOverlay')
         data_dir = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)
         self.profile_path = Path(data_dir) / 'OverlayLab' / 'StockfishOverlay' / 'piece-theme.npz'
         self.setMinimumWidth(580)
@@ -96,7 +98,7 @@ class AutoWindow(QMainWindow):
         lay.setSpacing(18)
 
         def label(text, name='muted', wrap=True):
-            item = QLabel(text)
+            item = self.language.widget(QLabel, text)
             item.setObjectName(name)
             item.setWordWrap(wrap)
             return item
@@ -111,51 +113,54 @@ class AutoWindow(QMainWindow):
             lay.addWidget(frame)
             return layout
 
-        lay.addWidget(label('STOCKFISH / ANALİZ YARDIMCISI', 'eyebrow'))
-        lay.addWidget(label('Tahtaya odaklan.', 'title'))
-        lay.addWidget(label('Otomatik tahta takibi · Canlı analiz · Üç hamle önerisi'))
-        engine_card = card('01  Motor ve takip')
+        header = QHBoxLayout()
+        header.addWidget(label('STOCKFISH / ANALYSIS ASSISTANT', 'eyebrow'), 1)
+        header.addWidget(self.language.toggle_button)
+        lay.addLayout(header)
+        lay.addWidget(label('Focus on the board.', 'title'))
+        lay.addWidget(label('Automatic board tracking · Live analysis · Three suggested moves'))
+        engine_card = card('01  Engine and tracking')
         self.engine = QLineEdit(self.settings.value('engine', ''))
-        self.engine.setPlaceholderText('Stockfish dosyasını seç…')
-        browse = QPushButton('Dosya seç')
+        self.language.bind(self.engine.setPlaceholderText, 'Choose the Stockfish executable…')
+        browse = self.language.widget(QPushButton, 'Choose file')
         browse.clicked.connect(self.browse_engine)
         row = QHBoxLayout()
         row.addWidget(self.engine, 1)
         row.addWidget(browse)
         engine_card.addLayout(row)
         options = QFormLayout()
-        self.strength = StrengthChooser()
+        self.strength = StrengthChooser(self.language)
         saved_elo = self.settings.value('elo', 0, type=int)
         if saved_elo and self.strength.findData(saved_elo) >= 0:
             self.strength.setCurrentIndex(self.strength.findData(saved_elo))
         self.strength.currentIndexChanged.connect(self.strength_changed)
-        options.addRow('Motor gücü', self.strength)
-        self.human_like = QCheckBox('İnsana benzer hamleler')
-        self.human_like.setToolTip('Yakın değerlendirmeli hamlelerde doğal gelişim ve rok gibi tercihleri öne çıkarır.')
+        options.addRow(self.language.widget(QLabel, 'Engine strength'), self.strength)
+        self.human_like = self.language.widget(QCheckBox, 'Human-like moves')
+        self.language.bind(self.human_like.setToolTip, 'Favor development and castling when evaluations are close.')
         self.human_like.setChecked(self.settings.value('human_like', False, type=bool))
         self.human_like.toggled.connect(self.strength_changed)
-        options.addRow('Oyun tarzı', self.human_like)
+        options.addRow(self.language.widget(QLabel, 'Playing style'), self.human_like)
         engine_card.addLayout(options)
-        self.black_bottom = QCheckBox('Siyah taşlar altta')
+        self.black_bottom = self.language.widget(QCheckBox, 'Black at the bottom')
         self.black_bottom.toggled.connect(self.set_orientation)
-        self.only_bottom = QCheckBox('Önerileri yalnızca benim sıramda göster')
+        self.only_bottom = self.language.widget(QCheckBox, 'Show suggestions only on my turn')
         self.only_bottom.toggled.connect(self.sync_arrow_turn)
         engine_card.addWidget(self.black_bottom)
         engine_card.addWidget(self.only_bottom)
         row = QHBoxLayout()
-        row.addWidget(label('Hamle başına analiz süresi'))
+        row.addWidget(label('Analysis time per move'))
         self.seconds = QDoubleSpinBox()
         self.seconds.setRange(.1, 3.)
         self.seconds.setValue(.35)
         self.seconds.setSingleStep(.05)
-        self.seconds.setSuffix(' sn')
+        self.language.bind(self.seconds.setSuffix, ' s')
         row.addWidget(self.seconds)
         engine_card.addLayout(row)
-        engine_card.addWidget(label('Analiz etmek istediğin konumu ekranda açık tut. Takip bu konumdan başlar.'))
-        self.start_button = QPushButton('Otomatik takibi başlat')
+        engine_card.addWidget(label('Keep the position you want to analyze visible. Tracking starts there.'))
+        self.start_button = self.language.widget(QPushButton, 'Start automatic tracking')
         self.start_button.setObjectName('primary')
         self.start_button.clicked.connect(self.start_tracking)
-        self.stop_button = QPushButton('Durdur')
+        self.stop_button = self.language.widget(QPushButton, 'Stop')
         self.stop_button.clicked.connect(self.stop_tracking)
         self.stop_button.setEnabled(False)
         actions = QHBoxLayout()
@@ -163,19 +168,21 @@ class AutoWindow(QMainWindow):
         actions.addWidget(self.stop_button)
         engine_card.addLayout(actions)
 
-        live_card = card('02  Canlı durum')
-        legend = QLabel('<span style="color:#78dca7">● Seçilen hamle</span> &nbsp; '
-                        '<span style="color:#f07883">● 2. ve 3. alternatif</span>')
+        live_card = card('02  Live status')
+        legend = self.language.widget(QLabel, Message(
+            '<span style="color:#78dca7">● {}</span> &nbsp; <span style="color:#f07883">● {}</span>',
+            'Selected move', 'Second and third choices'))
         live_card.addWidget(legend)
         self.turn_label = label('')
         live_card.addWidget(self.turn_label)
-        self.status = QLabel('Hazır. Tahtayı açıp otomatik takibi başlat.')
+        self.status = self.language.widget(QLabel, 'Ready. Open a board and start automatic tracking.')
         self.status.setWordWrap(True)
         self.status.setMinimumHeight(56)
         live_card.addWidget(self.status)
-        live_card.addWidget(label('Tahta görünmezse oklar gizlenir. Belirsiz görüntülerde son doğrulanmış konum korunur ve okuma yeniden denenir.'))
+        live_card.addWidget(label('Arrows disappear when the board is hidden. If the image is unclear, tracking keeps the last confirmed position and retries.'))
 
-        recovery = QGroupBox('Konumu düzelt veya yeniden oku')
+        recovery = QGroupBox()
+        self.language.bind(recovery.setTitle, 'Correct or reread the position')
         recovery.setCheckable(True)
         recovery.setChecked(False)
         recovery_layout = QVBoxLayout(recovery)
@@ -183,23 +190,23 @@ class AutoWindow(QMainWindow):
         recovery_layout.addWidget(body)
         body_layout = QVBoxLayout(body)
         self.resync_turn = QComboBox()
-        self.resync_turn.addItem('Otomatik algıla', None)
-        self.resync_turn.addItem('Beyaz oynayacak', True)
-        self.resync_turn.addItem('Siyah oynayacak', False)
+        self.language.combo_item(self.resync_turn, 'Detect automatically', None)
+        self.language.combo_item(self.resync_turn, 'White to move', True)
+        self.language.combo_item(self.resync_turn, 'Black to move', False)
         self.castling = QLineEdit()
-        self.castling.setPlaceholderText('Otomatik / KQkq / -')
+        self.language.bind(self.castling.setPlaceholderText, 'Auto / KQkq / -')
         form = QFormLayout()
-        form.addRow('Hamle sırası', self.resync_turn)
-        form.addRow('Kalan rok hakları', self.castling)
+        form.addRow(self.language.widget(QLabel, 'Side to move'), self.resync_turn)
+        form.addRow(self.language.widget(QLabel, 'Remaining castling rights'), self.castling)
         body_layout.addLayout(form)
-        self.resync_button = QPushButton('Yeniden oku ve devam et')
+        self.resync_button = self.language.widget(QPushButton, 'Read again and resume')
         self.resync_button.clicked.connect(self.resync_position)
         body_layout.addWidget(self.resync_button)
-        body_layout.addWidget(label('Sıra belirsizse oynayacak rengi seçip yeniden okut. Maç ortasında rok hakkı görünmez; biliyorsan buraya gir.'))
-        import_theme = QPushButton('Taş teması için örnek resim seç…')
+        body_layout.addWidget(label('If the turn is unclear, select the side to move and read again. Enter castling rights if you know them.'))
+        import_theme = self.language.widget(QPushButton, 'Choose a piece theme image…')
         import_theme.clicked.connect(self.choose_reference)
         body_layout.addWidget(import_theme)
-        body_layout.addWidget(label('Taşlar tanınmazsa aynı temanın başlangıç dizilişini gösteren ayrı bir resim seç. Açık oyun olduğu yerde kalabilir.'))
+        body_layout.addWidget(label('If pieces are not recognized, choose a separate image of this theme in the starting position. Your game can stay open.'))
         recovery.toggled.connect(body.setVisible)
         body.hide()
         lay.addWidget(recovery)
@@ -221,9 +228,9 @@ class AutoWindow(QMainWindow):
         self.overlay.hide()
 
     def show_turn(self):
-        side = 'Beyaz' if self.tracker.board.turn else 'Siyah'
-        hint = ' (varsayım). Gerekirse aşağıdan hamle sırasını düzelt.' if self.tracker.turn_assumed else ''
-        self.turn_label.setText(f'Sıradaki taraf: {side}{hint}')
+        side = 'White' if self.tracker.board.turn else 'Black'
+        hint = ' (assumed). Correct the turn below if needed.' if self.tracker.turn_assumed else ''
+        self.language.bind(self.turn_label.setText, Message('Side to move: {}{}', side, hint))
 
     def read_position(self, image):
         turn = self.resync_turn.currentData()
@@ -244,11 +251,11 @@ class AutoWindow(QMainWindow):
         self.invalidate_analysis()
         self.last_capture_ok = False
         self.show_turn()
-        self.status.setText('Ekrandaki konum okundu. Takip sürüyor.')
+        self.language.bind(self.status.setText, 'Position read. Tracking continues.')
 
     def resync_position(self):
         if not self.running or not self.board_visible:
-            self.status.setText('Tahta bulunduğunda seçtiğin ayarlarla okunacak.')
+            self.language.bind(self.status.setText, 'The selected settings will be used when the board is found.')
             return
         self.resync_retry = True
         self.last_capture_ok = False
@@ -256,20 +263,20 @@ class AutoWindow(QMainWindow):
         try:
             image = self._screenshot()
             if BoardLocator.confidence(image) < .88:
-                raise CalibrationError('Tahtanın görünür olması bekleniyor.')
+                raise CalibrationError('Waiting for the board to become visible.')
             self.read_position(image)
         except (CalibrationError, ValueError) as exc:
-            self.status.setText('Yeniden okuma bekleniyor: ' + str(exc))
+            self.language.bind(self.status.setText, Message('Waiting to read again: {}', exc))
 
     def browse_engine(self):
-        path, _ = QFileDialog.getOpenFileName(self, 'Stockfish .exe dosyasını seç', '', 'Exe (*.exe);;Tüm dosyalar (*)')
+        path, _ = QFileDialog.getOpenFileName(self, self.language.text('Select the Stockfish executable'), '', self.language.text('Executables (*.exe);;All files (*)'))
         if path:
             self.engine.setText(path)
             self.settings.setValue('engine', path)
 
     def choose_reference(self):
-        path, _ = QFileDialog.getOpenFileName(self, 'Taş teması için örnek resim', '',
-                                              'Resimler (*.png *.jpg *.jpeg *.bmp *.webp *.gif)')
+        path, _ = QFileDialog.getOpenFileName(self, self.language.text('Piece theme reference image'), '',
+                                              self.language.text('Images (*.png *.jpg *.jpeg *.bmp *.webp *.gif)'))
         if not path:
             return
         try:
@@ -279,28 +286,28 @@ class AutoWindow(QMainWindow):
             except CalibrationError:
                 import_reference_image(path, not self.black_bottom.isChecked(), self.profile_path)
         except CalibrationError as exc:
-            self.status.setText(str(exc))
+            self.language.bind(self.status.setText, exc)
             return
         self.tracker = None
-        self.turn_label.clear()
+        self.language.bind(self.turn_label.setText, '')
         self.last_capture_ok = False
         self.invalidate_analysis()
-        self.status.setText('Taş teması kaydedildi. Ekrandaki konum bu temayla okunabilir.')
+        self.language.bind(self.status.setText, 'Piece theme saved. Ready to read this theme on screen.')
 
     def set_orientation(self, is_flipped):
         self.overlay.black_bottom = is_flipped
         self.overlay.update()
         if self.running:
             self.tracker = None
-            self.turn_label.clear()
+            self.language.bind(self.turn_label.setText, '')
             self.last_capture_ok = False
             self.invalidate_analysis()
-            self.status.setText('Konum yeni tahta yönüyle okunuyor.')
+            self.language.bind(self.status.setText, 'Reading the new board orientation.')
 
     @staticmethod
     def _rgb(pix):
         if pix.isNull():
-            raise CalibrationError('Ekran görüntüsü alınamadı.')
+            raise CalibrationError('Could not capture the screen.')
         image = pix.toImage().convertToFormat(QImage.Format.Format_RGBA8888)
         data = np.frombuffer(image.bits(), dtype=np.uint8).reshape(image.height(), image.bytesPerLine())
         return data[:, :image.width()*4].reshape(image.height(), image.width(), 4)[:, :, :3].copy()
@@ -317,7 +324,7 @@ class AutoWindow(QMainWindow):
             else:
                 area = self.overlay.board_area
                 if area is None:
-                    raise CalibrationError('Tahta aranıyor.')
+                    raise CalibrationError('Searching for the board.')
                 origin = screen.geometry().topLeft()
                 pix = screen.grabWindow(0, area.left()-origin.x(), area.top()-origin.y(), area.width(), area.height())
             return self._rgb(pix)
@@ -344,7 +351,7 @@ class AutoWindow(QMainWindow):
         if generation == self.locator_generation:
             self.board_visible = False
             self.overlay.hide()
-            self.status.setText('Tahta arama hatası: ' + error)
+            self.language.bind(self.status.setText, Message('Board detection error: {}', error))
 
     def detection_finished(self):
         self.detect_worker = None
@@ -357,7 +364,7 @@ class AutoWindow(QMainWindow):
             self.candidate_count = 0
             self.board_visible = False
             self.overlay.hide()
-            self.status.setText('Tahta görünmüyor; ekranda yeniden belirmesi bekleniyor.')
+            self.language.bind(self.status.setText, 'Board hidden. Waiting for it to reappear.')
             return
         old = self.candidate_region
         same = old is not None and max(abs(old.x-region.x), abs(old.y-region.y), abs(old.size-region.size)) <= 4
@@ -387,12 +394,12 @@ class AutoWindow(QMainWindow):
             if self.tracker is None:
                 self.read_position(image)
             elif moved:
-                self.status.setText('Tahtanın yeni konumu bulundu. Oyun takibi devam ediyor.')
+                self.language.bind(self.status.setText, 'Board found at its new location. Tracking continues.')
             # A hidden/moved board can have advanced. Observe before restoring arrows.
             self.last_capture_ok = False
         except (CalibrationError, ValueError) as exc:
             self.overlay.hide()
-            self.status.setText(f'Konum okunuyor: {exc} Taş teması farklıysa aşağıdan örnek resim seçebilirsin.')
+            self.language.bind(self.status.setText, Message('Reading position: {} If the piece theme differs, choose a reference image below.', exc))
 
     def _screenshot(self):
         return self._capture()
@@ -412,7 +419,7 @@ class AutoWindow(QMainWindow):
 
     def start_tracking(self):
         if not Path(self.engine.text().strip().strip('"')).is_file():
-            QMessageBox.warning(self, 'Stockfish yok', 'Önce Stockfish .exe dosyasını seç.')
+            QMessageBox.warning(self, self.language.text('Stockfish not found'), self.language.text('Select the Stockfish executable first.'))
             return
         self.stop_tracking()
         self.running = True
@@ -421,7 +428,7 @@ class AutoWindow(QMainWindow):
         self.stop_button.setEnabled(True)
         self.engine.setEnabled(False)
         self._try_capture_exclusion()
-        self.status.setText('Ekrandaki tahta aranıyor.')
+        self.language.bind(self.status.setText, 'Searching the screen for a board.')
         self.timer.start()
         self.begin_detection()
 
@@ -436,7 +443,7 @@ class AutoWindow(QMainWindow):
         self.candidate_region = None
         self.candidate_count = 0
         self.tracker = None
-        self.turn_label.clear()
+        self.language.bind(self.turn_label.setText, '')
         self.overlay.hide()
         self.overlay.set_move(None)
         self.engine.setEnabled(True)
@@ -473,7 +480,7 @@ class AutoWindow(QMainWindow):
                 self.board_visible = False
                 self.last_capture_ok = False
                 self.overlay.hide()
-                self.status.setText('Tahta yer değiştirdi veya kapandı; otomatik aranıyor.')
+                self.language.bind(self.status.setText, 'The board moved or closed. Searching again.')
                 return
             if self.resync_retry:
                 if time.monotonic() - getattr(self, 'last_resync_attempt', 0) >= .5:
@@ -488,12 +495,12 @@ class AutoWindow(QMainWindow):
                 if seen.moves:
                     self.invalidate_analysis()
                     self.show_turn()
-                    self.status.setText(f'Otomatik hamle: {", ".join(seen.moves)}. İlk üç öneri hazırlanıyor.')
+                    self.language.bind(self.status.setText, Message('Move detected: {}. Preparing the top three suggestions.', ', '.join(seen.moves)))
                 elif self.tracker.missed >= 2:
                     self.read_position(image)
                 else:
                     self.overlay.hide()
-                    self.status.setText(seen.message)
+                    self.language.bind(self.status.setText, seen.message)
             if self.pending_analysis and self.last_capture_ok:
                 self.request_analysis()
             elif self.last_capture_ok and self.overlay.moves and self.last_analyzed_fen == self.tracker.board.fen():
@@ -502,7 +509,7 @@ class AutoWindow(QMainWindow):
         except (ValueError, CalibrationError) as exc:
             self.last_capture_ok = False
             self.overlay.hide()
-            self.status.setText('Görüntü hatası: ' + str(exc))
+            self.language.bind(self.status.setText, Message('Image error: {}', exc))
         finally:
             self.busy_capture = False
 
@@ -514,7 +521,7 @@ class AutoWindow(QMainWindow):
         board = self.tracker.board
         if board.is_game_over():
             self.pending_analysis = False
-            self.status.setText('Oyun sona erdi.')
+            self.language.bind(self.status.setText, 'Game over.')
             self.overlay.hide()
             return
         if self.only_bottom.isChecked() and not self.current_player_is_bottom():
@@ -530,7 +537,7 @@ class AutoWindow(QMainWindow):
                                human_like=self.human_like.isChecked(),
                                last_move=last_capture(board))
         self.worker.variations.connect(lambda results, expected=fen, generation=self.generation: self.analysis_done(expected, results) if generation == self.generation else None)
-        self.worker.failure.connect(lambda error, gen=self.generation: self.status.setText('Motor hatası: ' + error) if gen == self.generation else None)
+        self.worker.failure.connect(lambda error, gen=self.generation: self.language.bind(self.status.setText, Message('Engine error: {}', error)) if gen == self.generation else None)
         self.worker.finished.connect(self.worker_finished)
         self.pending_analysis = False
         self.worker.start()
@@ -545,9 +552,10 @@ class AutoWindow(QMainWindow):
         self.overlay.set_moves([r['uci'] for r in results])
         if self.board_visible and self.last_capture_ok:
             self.overlay.show()
-        suggestions = ' | '.join(f"{i+1}. {r['san']} ({r['score']})" for i, r in enumerate(results))
+        lines = [Message('{}. {} ({})', i, r['san'], r['score']) for i, r in enumerate(results, 1)]
+        suggestions = Message(' | '.join('{}' for _ in lines), *lines)
         strength = self.worker.effective_strength_text
-        self.status.setText(f'{strength} · {suggestions}' if strength else suggestions)
+        self.language.bind(self.status.setText, Message('{} · {}', strength, suggestions) if strength else suggestions)
 
     def worker_finished(self):
         if self.tracker and self.pending_analysis:
@@ -565,7 +573,7 @@ class AutoWindow(QMainWindow):
             self.worker.wait(11000)
         if self.worker and self.worker.isRunning():
             event.ignore()
-            self.status.setText("Motor kapanıyor; birkaç saniye sonra tekrar kapat.")
+            self.language.bind(self.status.setText, 'The engine is shutting down. Try closing again in a few seconds.')
             return
         if self.detect_worker and self.detect_worker.isRunning():
             self.detect_worker.wait()

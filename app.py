@@ -11,7 +11,8 @@ from threading import Timer
 
 import chess
 import chess.engine
-from PySide6.QtCore import QPoint, QPointF, QRect, Qt, QThread, Signal
+from i18n import InterfaceLanguage, Message, message_value
+from PySide6.QtCore import QPoint, QPointF, QRect, QSettings, Qt, QThread, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (
     QApplication,
@@ -32,12 +33,12 @@ from PySide6.QtWidgets import (
 
 
 class StrengthChooser(QComboBox):
-    def __init__(self):
+    def __init__(self, language):
         super().__init__()
-        self.addItem("Tam güç", None)
+        language.combo_item(self, 'Full strength', None)
         for elo in [1320, *range(1400, 3200, 100), 3190]:
             self.addItem(f"{elo} Elo", elo)
-        self.addItem("3500 Elo (desteklenmezse tam güç)", 3500)
+        language.combo_item(self, '3500 Elo (full strength if unsupported)', 3500)
 
 
 def strength_options(engine, elo):
@@ -48,19 +49,19 @@ def strength_options(engine, elo):
         return {"UCI_LimitStrength": True, "UCI_Elo": elo}, f"{elo} Elo"
     if elo not in (None, 3500):
         if can_limit:
-            raise ValueError(f"Bu motor {rating.min}–{rating.max} Elo aralığını destekliyor.")
-        raise ValueError("Bu motor Elo ayarını desteklemiyor.")
+            raise ValueError(Message('This engine supports {}–{} Elo.', rating.min, rating.max))
+        raise ValueError('This engine does not support Elo settings.')
     full = {}
     if "UCI_LimitStrength" in options:
         full["UCI_LimitStrength"] = False
     if "Skill Level" in options:
         full["Skill Level"] = options["Skill Level"].max
-    label = "Tam güç"
+    label = 'Full strength'
     if elo is not None:
         if can_limit and elo > rating.max:
-            label = f"Tam güç (motorun Elo üst sınırı {rating.max})"
+            label = Message('Full strength (engine Elo limit {})', rating.max)
         else:
-            label = f"Tam güç (motor {elo} Elo ayarını desteklemiyor)"
+            label = Message('Full strength (engine does not support {} Elo)', elo)
     return full, label
 
 
@@ -133,8 +134,8 @@ class EngineSession:
 
 
 class Analyzer(QThread):
-    success = Signal(str, str, str)  # UCI, SAN, evaluation
-    failure = Signal(str)
+    success = Signal(str, str, object)  # UCI, SAN, evaluation
+    failure = Signal(object)
     variations = Signal(object)  # Ranked alternative root moves, not successive plies.
 
     def __init__(self, fen: str | chess.Board, executable: str, seconds: float, session=None, multipv=1,
@@ -156,7 +157,7 @@ class Analyzer(QThread):
         try:
             position = chess.Board(self.position) if isinstance(self.position, str) else self.position
             if position.is_game_over():
-                self.failure.emit("Oyun bu konumda bitmiş; önerilecek hamle yok.")
+                self.failure.emit('The game is over. There are no moves to suggest.')
                 return
             engine = self.session.get(self.executable) if self.session else chess.engine.SimpleEngine.popen_uci(self.executable, timeout=10.0)
             legal_count = position.legal_moves.count()
@@ -177,7 +178,7 @@ class Analyzer(QThread):
                 finally:
                     timeout.cancel()
             if selected is None or selected not in position.legal_moves:
-                raise ValueError("Stockfish geçerli bir hamle döndürmedi.")
+                raise ValueError('Stockfish did not return a legal move.')
 
             # At limited Elo the selected move can differ from the first PV.
             # Keep the score attached to the move that actually received it.
@@ -194,11 +195,14 @@ class Analyzer(QThread):
             results = []
             for move in dict.fromkeys([selected, *scores]):
                 score = scores.get(move)
-                evaluation = 'Değerlendirme yok'
+                evaluation = 'No evaluation'
                 if score is not None:
                     mate = score.white().mate()
                     cp = score.white().score()
-                    evaluation = f'Mat {mate:+d}' if mate is not None else f'{cp / 100:+.2f}' if cp is not None else evaluation
+                    if mate is not None:
+                        evaluation = Message('Mate {}', f'{mate:+d}')
+                    elif cp is not None:
+                        evaluation = f'{cp / 100:+.2f}'
                 results.append(dict(uci=move.uci(), san=position.san(move), score=evaluation))
                 if len(results) == count:
                     break
@@ -206,9 +210,9 @@ class Analyzer(QThread):
             first = results[0]
             self.success.emit(first['uci'], first['san'], first['score'])
         except (OSError, chess.engine.EngineError, chess.engine.EngineTerminatedError, ValueError) as error:
-            self.failure.emit(str(error))
+            self.failure.emit(message_value(error))
         except Exception as error:
-            self.failure.emit(f"Beklenmeyen hata: {error}")
+            self.failure.emit(Message('Unexpected error: {}', error))
         finally:
             if engine is not None and self.session is None:
                 try:
@@ -310,8 +314,9 @@ class RegionPicker(QWidget):
     selected = Signal(QRect)
     cancelled = Signal()
 
-    def __init__(self):
+    def __init__(self, language):
         super().__init__(None)
+        self.language = language
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setGeometry(QApplication.primaryScreen().geometry())
@@ -354,7 +359,7 @@ class RegionPicker(QWidget):
         painter.fillRect(self.rect(), QColor(0, 0, 0, 65))
         painter.setPen(QColor("white"))
         painter.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
-        painter.drawText(24, 40, "Tahtanın sol üstünden sağ altına sürükle  |  ESC: iptal")
+        painter.drawText(24, 40, self.language.text('Drag from the top-left to the bottom-right of the board  |  Esc to cancel'))
         if self.begin is not None and self.end is not None:
             rectangle = QRect(self.begin, self.end).normalized()
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
@@ -369,7 +374,8 @@ class RegionPicker(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Stockfish Overlay — Eğitim / Analiz")
+        self.language = InterfaceLanguage(QSettings('OverlayLab', 'StockfishOverlay'))
+        self.language.bind(self.setWindowTitle, 'Stockfish Overlay — Training / Analysis')
         self.setMinimumWidth(540)
         self.overlay = Overlay()
         self.picker: RegionPicker | None = None
@@ -377,46 +383,47 @@ class MainWindow(QMainWindow):
 
         root = QWidget()
         layout = QVBoxLayout(root)
-        layout.addWidget(QLabel("Kişisel analiz / izinli antrenman için şeffaf ok prototipi"))
+        layout.addWidget(self.language.toggle_button, alignment=Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(self.language.widget(QLabel, 'Transparent arrows for personal analysis and permitted practice'))
 
         self.engine_path = QLineEdit()
-        self.engine_path.setPlaceholderText(r"Örnek: C:\Stockfish\stockfish-windows-x64.exe")
-        browse = QPushButton("Gözat…")
+        self.language.bind(self.engine_path.setPlaceholderText, 'Example: C:\\Stockfish\\stockfish-windows-x64.exe')
+        browse = self.language.widget(QPushButton, 'Browse…')
         browse.clicked.connect(self.choose_engine)
         engine_row = QHBoxLayout()
         engine_row.addWidget(self.engine_path, 1)
         engine_row.addWidget(browse)
-        layout.addWidget(QLabel("Stockfish .exe dosyası:"))
+        layout.addWidget(self.language.widget(QLabel, 'Stockfish executable:'))
         layout.addLayout(engine_row)
 
         self.fen_entry = QLineEdit(chess.STARTING_FEN)
-        layout.addWidget(QLabel("Analiz edilecek pozisyon (FEN):"))
+        layout.addWidget(self.language.widget(QLabel, 'Position to analyze (FEN):'))
         layout.addWidget(self.fen_entry)
 
         self.seconds = QDoubleSpinBox()
         self.seconds.setRange(0.1, 10.0)
         self.seconds.setSingleStep(0.25)
         self.seconds.setValue(0.75)
-        self.seconds.setSuffix(" saniye")
-        self.strength = StrengthChooser()
+        self.language.bind(self.seconds.setSuffix, ' seconds')
+        self.strength = StrengthChooser(self.language)
         self.strength.currentIndexChanged.connect(self.strength_changed)
-        self.human_like = QCheckBox("İnsana benzer hamleler")
-        self.human_like.setToolTip("Yakın değerlendirmeli hamlelerde doğal gelişimi, roku ve geri almayı tercih eder.")
+        self.human_like = self.language.widget(QCheckBox, 'Human-like moves')
+        self.language.bind(self.human_like.setToolTip, 'Favor development, castling and recaptures when evaluations are close.')
         self.human_like.toggled.connect(self.strength_changed)
-        self.flip = QCheckBox("Siyah taşlar altta (tahtayı çevir)")
+        self.flip = self.language.widget(QCheckBox, 'Black at the bottom (flip board)')
         self.flip.toggled.connect(self.orientation_changed)
         settings = QFormLayout()
-        settings.addRow("Analiz süresi:", self.seconds)
-        settings.addRow("Motor gücü:", self.strength)
+        settings.addRow(self.language.widget(QLabel, 'Analysis time:'), self.seconds)
+        settings.addRow(self.language.widget(QLabel, 'Engine strength:'), self.strength)
         settings.addRow(self.human_like)
-        settings.addRow("Yön:", self.flip)
+        settings.addRow(self.language.widget(QLabel, 'Orientation:'), self.flip)
         layout.addLayout(settings)
 
-        board_button = QPushButton("1. Ekranda tahtayı seç")
+        board_button = self.language.widget(QPushButton, '1. Select the board on screen')
         board_button.clicked.connect(self.choose_area)
-        self.analyze_button = QPushButton("2. Stockfish ile analiz et → oku göster")
+        self.analyze_button = self.language.widget(QPushButton, '2. Analyze with Stockfish and show the arrow')
         self.analyze_button.clicked.connect(self.analyze)
-        hide_button = QPushButton("Oku gizle / göster")
+        hide_button = self.language.widget(QPushButton, 'Hide / show arrow')
         hide_button.clicked.connect(self.toggle_arrow)
         layout.addWidget(board_button)
         layout.addWidget(self.analyze_button)
@@ -426,21 +433,20 @@ class MainWindow(QMainWindow):
         self._played_board: chess.Board | None = None
         self._current_analysis: Analyzer | None = None
         self.uci_entry = QLineEdit()
-        self.uci_entry.setPlaceholderText("Örn. e2e4 (hamleyi elle uygula)")
-        apply_move = QPushButton("Hamleyi uygula")
+        self.language.bind(self.uci_entry.setPlaceholderText, 'e.g. e2e4 (apply a move manually)')
+        apply_move = self.language.widget(QPushButton, 'Apply move')
         apply_move.clicked.connect(self.apply_uci)
         self.uci_entry.returnPressed.connect(self.apply_uci)
         move_row = QHBoxLayout()
         move_row.addWidget(self.uci_entry)
         move_row.addWidget(apply_move)
-        layout.addWidget(QLabel("İsteğe bağlı: konumu ilerletmek için UCI hamlesi gir"))
+        layout.addWidget(self.language.widget(QLabel, 'Optional: enter a UCI move to advance the position'))
         layout.addLayout(move_row)
 
-        self.status_label = QLabel("Tahtayı seç, Stockfish yolunu göster ve analiz et.")
+        self.status_label = self.language.widget(QLabel, 'Select the board and the Stockfish executable, then analyze.')
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
-        notes = QLabel("Not: Bu ilk sürüm ekran görüntüsünden taş tanımaz; FEN'i elle girersin. "
-                       "Yalnızca birincil monitörde tahta seçimi desteklenir.")
+        notes = self.language.widget(QLabel, 'In manual mode, enter the FEN and select the board on your primary monitor.')
         notes.setWordWrap(True)
         layout.addWidget(notes)
         self.setCentralWidget(root)
@@ -452,10 +458,10 @@ class MainWindow(QMainWindow):
         self.best_move = None
         self.overlay.set_move(None)
         self.overlay.hide()
-        self.status_label.setText("Konum değişti. Güncel konum için yeniden analiz et.")
+        self.language.bind(self.status_label.setText, 'Position changed. Analyze again for the current position.')
 
     def choose_engine(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Stockfish çalıştırılabilir dosyası", "", "Windows uygulaması (*.exe);;Tüm dosyalar (*)")
+        path, _ = QFileDialog.getOpenFileName(self, self.language.text('Stockfish executable'), '', self.language.text('Windows applications (*.exe);;All files (*)'))
         if path:
             self.engine_path.setText(path)
 
@@ -475,7 +481,7 @@ class MainWindow(QMainWindow):
             self.picker.activateWindow()
             return
         self.overlay.hide()
-        self.picker = RegionPicker()
+        self.picker = RegionPicker(self.language)
         self.picker.selected.connect(self.area_selected)
         self.picker.cancelled.connect(self.area_cancelled)
         self.picker.show()
@@ -483,12 +489,12 @@ class MainWindow(QMainWindow):
 
     def area_cancelled(self):
         self.picker = None
-        self.status_label.setText("Tahta seçimi iptal edildi.")
+        self.language.bind(self.status_label.setText, 'Board selection canceled.')
 
     def area_selected(self, area: QRect):
         self.picker = None
         self.overlay.set_board(area)
-        self.status_label.setText(f"Tahta seçildi: {area.width()} × {area.height()} px. Şimdi analiz et.")
+        self.language.bind(self.status_label.setText, Message('Board selected: {} × {} px. Ready to analyze.', area.width(), area.height()))
         if self.overlay.uci:
             self.overlay.show()
 
@@ -498,35 +504,35 @@ class MainWindow(QMainWindow):
         elif self.overlay.board_area is not None and self.overlay.uci:
             self.overlay.show()
         else:
-            self.status_label.setText("Önce tahta seçip bir hamle analiz et.")
+            self.language.bind(self.status_label.setText, 'Select the board and analyze a move first.')
 
     def _input_board(self):
         if self._played_board is not None:
             return self._played_board
         board = chess.Board(self.fen_entry.text().strip())
         if not board.is_valid():
-            raise ValueError("FEN'deki pozisyon geçerli değil.")
+            raise ValueError('The FEN position is invalid.')
         return board
 
     def analyze(self):
         path = self.engine_path.text().strip().strip('"')
         if not Path(path).is_file():
-            QMessageBox.warning(self, "Stockfish bulunamadı", "Önce Stockfish .exe dosyasını seç.")
+            QMessageBox.warning(self, self.language.text('Stockfish not found'), self.language.text('Select the Stockfish executable first.'))
             return
         if self.overlay.board_area is None:
-            QMessageBox.warning(self, "Tahta seçilmedi", "Önce ekrandan satranç tahtasını seç.")
+            QMessageBox.warning(self, self.language.text('No board selected'), self.language.text('Select the chessboard on screen first.'))
             return
         try:
             board = self._input_board()
         except ValueError as exc:
-            QMessageBox.warning(self, "FEN hatası", str(exc))
+            QMessageBox.warning(self, self.language.text('FEN error'), self.language.text(exc))
             return
         if self.worker is not None and self.worker.isRunning():
             return
         self.analyze_button.setEnabled(False)
         self.strength.setEnabled(False)
         self.human_like.setEnabled(False)
-        self.status_label.setText("Stockfish analiz ediyor...")
+        self.language.bind(self.status_label.setText, 'Stockfish is analyzing…')
         self.worker = Analyzer(board, path, self.seconds.value(), elo=self.strength.currentData(),
                                human_like=self.human_like.isChecked(), last_move=last_capture(board))
         self._current_analysis = self.worker
@@ -543,26 +549,26 @@ class MainWindow(QMainWindow):
         self.best_move = uci
         self.overlay.set_move(uci)
         self.overlay.show()
-        self.status_label.setText(f"{self.worker.effective_strength_text} | Önerilen hamle: {san} ({uci}) | {score}")
+        self.language.bind(self.status_label.setText, Message('{} | Suggested move: {} ({}) | {}', self.worker.effective_strength_text, san, uci, score))
 
     def analysis_failed(self, message):
         if self._current_analysis is None or self.sender() is not self._current_analysis:
             return
-        self.status_label.setText(f"Analiz hatası: {message}")
+        self.language.bind(self.status_label.setText, Message('Analysis error: {}', message))
 
     def apply_uci(self):
         try:
             board = self._input_board()
             move = chess.Move.from_uci(self.uci_entry.text().strip().lower())
             if move not in board.legal_moves:
-                raise ValueError("Bu konum için yasal bir hamle değil.")
+                raise ValueError('This move is illegal in the current position.')
             board.push(move)
             self.fen_entry.setText(board.fen())
             self._played_board = board
             self.uci_entry.clear()
-            self.status_label.setText("Hamle uygulandı. Güncel konum için yeniden analiz et.")
+            self.language.bind(self.status_label.setText, 'Move applied. Analyze again for the current position.')
         except ValueError as exc:
-            QMessageBox.warning(self, "Hamle hatası", str(exc))
+            QMessageBox.warning(self, self.language.text('Move error'), self.language.text(exc))
 
     def closeEvent(self, event):
         self._current_analysis = None
@@ -572,7 +578,7 @@ class MainWindow(QMainWindow):
         if self.worker is not None and self.worker.isRunning():
             if not self.worker.wait(12000):
                 event.ignore()
-                self.status_label.setText("Motor kapanıyor; birkaç saniye sonra tekrar kapat.")
+                self.language.bind(self.status_label.setText, 'The engine is shutting down. Try closing again in a few seconds.')
                 return
         super().closeEvent(event)
 

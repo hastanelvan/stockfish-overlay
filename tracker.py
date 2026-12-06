@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import tempfile
 
+from i18n import Message
 import chess
 import numpy as np
 import cv2
@@ -53,7 +54,9 @@ class BoardTracker:
         else:
             bank = self._learn_start(features, black_bottom)
             if bank is None:
-                raise CalibrationError(str(last_error or 'Taş teması tanınamadı.'))
+                if last_error is not None:
+                    raise last_error
+                raise CalibrationError('Piece theme not recognized.')
             self._set_templates(bank)
             placement = chess.Board()
             try:
@@ -106,7 +109,7 @@ class BoardTracker:
         """Learn a custom theme from an explicitly supplied starting-board image."""
         bank = cls._learn_start(cls.features(image), black_bottom)
         if bank is None:
-            raise CalibrationError('Örnek görüntüdeki taşlar seçilen yön ve başlangıç dizilişiyle eşleşmedi.')
+            raise CalibrationError('The reference pieces do not match the selected orientation and starting position.')
         return bank
 
     @classmethod
@@ -223,10 +226,10 @@ class BoardTracker:
     def features(image):
         """Background-independent silhouettes and foreground brightness, 24x24."""
         if image.ndim != 3 or image.shape[2] < 3:
-            raise CalibrationError('Ekran görüntüsü RGB olmalı.')
+            raise CalibrationError('The screenshot must be RGB.')
         h, w = image.shape[:2]
         if min(h, w) < 160 or abs(w - h) > max(w, h) * .10:
-            raise CalibrationError('Tahta görüntüsü kare olmalı ve en az 160 piksel olmalı.')
+            raise CalibrationError('The board image must be square and at least 160 pixels wide.')
         features = []
         for row in range(8):
             for col in range(8):
@@ -307,22 +310,22 @@ class BoardTracker:
         for i, occupied in enumerate(occupancy):
             if not occupied:
                 if features[i][:,:,0].mean() > .08:
-                    raise CalibrationError(f'{chess.square_name(self.square_at(i))}: taş veya işaret net okunamadı.')
+                    raise CalibrationError(Message('{}: unclear piece or marker.', chess.square_name(self.square_at(i))))
                 continue
             ranked = sorted((values[i], symbol) for symbol, values in costs.items())
             own_color = ranked[0][1].isupper()
             opposite = min(error for error,symbol in ranked if symbol.isupper() != own_color)
             if opposite - ranked[0][0] < .012:
-                raise CalibrationError(f'{chess.square_name(self.square_at(i))}: taş rengi belirsiz; yeniden deneniyor.')
+                raise CalibrationError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
             if ranked[0][0] > .07 or ranked[1][0] - ranked[0][0] < .0015:
-                raise CalibrationError(f'{chess.square_name(self.square_at(i))}: taş net tanınamadı; yeniden okut.')
+                raise CalibrationError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
             board.set_piece_at(self.square_at(i), chess.Piece.from_symbol(ranked[0][1]))
             errors.append(ranked[0][0])
         for turn in (chess.WHITE, chess.BLACK):
             board.turn = turn
             if board.is_valid():
                 return board, float(np.mean(errors))
-        raise CalibrationError('Tanınan konum geçerli değil. Tahta yönünü ve taş temasını kontrol et.')
+        raise CalibrationError('Invalid position. Check board orientation and piece theme.')
 
     def _highlighted_move(self, image, board):
         """Read a plausible last move from two distinctly recolored squares."""
@@ -387,7 +390,7 @@ class BoardTracker:
         try:
             board.set_castling_fen(castling)
         except ValueError as exc:
-            raise CalibrationError('Rok hakları KQkq veya - olmalı.') from exc
+            raise CalibrationError('Castling rights must use KQkq or -.') from exc
         last_move = self._highlighted_move(image, board)
         last_piece = board.piece_at(last_move.to_square) if last_move else None
         assumed = False
@@ -409,7 +412,7 @@ class BoardTracker:
                 and abs(last_move.from_square - last_move.to_square) == 16):
             board.ep_square = (last_move.from_square + last_move.to_square) // 2
         if not board.is_valid():
-            raise CalibrationError('Tanınan konum geçerli değil. Hamle sırasını ve görüntüyü kontrol et.')
+            raise CalibrationError('Invalid position. Check the side to move and the image.')
         self.board = board
         self._confirmed_frame = None
         self.turn_assumed = assumed
@@ -487,7 +490,7 @@ class BoardTracker:
                 break
         if not candidates:
             self.missed += 1
-            return Recognition(self.board.copy(), [], 'Pozisyon eşleşmedi; animasyon ya da algılama hatası. Tahtayı kontrol et.')
+            return Recognition(self.board.copy(), [], 'Position mismatch. Check for animation or recognition errors.')
         # Compare piece identities as well as occupancy. In particular, captures
         # with the same source square can otherwise be indistinguishable.
         ranked = sorted((self.appearance_error(board, features), n, moves, board)
@@ -496,7 +499,7 @@ class BoardTracker:
         distinct = next((r for r in ranked[1:] if r[3].fen() != best[3].fen()), None)
         if distinct is not None and distinct[0] - best[0] < .0015:
             self.missed += 1
-            return Recognition(self.board.copy(), [], 'Görüntü belirsiz; taşların netleşmesi bekleniyor.')
+            return Recognition(self.board.copy(), [], 'Image unclear. Waiting for the pieces to settle.')
         moves, self.board = best[2], best[3]
         self._confirmed_frame = image.copy()
         self.last_position_matches = True
@@ -505,4 +508,4 @@ class BoardTracker:
         self.last_candidate = None
         self.missed = 0
         self.transition_cache.clear()
-        return Recognition(self.board.copy(), [m.uci() for m in moves], f'{len(moves)} hamle algılandı.')
+        return Recognition(self.board.copy(), [m.uci() for m in moves], Message('Moves detected: {}.', len(moves)))

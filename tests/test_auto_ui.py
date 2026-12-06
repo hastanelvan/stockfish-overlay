@@ -65,6 +65,16 @@ class AutoFlowTests(unittest.TestCase):
         self.display(render(board))
         self.until(lambda: window.last_analyzed_fen == board.fen())
         self.assertEqual(window.worker.position.move_stack, board.move_stack)
+        tracker, worker, generation = window.tracker, window.worker, window.generation
+        arrows = list(window.overlay.moves)
+        window.language.toggle_button.click()
+        self.assertIn('Tam güç', window.status.text())
+        self.assertIn('Siyah', window.turn_label.text())
+        self.assertIs(window.tracker, tracker)
+        self.assertIs(window.worker, worker)
+        self.assertEqual(window.generation, generation)
+        self.assertEqual(window.overlay.moves, arrows)
+        self.assertTrue(window.timer.isActive())
         window.screen[:] = 40
         self.until(lambda: not window.board_visible)
         self.assertFalse(window.overlay.isVisible())

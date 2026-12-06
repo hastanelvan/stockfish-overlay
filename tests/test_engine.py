@@ -20,8 +20,8 @@ class StrengthTests(unittest.TestCase):
     def test_rating_and_full_strength_options(self):
         self.assertEqual(strength_options(self.engine, 2500), ({"UCI_LimitStrength": True, "UCI_Elo": 2500}, "2500 Elo"))
         full = {"UCI_LimitStrength": False, "Skill Level": 20}
-        self.assertEqual(strength_options(self.engine, None), (full, "Tam güç"))
-        self.assertEqual(strength_options(self.engine, 3500), (full, "Tam güç (motorun Elo üst sınırı 3190)"))
+        self.assertEqual(strength_options(self.engine, None), (full, "Full strength"))
+        self.assertEqual(strength_options(self.engine, 3500), (full, "Full strength (engine Elo limit 3190)"))
         self.engine.options["UCI_Elo"] = chess.engine.Option("UCI_Elo", "spin", 1320, 1320, 3600, None)
         self.assertEqual(strength_options(self.engine, 3500), ({"UCI_LimitStrength": True, "UCI_Elo": 3500}, "3500 Elo"))
         with self.assertRaisesRegex(ValueError, "1320–3600"):
@@ -119,7 +119,7 @@ class EngineTests(unittest.TestCase):
                 worker.run()
                 self.assertFalse(errors,errors)
                 maximum = session.engine.options["UCI_Elo"].max
-                expected = f"{elo} Elo" if elo <= maximum else f"Tam güç (motorun Elo üst sınırı {maximum})"
+                expected = f"{elo} Elo" if elo <= maximum else f"Full strength (engine Elo limit {maximum})"
                 self.assertEqual(worker.effective_strength_text, expected)
                 self.assertEqual(len(results[0]),count)
                 self.assertTrue(all(chess.Move.from_uci(r['uci']) in position.legal_moves for r in results[0]))

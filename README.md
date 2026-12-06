@@ -15,9 +15,11 @@ Built as a hands-on project in **computer vision, state estimation, constraint-b
 2. Install **Python 3.12 or 3.11** with the Windows launcher (`py`). Separately download and extract **Stockfish for Windows** and remember the location of the engine `.exe`. The batch files install the Python packages and start the overlay. You supply the engine. [Python for Windows](https://www.python.org/downloads/windows/) · [Stockfish downloads](https://stockfishchess.org/download/)
 3. Run **`install.bat`** to create `.venv` and install Python dependencies.
 4. Run **`run_auto.bat`** to launch the automatic tracker.
-5. In the app, click **Dosya seç** (Choose file) and select the local Stockfish `.exe`.
+5. In the app, click **Choose file** and select the local Stockfish `.exe`.
 6. Open the position you want to study and keep the whole board visible on your primary display.
-7. Set **Siyah taşlar altta** if Black is at the bottom, then click **Otomatik takibi başlat** (Start automatic tracking).
+7. Set **Black at the bottom** if Black is at the bottom, then click **Start automatic tracking**.
+
+**Interface language.** Both modes open in English on first launch. Click **TR** at the top to switch to Turkish or **EN** to switch back. The app remembers your choice across launches and modes. You can switch while tracking or analyzing a position.
 
 ![Example analysis board with White to move. The green arrow shows d3 and the two red arrows show d4 and b4.](docs/overlay-preview.png)
 
@@ -74,11 +76,11 @@ Download the Stockfish engine from [stockfishchess.org](https://stockfishchess.o
 
 ## Using the tracker
 
-If the app has difficulty reading a different piece set, expand **Konumu düzelt veya yeniden oku**, select **Taş teması için örnek resim seç…**, and import a separate screenshot of that set in its standard starting arrangement. A tight crop of the 8 × 8 board works well. The app saves the theme for future sessions.
+If the app has difficulty reading a different piece set, expand **Correct or reread the position**, select **Choose a piece theme image…**, and import a separate screenshot of that set in its standard starting arrangement. A tight crop of the 8 × 8 board works well. The app saves the theme for future sessions.
 
-**Motor gücü** sets the target playing strength. For example, 2500 uses Stockfish's native Elo setting when the engine supports it. The 3500 option uses that target on engines that support it and full strength on engines with a lower limit. Stockfish 19's calibrated settings span 1320–3190 Elo. Actual playing strength also depends on analysis time and hardware. Enable **İnsana benzer hamleler** to favor natural moves such as castling, recapturing, or developing a piece when the engine rates them within 0.15 pawns of its selected move.
+**Engine strength** sets the target playing strength. For example, 2500 uses Stockfish's native Elo setting when the engine supports it. The 3500 option uses that target on engines that support it and full strength on engines with a lower limit. Stockfish 19's calibrated settings span 1320–3190 Elo. Actual playing strength also depends on analysis time and hardware. Enable **Human-like moves** to favor natural moves such as castling, recapturing, or developing a piece when the engine rates them within 0.15 pawns of its selected move.
 
-When a game opens mid-position, last-move highlights or a king in check can reveal whose turn it is. If both turns are plausible, the app shows White as an assumption and can correct it on the next observed move. For an immediate correction, choose the side to move and click **Yeniden oku ve devam et**. The same panel accepts known castling rights such as `Kq`. You can also show suggestions only on the bottom player's turn and adjust the analysis time.
+When a game opens mid-position, last-move highlights or a king in check can reveal whose turn it is. If both turns are plausible, the app shows White as an assumption and can correct it on the next observed move. For an immediate correction, choose the side to move and click **Read again and resume**. The same panel accepts known castling rights such as `Kq`. You can also show suggestions only on the bottom player's turn and adjust the analysis time.
 
 ### Running from the command line
 
@@ -95,6 +97,7 @@ py -3.11 -m venv .venv
 ```text
 stockfish-overlay/
 ├── auto_app.py          # Main automatic-tracking UI and workflow
+├── i18n.py              # English/Turkish interface and saved language preference
 ├── board_locator.py     # Board geometry detection and verification
 ├── tracker.py           # Screen-derived features and legal-move tracking
 ├── piece_templates.py   # Built-in Cburnett references and screenshot import

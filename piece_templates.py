@@ -1,6 +1,7 @@
 """Screen-recognition references from the Cburnett pieces shipped in python-chess."""
 from functools import lru_cache
 
+from i18n import Message
 import chess
 import chess.svg
 import numpy as np
@@ -54,7 +55,7 @@ def import_reference_image(filename, black_bottom=False, profile_path=None):
     reader.setAutoTransform(True)
     image = reader.read()
     if image.isNull():
-        raise CalibrationError(f'Referans resmi açılamadı: {reader.errorString()}')
+        raise CalibrationError(Message('Could not open reference image: {}', reader.errorString()))
     image = image.convertToFormat(QImage.Format.Format_RGB888)
     height, width = image.height(), image.width()
     scanlines = np.frombuffer(image.constBits(), dtype=np.uint8).reshape(height, image.bytesPerLine())
@@ -69,11 +70,11 @@ def import_reference_image(filename, black_bottom=False, profile_path=None):
     if bank is None:
         region = BoardLocator().find(pixels)
         if region is None:
-            raise CalibrationError('Referans resminde tahta bulunamadı. Resmi 8×8 tahtaya kırp.')
+            raise CalibrationError('No board found in reference image. Crop it to the 8 × 8 board.')
         x, y, s = region.x, region.y, region.size
         bank = BoardTracker.learn_reference(pixels[y:y+s, x:x+s], black_bottom)
     try:
         BoardTracker.save_profile(profile_path, bank)
     except OSError as exc:
-        raise CalibrationError(f'Taş teması kaydedilemedi: {exc}') from exc
+        raise CalibrationError(Message('Could not save piece theme: {}', exc)) from exc
     return bank
