@@ -62,7 +62,7 @@ PySide6 click-through arrow overlay
 
 The app keeps capturing the board while tracking. If the captured board image matches the last confirmed image pixel for pixel, the tracker skips piece recognition for that frame. As soon as a pixel changes, it checks the pieces again.
 
-A FEN string describes a single position. During continuous tracking, the app also passes the moves it has observed to Stockfish so the engine can account for repetitions. A fresh screen read starts a new history.
+A FEN string describes a single position. During continuous tracking, the app also passes the moves it has observed to Stockfish so the engine can account for repetitions. After a fresh screen read, Stockfish analyzes from that position while the game log keeps the earlier confirmed moves.
 
 If an image is ambiguous or does not match a legal transition, the tracker retains the last confirmed position instead of blindly applying a move. This reduces some failure modes, but does not guarantee correct recognition across arbitrary themes or animations.
 
@@ -78,7 +78,9 @@ Download the Stockfish engine from [stockfishchess.org](https://stockfishchess.o
 
 ## Using the tracker
 
-**Recent moves** shows the last 12 confirmed moves in standard chess notation, for example `1. e4 e5 2. Nf3`. Each move by White or Black counts as one entry, even when suggestions are limited to your turn. A fresh position read starts a new list. If tracking starts midgame, move numbers count from that read.
+**Game history** shows every confirmed move by both sides during automatic tracking, even when suggestions are limited to your turn. Scroll back to review earlier moves. Each tracking session with moves gets its own timestamped text file, updated after each confirmed observation. Click **Open history folder** to find saved sessions after restarting the app.
+
+Start tracking before the first move to record the whole game. When tracking starts midgame or resumes at a different position, the file gives the starting position for that section in FEN. Move numbers in a new section count from the observed position. Earlier sections remain available.
 
 If the app has difficulty reading a different piece set, expand **Correct or reread the position**, select **Choose a piece theme image…**, and import a separate screenshot of that set in its standard starting arrangement. A tight crop of the 8 × 8 board works well. The app saves the theme for future sessions.
 

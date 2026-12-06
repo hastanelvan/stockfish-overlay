@@ -11,15 +11,16 @@ import time
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QTimer, Qt, QRect, QSettings, QStandardPaths
-from PySide6.QtGui import QImage
+from PySide6.QtCore import QTimer, Qt, QRect, QSettings, QStandardPaths, QUrl
+from PySide6.QtGui import QDesktopServices, QImage
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QVBoxLayout,
-    QWidget, QLineEdit, QComboBox, QFrame, QGroupBox, QScrollArea,
+    QWidget, QLineEdit, QComboBox, QFrame, QGroupBox, QScrollArea, QPlainTextEdit,
 )
 
 from i18n import InterfaceLanguage, Message
+from game_history import GameHistory
 from app import EngineSession, Analyzer, Overlay, RegionPicker, StrengthChooser, last_capture
 from piece_templates import import_reference_image
 from tracker import BoardTracker, CalibrationError
@@ -47,6 +48,7 @@ class AutoWindow(QMainWindow):
         self.detect_geometry = None
         self.last_capture_ok = False
         self.tracker = None
+        self.history = GameHistory()
         self.worker = None
         self.engine_session = EngineSession()
         self.generation = 0
@@ -179,9 +181,21 @@ class AutoWindow(QMainWindow):
         self.status.setWordWrap(True)
         self.status.setMinimumHeight(56)
         live_card.addWidget(self.status)
-        live_card.addWidget(label('Recent moves', 'section'))
-        self.recent_moves = label('No confirmed moves yet.')
-        live_card.addWidget(self.recent_moves)
+        history_header = QHBoxLayout()
+        history_header.addWidget(label('Game history', 'section'), 1)
+        open_folder = self.language.widget(QPushButton, 'Open history folder')
+        open_folder.clicked.connect(self.open_history_folder)
+        history_header.addWidget(open_folder)
+        live_card.addLayout(history_header)
+        self.move_history = QPlainTextEdit()
+        self.move_history.setReadOnly(True)
+        self.move_history.setMaximumHeight(120)
+        self.move_history.setStyleSheet('background: #101824;')
+        self.language.bind(self.move_history.setPlaceholderText, 'No confirmed moves yet.')
+        live_card.addWidget(self.move_history)
+        self.history_error = label('')
+        self.history_error.hide()
+        live_card.addWidget(self.history_error)
         live_card.addWidget(label('Arrows disappear when the board is hidden. If the image is unclear, tracking keeps the last confirmed position and retries.'))
 
         recovery = QGroupBox()
@@ -233,16 +247,54 @@ class AutoWindow(QMainWindow):
     def update_position_labels(self):
         if self.tracker is None:
             self.language.bind(self.turn_label.setText, '')
-            self.language.bind(self.recent_moves.setText, 'No confirmed moves yet.')
             return
         board = self.tracker.board
         side = 'White' if board.turn else 'Black'
         hint = ' (assumed). Correct the turn below if needed.' if self.tracker.turn_assumed else ''
         self.language.bind(self.turn_label.setText, Message('Side to move: {}{}', side, hint))
-        # The root of a bounded copy is the position just before its first move.
-        recent = board.copy(stack=12)
-        notation = recent.root().variation_san(recent.move_stack)
-        self.language.bind(self.recent_moves.setText, notation or 'No confirmed moves yet.')
+
+    @property
+    def history_directory(self):
+        return self.profile_path.parent / 'games'
+
+    def open_history_folder(self):
+        try:
+            self.history_directory.mkdir(parents=True, exist_ok=True)
+            opened = QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.history_directory)))
+        except OSError:
+            opened = False
+        if not opened:
+            QMessageBox.warning(self, self.language.text('Game history'),
+                                self.language.text('Could not open the history folder.'))
+
+    def save_history(self):
+        try:
+            self.history.save()
+        except OSError as error:
+            self.language.bind(self.history_error.setText, Message('Could not save game history: {}', error))
+            self.history_error.show()
+            return False
+        self.history_error.hide()
+        return True
+
+    def finish_history(self):
+        if self.save_history():
+            return True
+        # Keep the in-memory game available for copying if the disk is unavailable.
+        answer = QMessageBox.question(self, self.language.text('Game history'),
+                                      self.language.text('Discard the unsaved moves?'),
+                                      QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
+                                      QMessageBox.StandardButton.Cancel)
+        return answer == QMessageBox.StandardButton.Discard
+
+    def record_moves(self, move_count):
+        self.history.record(self.tracker.board, move_count, self.history_directory)
+        bar = self.move_history.verticalScrollBar()
+        position = bar.value()
+        at_end = position == bar.maximum()
+        self.move_history.setPlainText(self.history.text)
+        bar.setValue(bar.maximum() if at_end else position)
+        self.save_history()
 
     def read_position(self, image):
         turn = self.resync_turn.currentData()
@@ -433,7 +485,12 @@ class AutoWindow(QMainWindow):
         if not Path(self.engine.text().strip().strip('"')).is_file():
             QMessageBox.warning(self, self.language.text('Stockfish not found'), self.language.text('Select the Stockfish executable first.'))
             return
+        if not self.finish_history():
+            return
         self.stop_tracking()
+        self.history = GameHistory()
+        self.move_history.clear()
+        self.history_error.hide()
         self.running = True
         self.last_detection = 0.
         self.start_button.setEnabled(False)
@@ -505,6 +562,7 @@ class AutoWindow(QMainWindow):
                 self.overlay.hide()
             if seen is not None:
                 if seen.moves:
+                    self.record_moves(len(seen.moves))
                     self.invalidate_analysis()
                     self.update_position_labels()
                     self.language.bind(self.status.setText, Message('Move detected: {}. Preparing the top three suggestions.', ', '.join(seen.moves)))
@@ -574,6 +632,9 @@ class AutoWindow(QMainWindow):
             QTimer.singleShot(0, self.request_analysis)
 
     def closeEvent(self, event):
+        if not self.finish_history():
+            event.ignore()
+            return
         self.running = False
         self.generation += 1
         self.locator_generation += 1
