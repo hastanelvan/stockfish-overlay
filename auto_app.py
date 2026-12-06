@@ -179,6 +179,9 @@ class AutoWindow(QMainWindow):
         self.status.setWordWrap(True)
         self.status.setMinimumHeight(56)
         live_card.addWidget(self.status)
+        live_card.addWidget(label('Recent moves', 'section'))
+        self.recent_moves = label('No confirmed moves yet.')
+        live_card.addWidget(self.recent_moves)
         live_card.addWidget(label('Arrows disappear when the board is hidden. If the image is unclear, tracking keeps the last confirmed position and retries.'))
 
         recovery = QGroupBox()
@@ -227,10 +230,19 @@ class AutoWindow(QMainWindow):
         self.overlay.set_move(None)
         self.overlay.hide()
 
-    def show_turn(self):
-        side = 'White' if self.tracker.board.turn else 'Black'
+    def update_position_labels(self):
+        if self.tracker is None:
+            self.language.bind(self.turn_label.setText, '')
+            self.language.bind(self.recent_moves.setText, 'No confirmed moves yet.')
+            return
+        board = self.tracker.board
+        side = 'White' if board.turn else 'Black'
         hint = ' (assumed). Correct the turn below if needed.' if self.tracker.turn_assumed else ''
         self.language.bind(self.turn_label.setText, Message('Side to move: {}{}', side, hint))
+        # The root of a bounded copy is the position just before its first move.
+        recent = board.copy(stack=12)
+        notation = recent.root().variation_san(recent.move_stack)
+        self.language.bind(self.recent_moves.setText, notation or 'No confirmed moves yet.')
 
     def read_position(self, image):
         turn = self.resync_turn.currentData()
@@ -250,7 +262,7 @@ class AutoWindow(QMainWindow):
         self.resync_retry = False
         self.invalidate_analysis()
         self.last_capture_ok = False
-        self.show_turn()
+        self.update_position_labels()
         self.language.bind(self.status.setText, 'Position read. Tracking continues.')
 
     def resync_position(self):
@@ -289,7 +301,7 @@ class AutoWindow(QMainWindow):
             self.language.bind(self.status.setText, exc)
             return
         self.tracker = None
-        self.language.bind(self.turn_label.setText, '')
+        self.update_position_labels()
         self.last_capture_ok = False
         self.invalidate_analysis()
         self.language.bind(self.status.setText, 'Piece theme saved. Ready to read this theme on screen.')
@@ -299,7 +311,7 @@ class AutoWindow(QMainWindow):
         self.overlay.update()
         if self.running:
             self.tracker = None
-            self.language.bind(self.turn_label.setText, '')
+            self.update_position_labels()
             self.last_capture_ok = False
             self.invalidate_analysis()
             self.language.bind(self.status.setText, 'Reading the new board orientation.')
@@ -443,7 +455,7 @@ class AutoWindow(QMainWindow):
         self.candidate_region = None
         self.candidate_count = 0
         self.tracker = None
-        self.language.bind(self.turn_label.setText, '')
+        self.update_position_labels()
         self.overlay.hide()
         self.overlay.set_move(None)
         self.engine.setEnabled(True)
@@ -494,7 +506,7 @@ class AutoWindow(QMainWindow):
             if seen is not None:
                 if seen.moves:
                     self.invalidate_analysis()
-                    self.show_turn()
+                    self.update_position_labels()
                     self.language.bind(self.status.setText, Message('Move detected: {}. Preparing the top three suggestions.', ', '.join(seen.moves)))
                 elif self.tracker.missed >= 2:
                     self.read_position(image)

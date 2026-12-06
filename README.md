@@ -78,6 +78,8 @@ Download the Stockfish engine from [stockfishchess.org](https://stockfishchess.o
 
 ## Using the tracker
 
+**Recent moves** shows the last 12 confirmed moves in standard chess notation, for example `1. e4 e5 2. Nf3`. Each move by White or Black counts as one entry, even when suggestions are limited to your turn. A fresh position read starts a new list. If tracking starts midgame, move numbers count from that read.
+
 If the app has difficulty reading a different piece set, expand **Correct or reread the position**, select **Choose a piece theme image…**, and import a separate screenshot of that set in its standard starting arrangement. A tight crop of the 8 × 8 board works well. The app saves the theme for future sessions.
 
 **Engine strength** sets the target playing strength. For example, 2500 uses Stockfish's native Elo setting when the engine supports it. The 3500 option uses that target on engines that support it and full strength on engines with a lower limit. Stockfish 19's calibrated settings span 1320–3190 Elo. Actual playing strength also depends on analysis time and hardware. Enable **Human-like moves** to favor natural moves such as castling, recapturing, or developing a piece when the engine rates them within 0.15 pawns of its selected move.

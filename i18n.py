@@ -93,6 +93,8 @@ TURKISH = {
     'White': 'Beyaz', 'Black': 'Siyah',
     ' (assumed). Correct the turn below if needed.': ' (varsayım). Gerekirse aşağıdan hamle sırasını düzelt.',
     'Side to move: {}{}': 'Sıradaki taraf: {}{}',
+    'Recent moves': 'Son hamleler',
+    'No confirmed moves yet.': 'Henüz doğrulanan hamle yok.',
     'Position read. Tracking continues.': 'Ekrandaki konum okundu. Takip sürüyor.',
     'The selected settings will be used when the board is found.': 'Tahta bulunduğunda seçtiğin ayarlarla okunacak.',
     'Waiting for the board to become visible.': 'Tahtanın görünür olması bekleniyor.',

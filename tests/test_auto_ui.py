@@ -61,6 +61,7 @@ class AutoFlowTests(unittest.TestCase):
         self.display(render(board))
         window.start_tracking()
         self.until(lambda: window.tracker is not None and len(window.overlay.moves) == 3)
+        self.assertEqual(window.recent_moves.text(), 'No confirmed moves yet.')
         board.push_uci('e2e4')
         self.display(render(board))
         self.until(lambda: window.last_analyzed_fen == board.fen())
@@ -68,6 +69,7 @@ class AutoFlowTests(unittest.TestCase):
         tracker, worker, generation = window.tracker, window.worker, window.generation
         arrows = list(window.overlay.moves)
         window.language.toggle_button.click()
+        self.assertEqual(window.recent_moves.text(), '1. e4')
         self.assertIn('Tam güç', window.status.text())
         self.assertIn('Siyah', window.turn_label.text())
         self.assertIs(window.tracker, tracker)
@@ -77,12 +79,21 @@ class AutoFlowTests(unittest.TestCase):
         self.assertTrue(window.timer.isActive())
         window.screen[:] = 40
         self.until(lambda: not window.board_visible)
+        self.assertEqual(window.recent_moves.text(), '1. e4')
         self.assertFalse(window.overlay.isVisible())
         board.push_uci('e7e5')
         self.display(render(board), 50, 180, 400)
         self.until(lambda: window.board_visible and window.overlay.board_area.width() == 400
                    and window.last_analyzed_fen == board.fen() and window.overlay.isVisible())
         self.assertEqual(window.tracker.board.fen(), board.fen())
+        self.assertEqual(window.recent_moves.text(), '1. e4 e5')
+        window.only_bottom.setChecked(True)
+        for move in ('g1f3', 'b8c6'):
+            board.push_uci(move)
+        self.display(render(board), 50, 180, 400)
+        self.until(lambda: window.recent_moves.text() == '1. e4 e5 2. Nf3 Nc6')
+        window.stop_tracking()
+        self.assertEqual(window.recent_moves.text(), 'Henüz doğrulanan hamle yok.')
 
     def test_midgame_strength_change_and_jump(self):
         window = self.window
@@ -110,10 +121,12 @@ class AutoFlowTests(unittest.TestCase):
         self.display(render_svg(board, flipped=True, lastmove=board.peek()))
         self.until(lambda: window.tracker.board.board_fen() == board.board_fen() and
                    window.last_analyzed_fen == window.tracker.board.fen())
+        self.assertEqual(window.recent_moves.text(), '1...Nf6')
         endgame = chess.Board('7k/7p/8/8/8/8/2R5/1K6 w - - 0 1')
         self.display(render_svg(endgame, flipped=True))
         self.until(lambda: window.last_analyzed_fen == endgame.fen())
         self.assertTrue(window.tracker.turn_assumed)
+        self.assertEqual(window.recent_moves.text(), 'No confirmed moves yet.')
         window.resync_turn.setCurrentIndex(2)
         window.resync_position()
         endgame.turn = chess.BLACK
