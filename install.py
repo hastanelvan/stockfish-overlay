@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 from typing import NamedTuple
@@ -110,7 +111,10 @@ def install(options):
     backup = ENV.with_name('.venv.backup-' + uuid4().hex)
     existing = None
     if ENV.exists():
-        if not ENV.is_dir() or ENV.is_symlink() or ENV.resolve() != ENV.absolute():
+        # An ancestor can have a short Windows path (e.g. RUNNER~1). Inspect
+        # the environment itself for links and junctions before renaming it.
+        attributes = getattr(ENV.lstat(), 'st_file_attributes', 0)
+        if not ENV.is_dir() or ENV.is_symlink() or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             raise OSError('Move the existing .venv file or link aside and retry.')
         existing = reusable_base()
         if existing == options[0][0]:
