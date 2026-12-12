@@ -1,10 +1,17 @@
 @echo off
-cd /d "%~dp0"
-if not exist ".venv\Scripts\python.exe" (
-  echo Once: py -m venv .venv
-  echo Then: .venv\Scripts\python.exe -m pip install -r requirements.txt
-  pause
-  exit /b 1
-)
+setlocal EnableExtensions DisableDelayedExpansion
+pushd "%~dp0" || exit /b 1
+set "result=1"
+if not exist ".venv\pyvenv.cfg" goto failed
+if not exist ".venv\Scripts\python.exe" goto failed
+set "PYTHONHOME="
+set "PYTHONPATH="
 ".venv\Scripts\python.exe" app.py
-pause
+set "result=%errorlevel%"
+if "%result%"=="0" goto finish
+:failed
+echo Launch failed. Run install.bat to check or repair the environment.
+if not defined CI if not defined OVERLAY_NO_PAUSE pause
+:finish
+popd
+exit /b %result%

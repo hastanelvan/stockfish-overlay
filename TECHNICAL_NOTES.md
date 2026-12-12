@@ -38,17 +38,49 @@ The `tests/` directory covers the following behavior.
 - `test_engine.py` covers Elo settings, selection of the final UCI move, human-like tie-breaking and session reuse. The engine-backed case uses an external Stockfish binary.
 - `test_ui_regressions.py` covers stale analysis results, manual move history, and the board selection window.
 - `test_auto_ui.py`: Qt automatic-tracking flow, conditional on an external Stockfish binary.
+- `test_installer.py` covers interpreter ranking, unsupported builds, missing tools, paths with spaces, repeat setup, launcher exit status and recovery from failed installs.
+- `test_gui_smoke.py` shows, renders and closes both Qt windows with isolated settings.
 
 These tests primarily use **synthetic boards**. They do not establish performance on live websites or unseen visual themes. Engine-backed tests are skipped if `STOCKFISH_TEST_ENGINE` is not configured.
 
-For a reproducible check on Windows:
+### Python compatibility on Windows
+
+Local validation on 2026-12-12 used standard Windows x64 CPython builds. All 44 original tests passed on each interpreter before the changes. The updated suite includes six installer tests and one GUI smoke test.
+
+| Python | NumPy | Fresh install and repeat | Tests with Stockfish 19 | Native Qt smoke |
+| --- | --- | --- | --- | --- |
+| 3.11.9 | 2.4.6 | Pass | 51/51 | Pass |
+| 3.12.10 | 2.5.5 | Pass | 51/51 | Pass |
+| 3.13.17 | 2.5.5 | Pass | 51/51 | Pass |
+| 3.14.7 | 2.5.5 | Pass | 51/51 | Pass |
+| 3.15.2 | 2.5.5 | Pass | 51/51 | Pass |
+
+Each project copy used a fresh environment in a path containing spaces. The full suite used Qt's offscreen platform with zero skips. A separate run used the native Windows platform for both windows. The 3.11 and 3.13 runtimes were extracted into temporary directories using the Python install manager. These checks cover one Windows machine and the listed package versions.
+
+**Dependency evidence.** pip resolved PySide6-Essentials and shiboken6 6.12.1 (cp310-abi3), opencv-python-headless 4.14.0.94 (cp37-abi3) and a matching NumPy wheel for each Python minor. NumPy 2.5.5 requires Python 3.12 or later. The existing ranges let pip select 2.4.6 for 3.11. The installer requires wheels for the compiled packages and permits a pure Python wheel build for `chess` 1.11.2. All five environments passed `pip check` and dependency imports.
+
+On 3.14 and 3.15, `chess.engine` warns that `asyncio.iscoroutinefunction` is scheduled for removal in 3.16. PySide6-Essentials 6.12.1 also specifies Python below 3.16. Recheck these dependencies and rerun the matrix before extending the supported range.
+
+**Selection and recovery.** The batch file starts a Python helper from the launcher, PATH or an existing environment. The helper probes actual runtimes, filters for standard release builds and tries the newest first. `OVERLAY_PYTHON` limits discovery to one interpreter. A healthy matching environment passes an offline requirements check, `pip check` and imports before reuse. Setup preserves a replaced environment in a uniquely named backup. If setup is interrupted, close the app and check for `.venv.backup-*` before retrying. To recover manually, move the incomplete `.venv` aside and rename the desired backup to `.venv` in its original folder.
+
+**CI scope.** The Windows workflow requires all five locally verified minor versions, runs the installer twice, checks the selected minor and runs the suite with a checksum-verified Stockfish 19 executable. Experimental versions should have a separate explicitly labeled job when added. Hosted CI results are separate from the local measurements above.
+
+To reproduce a single matrix entry in PowerShell, start in a fresh project copy. Substitute an installed Python path and the location of the engine.
 
 ```powershell
-py -3.11 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m unittest discover -s tests -v
+$env:OVERLAY_PYTHON = 'C:\Path To Python\python.exe'
+$env:OVERLAY_NO_PAUSE = '1'
+.\install.bat
+if ($LASTEXITCODE) { throw 'Setup failed' }
+.\install.bat
+if ($LASTEXITCODE) { throw 'Repeat setup failed' }
+.\.venv\Scripts\python.exe -VV
+$env:QT_QPA_PLATFORM = 'offscreen'
 $env:STOCKFISH_TEST_ENGINE = 'C:\path\to\stockfish.exe'
-.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+if ($LASTEXITCODE) { throw 'Suite failed' }
+$env:QT_QPA_PLATFORM = 'windows'
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_gui_smoke.py -v
 ```
 
 ## 5. Experiment ideas

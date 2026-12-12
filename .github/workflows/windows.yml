@@ -1,0 +1,51 @@
+name: Windows compatibility
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every listed minor passed the local x64 suite. All five are required.
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
+    name: Verified x64 CPython ${{ matrix.python }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+      OVERLAY_NO_PAUSE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        id: python
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+      - name: Install twice and verify the selected interpreter
+        env:
+          OVERLAY_PYTHON: ${{ steps.python.outputs.python-path }}
+          EXPECTED_MINOR: ${{ matrix.python }}
+        shell: cmd
+        run: |
+          call install.bat || exit /b 1
+          call install.bat || exit /b 1
+          .venv\Scripts\python.exe -I -c "import os, sys; print(sys.version); sys.exit('.'.join(map(str,sys.version_info[:2])) != os.environ['EXPECTED_MINOR'])"
+      - name: Verify and extract Stockfish 19
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'stockfish.zip'
+          Invoke-WebRequest -Uri 'https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip' -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne '3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7') {
+            throw 'Unexpected Stockfish archive checksum'
+          }
+          Expand-Archive $archive -DestinationPath $env:RUNNER_TEMP
+          $engine = Resolve-Path "$env:RUNNER_TEMP/stockfish/stockfish-windows-x86-64-universal.exe"
+          "STOCKFISH_TEST_ENGINE=$engine" >> $env:GITHUB_ENV
+      - name: Run all tests including Qt smoke and engine integration
+        run: .venv\Scripts\python.exe -m unittest discover -s tests -v

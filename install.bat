@@ -1,35 +1,46 @@
 @echo off
-cd /d "%~dp0"
-where py >nul 2>nul
-if errorlevel 1 (
- echo Python Launcher bulunamadi. https://www.python.org/downloads/ adresinden Python kur.
- pause
- exit /b 1
+setlocal EnableExtensions DisableDelayedExpansion
+pushd "%~dp0" || exit /b 1
+set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
+set "PYLAUNCHER_ALLOW_INSTALL="
+set "PYLAUNCHER_ALWAYS_INSTALL="
+set "bootstrap="
+
+if defined OVERLAY_PYTHON (
+    set "candidate=%OVERLAY_PYTHON%"
+    call :probe
+) else (
+    for /f "delims=" %%P in ('%SystemRoot%\System32\where.exe "$PATH:py.exe" "$PATH:python.exe" "$PATH:python3.exe" 2^>nul') do if not defined bootstrap (
+        set "candidate=%%P"
+        if /i "%%~nxP"=="py.exe" (
+            call :probe -3
+            for %%V in (3.15 3.14 3.13 3.12 3.11) do if not defined bootstrap call :probe -%%V
+        ) else if /i not "%%~dpP"=="%LOCALAPPDATA%\Microsoft\WindowsApps\" (
+            call :probe
+        )
+    )
+    if not defined bootstrap if exist ".venv\Scripts\python.exe" (
+        set "candidate=.venv\Scripts\python.exe"
+        call :probe
+    )
 )
-if not exist ".venv\Scripts\python.exe" (
- py -3.12 --version >nul 2>nul
- if errorlevel 1 (
-  py -3.11 --version >nul 2>nul
-  if errorlevel 1 (
-   echo Python 3.12 veya 3.11 kurup tekrar dene.
-   pause
-   exit /b 1
-  )
-  py -3.11 -m venv .venv
- ) else (
-  py -3.12 -m venv .venv
- )
+if not defined bootstrap (
+    echo No usable Python found. Install 64-bit Python 3.11 through 3.15 from https://www.python.org/downloads/
+    echo Enable the py launcher, add Python to PATH, or set OVERLAY_PYTHON to the full path of python.exe.
+    set "result=1"
+    goto finish
 )
-if errorlevel 1 (
- echo Python sanal ortami olusturulamadi.
- pause
- exit /b 1
-)
-".venv\Scripts\python.exe" -m pip install -r requirements.txt
-if errorlevel 1 (
- echo Bagimlilik kurulumu basarisiz. Internet baglantisini kontrol et.
- pause
- exit /b 1
-)
-echo Kurulum tamamlandi. run_auto.bat dosyasini calistirabilirsin.
-pause
+"%bootstrap%" %selector% -I install.py
+set "result=%errorlevel%"
+:finish
+popd
+if not "%result%"=="0" if not defined CI if not defined OVERLAY_NO_PAUSE pause
+exit /b %result%
+
+:probe
+if not exist "%candidate%" exit /b 0
+"%candidate%" %1 -I -c "import sys; sys.exit(sys.version_info < (3, 9))" >nul 2>&1
+if errorlevel 1 exit /b 0
+set "bootstrap=%candidate%"
+set "selector=%1"
+exit /b 0

@@ -12,14 +12,16 @@ Built as a hands-on project in **computer vision, state estimation, constraint-b
 ## Install and run on Windows
 
 1. Download **Source code (zip)** from the [GitHub Releases page](https://github.com/hastanelvan/stockfish-overlay/releases) and extract it to a writable folder. A Git clone also works.
-2. Install **Python 3.12 or 3.11** with the Windows launcher (`py`). Separately download and extract **Stockfish for Windows** and remember the location of the engine `.exe`. The batch files install the Python packages and start the overlay. You supply the engine. [Python for Windows](https://www.python.org/downloads/windows/) · [Stockfish downloads](https://stockfishchess.org/download/)
-3. Run **`install.bat`** to create `.venv` and install Python dependencies.
+2. Install **standard x64 CPython 3.11–3.15**. Enable the Windows Python launcher (`py`) or add Python to PATH. Separately download and extract **Stockfish for Windows** and remember the location of the engine `.exe`. [Python for Windows](https://www.python.org/downloads/windows/) · [Stockfish downloads](https://stockfishchess.org/download/)
+3. Run **`install.bat`**. It tries the newest compatible interpreter first, creates a local `.venv`, installs the packages, and checks dependency consistency and imports. Wait for setup to finish.
 4. Run **`run_auto.bat`** to launch the automatic tracker.
 5. In the app, click **Choose file** and select the local Stockfish `.exe`.
 6. Open the position you want to study and keep the whole board visible on your primary display.
 7. Set **Black at the bottom** if Black is at the bottom, then click **Start automatic tracking**.
 
 **Interface language.** Both modes open in English on first launch. Click **TR** at the top to switch to Turkish or **EN** to switch back. The app remembers your choice across launches and modes. You can switch while tracking or analyzing a position.
+
+These instructions apply to source packages that include `install.py`. The beta.2 ZIP includes the earlier installer for Python 3.11 and 3.12.
 
 ![Example analysis board with White to move. The green arrow shows d3 and the two red arrows show d4 and b4.](docs/overlay-preview.png)
 
@@ -69,7 +71,7 @@ If an image is ambiguous or does not match a legal transition, the tracker retai
 ## Requirements
 
 - **Windows** (the intended desktop target; Windows behavior has not been fully end-to-end tested)
-- **Python 3.11 or 3.12**, with the Python launcher `py` available for the batch-file setup
+- **CPython 3.11, 3.12, 3.13, 3.14 or 3.15** (standard Windows x64 builds with `venv` and `ensurepip`). See [tested versions and dependencies](TECHNICAL_NOTES.md#python-compatibility-on-windows). Free-threaded, debug, ARM64 and 32-bit builds are outside the verified range.
 - A separate, locally downloaded **Stockfish UCI executable** (not included in this repository)
 - Dependencies in [`requirements.txt`](requirements.txt): PySide6-Essentials, python-chess (`chess`), NumPy, and OpenCV
 - A single visible, square, clearly patterned chessboard on the **primary monitor**
@@ -91,12 +93,19 @@ When a game opens mid-position, last-move highlights or a king in check can reve
 ### Running from the command line
 
 ```powershell
-py -3.11 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe auto_app.py
+.\install.bat
+# After setup succeeds
+.\run_auto.bat
 ```
 
 `run.bat` / `app.py` launch the separate manual-mode prototype. **`run_auto.bat` / `auto_app.py` are the main automatic-tracking entry points.**
+
+### Windows setup troubleshooting
+
+- **Python missing or the wrong version selected.** Check `py -0p` or `where.exe python`. To select a specific interpreter, set `$env:OVERLAY_PYTHON = 'C:\Path With Spaces\Python315\python.exe'` in PowerShell and run `.\install.bat` in that window. This pins setup to that executable. Run `Remove-Item Env:OVERLAY_PYTHON` to resume discovery.
+- **An environment stopped working.** Close the app and rerun `install.bat`. Setup reuses a healthy matching environment. During replacement it moves the old folder to `.venv.backup-*` and restores it if setup fails. Keep the backup until you have verified both launchers. If a file is locked, close any terminals or editors using the environment and retry.
+- **A download, wheel or import fails.** Run setup from PowerShell to see the full error. Check network access, your package index and the selected Python build. The compiled packages require Windows wheels. A fresh install also needs the build dependencies for the pure Python `chess` package.
+- **Automation.** Set `OVERLAY_NO_PAUSE=1` to suppress error prompts. Each batch file returns a nonzero exit code on failure.
 
 ## Project structure
 
@@ -111,6 +120,7 @@ stockfish-overlay/
 ├── tests/               # Synthetic tracker / locator / UI / engine tests
 ├── requirements.txt     # Python dependencies
 ├── install.bat          # Windows virtual-environment setup
+├── install.py           # Interpreter discovery, validation and recovery
 ├── run_auto.bat         # Automatic mode
 ├── run.bat              # Manual-mode prototype
 ├── TECHNICAL_NOTES.md   # Design decisions, validation and next steps

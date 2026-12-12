@@ -1,5 +1,7 @@
 # Python environments and caches
 .venv/
+.venv.backup-*/
+.venv.install.lock
 venv/
 env/
 __pycache__/
