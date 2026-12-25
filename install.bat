@@ -36,7 +36,7 @@ if not defined bootstrap (
     set "result=1"
     goto finish
 )
-"%bootstrap%" %selector% -I install.py
+"%bootstrap%" %selector% -I -S install.py
 set "result=%errorlevel%"
 :finish
 popd
@@ -45,7 +45,7 @@ exit /b %result%
 
 :probe
 if not exist "%candidate%" exit /b 0
-"%candidate%" %1 -I -c "import sys; sys.exit(sys.version_info < (3, 9))" >nul 2>&1
+"%candidate%" %1 -I -S -c "import sys; sys.exit(sys.version_info < (3, 9))" >nul 2>&1
 if errorlevel 1 exit /b 0
 set "bootstrap=%candidate%"
 set "selector=%1"

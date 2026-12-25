@@ -324,3 +324,17 @@ continuations of a dead position. One early fix broke that exhaustive test.
 The unchanged test and new regressions passed in the 79-test retest
 (`study-inconsistent-red.log`, `study-inconsistent-green.log` and
 `study-inconsistent-green2.log`, 4.704 s for the final run).
+
+### Source setup recovery
+
+Closing the log pipe just after rename left the old environment in a
+backup. A disposable environment created with `--system-site-packages`
+was also accepted for verification. Both are reproduced in
+`install-print-failure-red.log` and `installer-inherited-1.log`. Moved
+the rename into the recovery block. Require one explicit isolated
+`pyvenv.cfg` for reuse. Bootstrap with the standard library only.
+An inherited fixture was refused before probing while the isolated 3.11
+environment proceeded to the probe (`installer-inherited-post.log`).
+`installer-after1.log` recorded 27 passes and one symlink privilege
+skip in 27.764 s. Coverage of `install.py` reached 95% with branches.
+The test directory uses only synthetic dependencies and private environments.

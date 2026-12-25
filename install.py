@@ -1,14 +1,14 @@
 """Windows installer. Bootstrap with install.bat or a Python 3.9+ interpreter."""
+
 import json
 import os
-from pathlib import Path
 import shutil
 import stat
 import subprocess
 import sys
+from pathlib import Path
 from typing import NamedTuple
 from uuid import uuid4
-
 
 ENV = Path('.venv')
 PYTHON = ENV / 'Scripts' / 'python.exe'
@@ -80,6 +80,31 @@ def probe(command):
         return None
 
 
+def private_environment():
+    """Require one explicit, isolated venv configuration before testing for reuse.
+
+    Python -I ignores the user site but still honors a venv that opts into
+    system site packages. A second configuration next to python.exe can
+    take precedence over the one at the environment root.
+    """
+    if not PYTHON.is_file() or os.path.lexists(PYTHON.with_name('pyvenv.cfg')):
+        return False
+    config = ENV / 'pyvenv.cfg'
+    try:
+        with config.open('rb') as stream:
+            raw = stream.read(65537)
+        if len(raw) > 65536:
+            return False
+        values = []
+        for line in raw.decode('utf-8').splitlines():
+            key, sep, value = line.partition('=')
+            if sep and key.strip().lower() == 'include-system-site-packages':
+                values.append(value.strip().lower())
+        return values == ['false']
+    except (OSError, UnicodeError):
+        return False
+
+
 def candidates():
     override = os.environ.get('OVERLAY_PYTHON')
     if override:
@@ -100,7 +125,7 @@ def candidates():
             executable = directory / name
             if executable.is_file():
                 yield [executable]
-    if PYTHON.is_file():
+    if private_environment():
         yield [PYTHON]
 
 
@@ -124,7 +149,7 @@ def validate():
 
 def environment_base():
     environment_entry()
-    if not PYTHON.is_file() or not (ENV / 'pyvenv.cfg').is_file():
+    if not private_environment():
         return None
     info = probe([PYTHON])
     if not info or info.prefix.resolve() != ENV.resolve() or info.prefix.resolve() == info.home.resolve():
@@ -147,7 +172,7 @@ def reusable_base():
 
 
 def install(options):
-    backup = ENV.with_name('.venv.backup-' + uuid4().hex)
+    backup = None
     existing = None
     entry = environment_entry()
     if entry is not None:
@@ -156,11 +181,13 @@ def install(options):
         if existing and existing.resolve() == options[0][0].resolve():
             print('Reusing the verified .venv.')
             return True
-        # Windows venv launchers embed absolute paths. Build at the final location.
-        ENV.rename(backup)
-        print(f'Previous environment preserved at {backup}', flush=True)
     installed = False
     try:
+        if entry is not None:
+            # Windows venv launchers embed absolute paths. Build at the final
+            # location. Restore even if the status output is interrupted.
+            backup = ENV.rename(ENV.with_name('.venv.backup-' + uuid4().hex))
+            print(f'Previous environment preserved at {backup}', flush=True)
         for base, version in options:
             if existing and base.resolve() == existing.resolve():
                 backup.rename(ENV)
@@ -198,7 +225,7 @@ def install(options):
                     shutil.rmtree(ENV)
         return False
     finally:
-        if not installed and backup.exists():
+        if not installed and backup is not None and backup.exists():
             if os.path.lexists(ENV):
                 print(f'Recovery required. Previous environment at {backup}', file=sys.stderr)
             else:
@@ -230,7 +257,8 @@ def main():
                      'Check OVERLAY_PYTHON if set.')
         if not install(options):
             sys.exit('Setup failed. Check the errors above, network, package index and wheel availability.')
-        print('Setup complete. Run run_auto.bat or run.bat.')
+        print('Setup complete. Open run_study.bat for offline study. '
+              'Use run_auto.bat or run.bat only for authorized practice.')
     finally:
         os.close(lock)
 
