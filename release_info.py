@@ -1,5 +1,6 @@
 """Shared review-build metadata. No update checks or remote version lookup."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -15,3 +16,11 @@ def bundled_engine() -> EngineBinary | None:
     if application.name == 'app' and runtime == application.parent / 'runtime':
         return EngineBinary(application.parent / 'engine' / 'stockfish.exe', ENGINE_DIGEST)
     return None
+
+
+def selected_engine(path: str | Path) -> EngineBinary:
+    """Retain verification even if the user reselects the bundled path."""
+    bundled = bundled_engine()
+    if bundled and Path(os.path.abspath(path)) == bundled.path:
+        return bundled
+    return EngineBinary(Path(path))

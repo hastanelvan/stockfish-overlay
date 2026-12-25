@@ -25,6 +25,7 @@ from app import Overlay, StrengthChooser
 from engine import Analyzer, EngineSession, last_capture
 from piece_templates import import_reference_image
 from recognition import State, logical_board
+from release_info import bundled_engine, selected_engine
 from tracker import BoardTracker, CalibrationError, OrientationError
 from board_locator import BoardLocator, DetectionWorker, configure_vision
 
@@ -129,13 +130,16 @@ class AutoWindow(QMainWindow):
         lay.addWidget(label('Focus on the board.', 'title'))
         lay.addWidget(label('Automatic board tracking · Live analysis · Three suggested moves'))
         engine_card = card('01  Engine and tracking')
-        self.engine = QLineEdit(self.settings.value('engine', ''))
+        # A settings value is only a suggestion for the file picker. Selecting
+        # a practice source must never run a program named in mutable settings.
+        self.bundled = bundled_engine()
+        self.engine = QLineEdit(str(self.bundled.path) if self.bundled else '')
         self.language.bind(self.engine.setPlaceholderText, 'Choose the Stockfish executable…')
-        browse = self.language.widget(QPushButton, 'Choose file')
-        browse.clicked.connect(self.browse_engine)
+        self.browse = self.language.widget(QPushButton, 'Choose file')
+        self.browse.clicked.connect(self.browse_engine)
         row = QHBoxLayout()
         row.addWidget(self.engine, 1)
-        row.addWidget(browse)
+        row.addWidget(self.browse)
         engine_card.addLayout(row)
         self.display_source = QComboBox()
         self.language.bind(self.display_source.setAccessibleName, 'Authorized practice display')
@@ -414,7 +418,14 @@ class AutoWindow(QMainWindow):
             self.language.bind(self.status.setText, Message('Waiting to read again: {}', exc))
 
     def browse_engine(self):
-        path, _ = QFileDialog.getOpenFileName(self, self.language.text('Select the Stockfish executable'), '', self.language.text('Executables (*.exe);;All files (*)'))
+        saved = self.settings.value('engine', '')
+        initial = ''
+        if isinstance(saved, str) and '\0' not in saved:
+            previous = Path(saved)
+            if previous.is_absolute() and not previous.drive.startswith('\\') and previous.suffix.lower() == '.exe':
+                initial = str(previous)
+        path, _ = QFileDialog.getOpenFileName(self, self.language.text('Select a trusted Stockfish executable'),
+                                              initial, self.language.text('Windows executables (*.exe)'))
         if path:
             self.engine.setText(path)
             self.settings.setValue('engine', path)
@@ -631,6 +642,7 @@ class AutoWindow(QMainWindow):
         self.start_button.setEnabled(False)
         self.stop_button.setEnabled(True)
         self.engine.setEnabled(False)
+        self.browse.setEnabled(False)
         self.display_source.setEnabled(False)
         self.trust_highlights.setEnabled(False)
         self.set_state(State.SEARCHING)
@@ -656,6 +668,7 @@ class AutoWindow(QMainWindow):
         self.overlay.hide()
         self.overlay.set_move(None)
         self.engine.setEnabled(True)
+        self.browse.setEnabled(True)
         self.display_source.setEnabled(True)
         self.trust_highlights.setEnabled(True)
         self.start_button.setEnabled(True)
@@ -779,7 +792,7 @@ class AutoWindow(QMainWindow):
         if fen == self.last_analyzed_fen:
             self.pending_analysis = False
             return
-        self.worker = Analyzer(board, self.engine.text().strip().strip('"'), self.seconds.value(),
+        self.worker = Analyzer(board, selected_engine(self.engine.text().strip().strip('"')), self.seconds.value(),
                                self.engine_session, multipv=3, elo=self.strength.currentData(),
                                human_like=self.human_like.isChecked(),
                                last_move=last_capture(board))
@@ -854,7 +867,9 @@ class AutoWindow(QMainWindow):
         if not self.retire_engine():
             event.ignore()
             return
-        self.settings.setValue('engine', self.engine.text().strip())
+        selected = self.engine.text().strip().strip('"')
+        if selected and (not self.bundled or Path(selected) != self.bundled.path):
+            self.settings.setValue('engine', selected)
         super().closeEvent(event)
 
 

@@ -123,6 +123,28 @@ class DisplayTests(unittest.TestCase):
             with self.assertRaises(CalibrationError):
                 logical_board(display, 1920, 1080, region)
 
+    def test_custom_program_in_settings_needs_explicit_selection(self):
+        settings = self.window.settings
+        path = self.window.profile_path.parent / 'recorded.exe'
+        path.write_bytes(b'inert')
+        settings.setValue('engine', str(path))
+        with patch('auto_app.QSettings', return_value=settings):
+            candidate = AutoWindow()
+        self.addCleanup(candidate.close)
+        self.assertEqual(candidate.engine.text(), '')
+        with patch.object(candidate, 'start_tracking') as start:
+            candidate.display_source.activated.emit(0)
+            start.assert_not_called()
+            with patch('auto_app.QFileDialog.getOpenFileName', return_value=(str(path), '')) as select:
+                candidate.browse.click()
+                self.assertEqual(select.call_args.args[2], str(path))
+            candidate.display_source.activated.emit(0)
+            start.assert_called_once()
+        settings.setValue('engine', r'\\remote.invalid\share\app.exe')
+        with patch('auto_app.QFileDialog.getOpenFileName', return_value=('', '')) as select:
+            candidate.browse.click()
+            self.assertEqual(select.call_args.args[2], '')
+
     def test_stale_geometry_or_dpi_never_reuses_old_crop(self):
         window = self.window
         window.running = True

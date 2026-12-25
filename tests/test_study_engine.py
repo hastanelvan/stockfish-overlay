@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication
 from analysis import Iteration
 from engine import Analyzer, EngineBinary, EngineSession
 from preferences import Options
+from release_info import ENGINE_DIGEST, bundled_engine, selected_engine
 from study_engine import Phase, StudyEngine, _Retire
 
 
@@ -67,6 +68,19 @@ class EngineControlTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, 'executable'):
                             EngineSession().get(exe.with_suffix(suffix))
                 launch.assert_not_called()
+
+    def test_packaged_layout_pins_the_engine_including_manual_reselection(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder).resolve()
+            with (
+                patch('release_info.__file__', str(home / 'app/release_info.py')),
+                patch('release_info.sys.executable', str(home / 'runtime/pythonw.exe')),
+            ):
+                installed = bundled_engine()
+                self.assertEqual(installed.path, home / 'engine/stockfish.exe')
+                self.assertEqual(installed.expected_sha256, ENGINE_DIGEST)
+                self.assertEqual(selected_engine(home / 'engine/../engine/stockfish.exe'), installed)
+                self.assertIsNone(selected_engine(home / 'personal.exe').expected_sha256)
 
     def test_presentation_clears_immediately_and_queued_results_are_obsolete(self):
         c = self.control

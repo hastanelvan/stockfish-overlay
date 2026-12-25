@@ -189,3 +189,18 @@ branch-inclusive coverage was 90% rounded across 27 modules
 module at 55%, with child-process execution outside the coverage sampler.
 Ruff passed on the 16 new UI, test and render files. The wider lint pass,
 dependency review, desktop packaging, five-version retest and final QA remain.
+
+## Phase 12 · Local executable selection and font sources
+
+The study milestone is `e16040a`. Reproduction in `saved-engine1.log` showed
+that choosing a practice source could run an executable from mutable settings.
+The previous path now only seeds the explicit local file picker. The three windows
+recognize the packaged Stockfish path and keep its pinned hash on reselection.
+The offscreen fallback also trusted an environment-supplied Windows directory
+(`font-probe1.log`). It now queries Windows directly and excludes reparse points.
+Qt 6.12.1 remains affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt).
+We restrict loaded fonts and require a patched Qt or a documented residual-risk
+decision before release. The OSV query returned no IDs for 12 Python package/version
+pairs. Its scope excludes some bundled native components. Evidence is in
+`upstream/osv-{query,response}.json`, `selection-guard1.log` (92 passed)
+and `font-guard1.log` (57 passed, overlapping suites). No desktop install was run.

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from pathlib import Path
 
 import chess
 from PySide6.QtCore import QRectF, QSignalBlocker, Qt
@@ -31,10 +30,10 @@ from PySide6.QtWidgets import (
 
 from analysis import Line
 from board_view import BoardView, font
-from engine import EngineBinary
 from i18n import Message, translate
 from positions import parse_fen
 from preferences import LIMITS, Options
+from release_info import selected_engine
 from study_style import DARK, LIGHT
 
 
@@ -54,7 +53,7 @@ def choose_engine(parent, tr):
         parent, tr('Select a trusted Stockfish executable'), '', tr('Windows executables (*.exe)')
     )
     if path:
-        return EngineBinary(Path(path))
+        return selected_engine(path)
     return None
 
 

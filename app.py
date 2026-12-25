@@ -15,6 +15,7 @@ from engine import (
 )
 from i18n import InterfaceLanguage, Message
 from positions import legal_move, parse_fen
+from release_info import bundled_engine, selected_engine
 from PySide6.QtCore import QPoint, QPointF, QRect, QSettings, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
@@ -209,7 +210,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.language.toggle_button, alignment=Qt.AlignmentFlag.AlignRight)
         layout.addWidget(self.language.widget(QLabel, 'Transparent arrows for personal analysis and permitted practice'))
 
-        self.engine_path = QLineEdit()
+        bundled = bundled_engine()
+        self.engine_path = QLineEdit(str(bundled.path) if bundled else '')
         self.language.bind(self.engine_path.setPlaceholderText, 'Example: C:\\Stockfish\\stockfish-windows-x64.exe')
         browse = self.language.widget(QPushButton, 'Browse…')
         browse.clicked.connect(self.choose_engine)
@@ -366,7 +368,7 @@ class MainWindow(QMainWindow):
         self.strength.setEnabled(False)
         self.human_like.setEnabled(False)
         self.language.bind(self.status_label.setText, 'Stockfish is analyzing…')
-        self.worker = Analyzer(board, path, self.seconds.value(), elo=self.strength.currentData(),
+        self.worker = Analyzer(board, selected_engine(path), self.seconds.value(), elo=self.strength.currentData(),
                                human_like=self.human_like.isChecked(), last_move=last_capture(board))
         self._current_analysis = self.worker
         self.worker.success.connect(self.analysis_done)
