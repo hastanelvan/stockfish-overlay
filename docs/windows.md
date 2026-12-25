@@ -112,6 +112,92 @@ and build tool archives must be supplied separately.
   source revision and toolchain. A reproducibility result applies only to
   the tested inputs, outputs and environment.
 
+## Per-user installer
+
+The MSI is an **unsigned local review artifact**. Use a disposable Windows
+x64 system for installation tests. The install UI is English. Study supports
+English and Turkish. The installer targets Windows 10 build 19041 or newer
+with system ICU. It places the files in `%LOCALAPPDATA%\Stockfish Overlay`,
+creates a per-user Start menu shortcut and uses private HKCU component
+markers. It has no custom actions, downloads, application launch, service,
+file association or PATH changes. Do not put a portable copy or personal
+files in that location. Settings and saved studies belong outside it.
+
+Close the app before maintenance. **Repair** in the full setup UI asks to
+restore every packaged file, including locally replaced libraries of the
+same version. Back up changes first. **Remove** asks for confirmation.
+Uninstall targets only the listed files, shortcut, registry entries and
+empty application folders. Setup requests no forced app closure or reboot.
+If a file is in use, close the listed app and retry or exit. Ignoring the
+warning may require a restart. Keep the original verified MSI for repair.
+Use the ZIP for portable use. Administrative images, machine-wide
+deployment and installation on demand are outside the supported scope.
+
+### Build and inspect the database
+
+Finish the portable build first. Use the **same clean revision** and a
+separate Windows x64 standard CPython 3.11 build interpreter. The reference
+test used 3.11.9. [msilib](https://docs.python.org/3.11/library/msilib.html)
+is a deprecated build-only component removed in 3.13. The application runtime
+does not need it. If short names are disabled, select a short ASCII build
+path for the legacy cabinet writer. Do not change system policy. Point
+`$msiPython` at the full path to that interpreter.
+
+```powershell
+& $msiPython -I -S -B -X utf8 tools/windows_msi.py --bundle "$work\bundle" --work "$work\msi"
+if ($LASTEXITCODE) { throw 'See cabinet and installer build output' }
+& $msiPython -I -S -B -X utf8 tools/windows_msi_audit.py --bundle "$work\bundle" --installer "$work\msi" --work "$work\audit"
+if ($LASTEXITCODE) { throw 'Installer audit failed' }
+Get-Content -LiteralPath "$work\msi\installer.json"
+Get-Content -LiteralPath "$work\audit\verified.json"
+```
+
+These commands never run the installer. Both verify the two ZIPs, matching
+source files, build recipes, input lock and engine network. Cabinet inputs
+have fixed timestamps. The builder zeroes only the root modification time
+in its new unsigned [compound file](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/a94d7445-c4be-49cd-b6b9-2f4abc663817).
+The reader checks action sequences, [standard dialogs](https://learn.microsoft.com/en-us/windows/win32/msi/ice20),
+destinations, [per-user key paths](https://learn.microsoft.com/en-us/windows/win32/msi/ice38),
+repair, file versions, Windows file metadata, icon and removal scope. It
+extracts the internal cabinet into a new scratch folder, checks each file
+in sequence against its portable SHA-256 and repeats the MSI digest check.
+Retain `installer.json`, `tables.json`, `verified.json` and the raw logs.
+
+Run the Windows SDK [consistency checks](https://learn.microsoft.com/en-us/windows/win32/msi/msival2-exe)
+on a disposable copy using a trusted installed validator and its matching
+`darice.cub`. Review all messages. An exit code alone is insufficient.
+The reference host used [IValidate](https://learn.microsoft.com/en-us/windows/win32/msi/using-evalcom2)
+with the SDK's DLL in a private activation context. No global COM
+registration was made. The [ICE91 warnings](https://learn.microsoft.com/en-us/windows/win32/msi/ice91)
+reflect per-user locations. The [ICE84 warnings](https://learn.microsoft.com/en-us/windows/win32/msi/ice84)
+reflect explicit per-user guards in the advertising sequence. Keep these
+warnings visible and review deployment scope again if that policy changes.
+
+### Disposable Windows acceptance
+
+The candidate label `1.0.0-rc.1` uses Windows Installer version `0.99.1`
+to leave room for a final 1.0.0. Product identity includes the payload
+inventory. Two builds of the same version are unsuitable as upgrade peers.
+For an upgrade rehearsal, use two independently verified packages with
+increasing internal versions and the same upgrade code. Check a successful
+upgrade, refusal of a downgrade and preservation of the prior install during
+an interrupted upgrade. The [removal step](https://learn.microsoft.com/en-us/windows/win32/msi/removeexistingproducts-action)
+runs within the transaction. A fresh install or upgrade requires
+[rollback](https://learn.microsoft.com/en-us/windows/win32/msi/rollbackdisabled).
+
+1. Snapshot a clean guest with no developer tools or previously installed
+   product. Test a standard user, offline, including Unicode and spaces.
+2. Verify artifact hashes from an independent trusted record. Check install,
+   Start menu, Settings, launch, example analysis, save and reopen. Repeat
+   with an unrelated file in the application folder and studies elsewhere.
+3. Test cancel, insufficient disk space, files in use, missing files and
+   damaged files with unchanged versions. Verify all packaged hashes after
+   [full repair](https://learn.microsoft.com/en-us/windows/win32/msi/reinstallmode).
+4. Test upgrade and rollback before removal. Confirm cleanup, personal data
+   and unrelated files, then reinstall. Save guest configuration, snapshots,
+   logs, exit codes and any reboot request. Treat the tests as pending until
+   observed on the guest. Keep any logs with paths and user names private.
+
 ### Matching engine source
 
 The source companion includes Stockfish release sources and scripts with

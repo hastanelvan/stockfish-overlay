@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 import os
 import re
 import subprocess
 from pathlib import Path
 
 from tools import stockfish_archive
-from tools.package_inputs import MIB, ROOT, Destination, clean_name, digest, manifest, new_folder
-from tools.windows_integrity import verify_tree
+from tools.package_inputs import MIB, ROOT, Destination, clean_name, digest, manifest, new_folder, reparse
+from tools.windows_integrity import INVENTORY, inventory, verify_archive, verify_tree
 from tools.windows_runtime import MODULES, RESOURCES, copy_file, text_file
 
 NET = 'nn-1a298aa575a0.nnue'
@@ -47,6 +49,8 @@ REQUIRED = {
     'tools/windows_vision.py',
     'tools/windows_notices.py',
     'tools/windows_integrity.py',
+    'tools/windows_msi.py',
+    'tools/windows_msi_audit.py',
     'tools/msvc.py',
     'tools/windows_launcher.py',
     'tools/windows_fetch.py',
@@ -81,6 +85,74 @@ def selection(paths):
     if missing := REQUIRED.difference(names):
         raise ValueError(f'Missing build sources: {sorted(missing)}')
     return sorted(names)
+
+
+def source_bytes(path: Path) -> bytes:
+    if reparse(path) or not path.is_file() or path.stat().st_size > 12 * MIB:
+        raise ValueError(f'Invalid project source {path.name!r}.')
+    if path.suffix == '.png':
+        return path.read_bytes()
+    text = path.read_text(encoding='utf-8')
+    if path.suffix == '.bat':
+        text = text.replace('\n', '\r\n')
+    return text.encode('utf-8')
+
+
+def check_sources(sources: dict, files: dict):
+    """Require the reviewed build recipes, notices and corresponding application code."""
+    paths = selection(name[8:] for name in sources if name.startswith('project/'))
+    for name in paths:
+        path = ROOT / name
+        if (
+            not path.resolve(strict=True).is_relative_to(ROOT)
+            or hashlib.sha256(source_bytes(path)).hexdigest() != sources['project/' + name]
+        ):
+            raise ValueError(f'Source companion differs from checkout at {name!r}.')
+    required = {
+        'REVISION': files['REVISION'],
+        'stockfish/src/' + NET: NET_SHA256,
+        'project/LICENSE': files['LICENSE'],
+        'project/THIRD_PARTY_NOTICES.md': files['THIRD_PARTY_NOTICES.md'],
+        'project/windows/README.txt': files['README.txt'],
+        'project/windows/inputs.json': files['licenses/input-lock.json'],
+        'project/windows/desktop_start.py': files['app/desktop_start.py'],
+        **{'project/' + name: files['app/' + name] for name in [*(m + '.py' for m in MODULES), *RESOURCES]},
+        **{'upstream/' + item.filename: item.sha256 for item in source_inputs()},
+    }
+    if (
+        not required.items() <= sources.items()
+        or files['engine/stockfish.exe'] != stockfish_archive.ENGINE_SHA256
+    ):
+        raise ValueError('Source archive and portable runtime disagree.')
+
+
+def check_pair(build: Path, report: dict, files: dict):
+    """Before authoring an MSI, re-read both ZIPs and bind the inputs to each other."""
+    release = report['diagnostic']['version']
+    if not re.fullmatch(r'1\.0\.0-rc\.[1-9][0-9]{0,4}', release):
+        raise ValueError('Unexpected review release.')
+    prefix = 'Stockfish-Overlay-' + release
+    portable, sources = prefix + '-windows-x64-portable.zip', prefix + '-sources.zip'
+    folder = build / 'artifacts'
+    if reparse(folder) or set(report['files']) != {portable, sources}:
+        raise ValueError('Unexpected review artifacts.')
+    listing = folder / INVENTORY
+    if reparse(listing) or listing.stat().st_size > 1024 or listing.read_bytes() != inventory(report['files']):
+        raise ValueError('Invalid archive checksums.')
+    for name in (portable, sources):
+        if reparse(folder / name) or digest(folder / name) != report['files'][name]:
+            raise ValueError('Archive digest mismatch.')
+    if verify_archive(folder / portable) != files:
+        raise ValueError('Portable archive and staging disagree.')
+    check_sources(verify_archive(folder / sources), files)
+
+
+def source_inputs():
+    return [
+        item
+        for item in manifest().values()
+        if item.role in ('source', 'opencv') or item.filename.startswith('chess-')
+    ]
 
 
 def snapshot():
@@ -172,19 +244,13 @@ def companion(output: Destination, cache: Path, net: Path, revision: str, paths:
     text_file(output, 'REVISION', revision + '\n')
     for name in paths:
         path = ROOT / name
-        if path.stat().st_size > 12 * MIB or not path.resolve(strict=True).is_relative_to(ROOT):
+        if not path.resolve(strict=True).is_relative_to(ROOT):
             raise ValueError(f'Invalid project source {name}.')
-        if name.endswith('.png'):
-            copy_file(output, 'project/' + name, path)
-        else:
-            data = path.read_text(encoding='utf-8')
-            if name.endswith('.bat'):
-                data = data.replace('\n', '\r\n')
-            text_file(output, 'project/' + name, data)
-    for item in manifest().values():
-        if item.role in ('source', 'opencv') or item.filename.startswith('chess-'):
-            with item.open(cache) as src:
-                output.write('upstream/' + item.filename, os.fstat(src.fileno()).st_size, src)
+        data = source_bytes(path)
+        output.write('project/' + name, len(data), io.BytesIO(data))
+    for item in source_inputs():
+        with item.open(cache) as src:
+            output.write('upstream/' + item.filename, os.fstat(src.fileno()).st_size, src)
     engine_source(output, cache, net)
     text_file(
         output,

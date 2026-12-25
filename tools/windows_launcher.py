@@ -13,7 +13,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from release_info import VERSION
 from tools.msvc import environment
 from tools.package_inputs import ROOT, new_folder
 
@@ -56,6 +55,8 @@ def version_header(version: str) -> str:
 
 
 def build(work: Path) -> Path:
+    from release_info import VERSION
+
     work = new_folder(work)
     env = environment(new_folder(work / 'tmp'))
     compiler, sdk, *_ = map(Path, env['PATH'].split(os.pathsep))

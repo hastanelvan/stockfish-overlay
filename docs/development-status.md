@@ -280,3 +280,29 @@ verification. Thirty tests passed in 0.313 s (`windows-stage-test4.log`).
 The independent reviewer reran the six cache tests and confirmed the previous
 payload fails the new import check. Clean-host, signing, Qt source match
 and distribution rights remain open.
+
+## Phase 13 · Windows Installer
+
+`4ec95d9` is the verified portable input for **superseded** installer
+prototypes. The first two file-only MSI builds had identical digests. A
+reviewer verified extracted files and found eleven defective table variants
+that escaped the first audit. Microsoft SDK 10.0.26100.0 validation of a
+copy identified 22 errors and 670 warnings, including missing error and
+files-in-use UI. The installed SDK supplied a signed cabinet. A private
+registration-free IValidate host ran its ICE checks with UI disabled.
+The first console attempt lacked registered COM. A sandboxed run had
+100 service-access errors and was discarded as a validation result. See
+`ice-01` through `ice-03` and `msi-independent-ffc4c191`.
+
+Revised `msi-03` validated 334/334 files, 27 populated tables, 46 file
+versions, 288 file hashes and 81 empty-directory removal rules. The reviewer
+confirmed rejection of all eleven mutations. `ice-04` completed 104 checks
+with zero errors, 334 per-user ICE91 and six advertising ICE84 warnings.
+See `read-msi03` and `msi-recheck-5d2f00c0`. Later changes rejected three
+special folder aliases and the old source archive missing the MSI recipes
+(`msi-unpaired-old.log`). Both tools import without site packages. All 44
+packaging tests passed in 2.614 s (`msi-pack3.log`).
+
+Rebuild all three artifacts from one revision. Test the [disposable guest
+checklist](windows.md#disposable-windows-acceptance) before any delivery.
+There is no observed Windows installation, repair, removal or upgrade here.
