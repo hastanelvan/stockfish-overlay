@@ -106,9 +106,10 @@ class EngineSession:
         self.engine = None
         self.path = None
         self.timeout = timeout
+        self.closing = False
 
     def get(self, path):
-        if self.engine is None or self.path != path or self.engine.returncode.done():
+        if self.closing or self.engine is None or self.path != path or self.engine.returncode.done():
             self.close()
             # No shell, no PATH search for a relative selection. Lists support test peers.
             command = path if isinstance(path, list) else str(Path(path).absolute())
@@ -123,7 +124,7 @@ class EngineSession:
         engine = self.engine
         if engine is None:
             return
-        self.engine = self.path = None
+        self.closing = True
         engine.timeout = 0.75
         try:
             engine.quit()
@@ -131,6 +132,8 @@ class EngineSession:
             engine.close()
         # close() schedules transport shutdown. Wait for the actual child exit.
         engine.returncode.result(timeout=2.0)
+        self.engine = self.path = None
+        self.closing = False
 
 
 def resource_options(engine, threads, hash_mb):
@@ -229,6 +232,8 @@ class Analyzer(QThread):
             watchdog.join()
 
     def _analyse(self, session):
+        if self.cancelled.is_set():
+            return
         board = parse_fen(self.position) if isinstance(self.position, str) else validate_position(self.position)
         if board.is_game_over():
             raise ValueError('The game is over. There are no moves to suggest.')

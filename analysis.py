@@ -142,19 +142,18 @@ class Iteration:
     def snapshot(self, selected: chess.Move, count: int) -> Snapshot:
         if selected not in self.board.legal_moves:
             raise ValueError('Stockfish did not return a legal move.')
-        # Preserve the reported order of equal scores. Exact scores rank by side to move.
-        ranked = sorted(
-            self.records(),
-            key=lambda row: (row[1] is not None, row[1].pov(self.board.turn) if row[1] else None),
-            reverse=True,
-        )
+        # Sort exact scores from the mover's perspective. A bound or missing
+        # score is incomparable, so preserve that sweep's reported MultiPV ranks.
+        ranked = list(self.records())
+        if all(score is not None for _, score, _ in ranked):
+            ranked.sort(key=lambda row: row[1].pov(self.board.turn), reverse=True)
         lines = []
         recommended = None
         for move, score, info in ranked:
-            replay = self.board.copy(stack=False)
+            replay = self.board.copy()
             pv = []
             for ply in info['pv'][:24]:
-                if ply not in replay.legal_moves:
+                if replay.is_game_over() or ply not in replay.legal_moves:
                     break
                 pv.append(replay.san_and_push(ply))
             evaluation = Evaluation.from_score(score) if score is not None else None

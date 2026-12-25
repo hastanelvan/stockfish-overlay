@@ -53,6 +53,7 @@ class AutoWindow(QMainWindow):
         self.history = GameHistory()
         self.worker = None
         self.engine_session = EngineSession()
+        self.retiring_session = False
         self.generation = 0
         self.last_analyzed_fen = None
         self.pending_analysis = False
@@ -513,6 +514,7 @@ class AutoWindow(QMainWindow):
         self.board_visible = self.last_capture_ok = False
         self.revalidating = 2
         self.set_state(State.UNAVAILABLE)
+        self.language.bind(self.status.setText, State.UNAVAILABLE.value)
         self.candidate_region = None
         self.candidate_count = 0
         self.invalidate_analysis()
@@ -598,7 +600,8 @@ class AutoWindow(QMainWindow):
             return
         if not self.finish_history():
             return
-        self.stop_tracking()
+        if not self.stop_tracking():
+            return
         self.history = GameHistory()
         self.move_history.clear()
         self.history_error.hide()
@@ -620,8 +623,6 @@ class AutoWindow(QMainWindow):
         self.running = False
         self.invalidate_analysis()
         self.last_capture_ok = False
-        if self.worker is None or not self.worker.isRunning():
-            self.engine_session.close()
         self.resync_retry = False
         self.board_visible = False
         self.region = None
@@ -639,6 +640,20 @@ class AutoWindow(QMainWindow):
         self.last_analyzed_fen = None
         self.set_state(State.PAUSED)
         self.language.bind(self.status.setText, 'Analysis paused.')
+        return self.retire_engine()
+
+    def retire_engine(self):
+        """A rapid restart must still release the stopped session after the worker exits."""
+        self.retiring_session = True
+        if self.worker is not None and self.worker.isRunning():
+            return True
+        try:
+            self.engine_session.close()
+        except (OSError, RuntimeError, TimeoutError) as error:
+            self.language.bind(self.status.setText, Message('Engine shutdown error: {}', error))
+            return False
+        self.retiring_session = False
+        return True
 
     def current_player_is_bottom(self):
         if not self.tracker:
@@ -715,7 +730,8 @@ class AutoWindow(QMainWindow):
             self.busy_capture = False
 
     def request_analysis(self):
-        if not self.running or not self.tracker or not self.pending_analysis or not self.board_visible or not self.last_capture_ok:
+        if (self.retiring_session or not self.running or not self.tracker or not self.pending_analysis
+                or not self.board_visible or not self.last_capture_ok):
             return
         if self.worker is not None and self.worker.isRunning():
             return
@@ -785,9 +801,9 @@ class AutoWindow(QMainWindow):
     def worker_finished(self):
         if self.sender() is not self.worker:
             return
-        if not self.running:
-            self.engine_session.close()
-        elif self.tracker and self.pending_analysis:
+        if (self.retiring_session or not self.running) and not self.retire_engine():
+            return
+        if self.running and self.tracker and self.pending_analysis:
             QTimer.singleShot(0, self.request_analysis)
 
     def closeEvent(self, event):
@@ -811,7 +827,9 @@ class AutoWindow(QMainWindow):
             event.ignore()
             self.language.bind(self.status.setText, 'Board detection is finishing. Try closing again in a few seconds.')
             return
-        self.engine_session.close()
+        if not self.retire_engine():
+            event.ignore()
+            return
         self.settings.setValue('engine', self.engine.text().strip())
         super().closeEvent(event)
 

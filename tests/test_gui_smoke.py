@@ -1,6 +1,7 @@
 """Show both real windows, run Qt events, then close without changing user settings."""
 import os
 import tempfile
+from threading import Event
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -22,10 +23,19 @@ class GuiSmokeTests(unittest.TestCase):
         engine_path = os.environ['STOCKFISH_TEST_ENGINE']
         popen = chess.engine.SimpleEngine.popen
         engines = []
+        searching = Event()
 
         def open_engine(*args, **kwargs):
             engine = popen(*args, **kwargs)
             engines.append(engine)
+            analysis = engine.analysis
+
+            def signal_search(*args, **kwargs):
+                result = analysis(*args, **kwargs)
+                searching.set()
+                return result
+
+            engine.analysis = signal_search
             return engine
 
         with tempfile.TemporaryDirectory() as folder:
@@ -34,9 +44,10 @@ class GuiSmokeTests(unittest.TestCase):
                     patch('chess.engine.SimpleEngine.popen', side_effect=open_engine):
                 for kind in (MainWindow, AutoWindow):
                     with self.subTest(mode=kind.__name__):
+                        searching.clear()
                         window = kind()
                         try:
-                            window.seconds.setValue(.25)
+                            window.seconds.setValue(1.5)
                             if kind is MainWindow:
                                 window.engine_path.setText(engine_path)
                                 window.overlay.set_board(QRect(0, 0, 480, 480))
@@ -51,6 +62,10 @@ class GuiSmokeTests(unittest.TestCase):
                                 window.request_analysis()
                                 with patch.object(window, '_capture', return_value=image):
                                     window.begin_detection()
+                            # A cancellation before startup intentionally opens
+                            # no child. Exercise a real, active UCI search here.
+                            self.assertTrue(searching.wait(timeout=8))
+                            self.assertEqual(len(engines), 1)
                             self.assertTrue(window.worker.isRunning())
                             self.assertTrue(window.close())
                             self.assertFalse(window.worker.isRunning())

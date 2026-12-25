@@ -5,10 +5,58 @@ import chess.engine
 
 from analysis import Evaluation, Iteration, Snapshot
 from engine import resource_options
-from positions import legal_move, parse_fen
+from positions import legal_move, parse_fen, validate_position
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_bishop_disambiguation_does_not_become_coordinate_input(self):
+        board = parse_fen('8/7k/8/4B3/8/8/K7/1N2B3 w - - 0 1')
+        self.assertEqual(legal_move(board, 'B1c3').uci(), 'e1c3')
+        self.assertEqual(legal_move(board, 'b1c3').uci(), 'b1c3')
+        castling = parse_fen('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1')
+        self.assertEqual(legal_move(castling, 'O-O'), legal_move(castling, 'e1g1'))
+        for move in ('e1h1', 'e1a1', '0000', '--', 'Ra3#'):
+            with self.subTest(move=move), self.assertRaises(ValueError):
+                legal_move(castling, move)
+
+    def test_inconsistent_move_stack_rejected_before_analysis(self):
+        for move in ('e2e5', '0000'):
+            board = chess.Board()
+            board.push(chess.Move.from_uci(move))
+            self.assertTrue(board.is_valid())
+            with self.assertRaises(ValueError):
+                validate_position(board)
+        board = chess.Board()
+        board.push_san('e4')
+        board.fullmove_number = 10
+        with self.assertRaises(ValueError):
+            validate_position(board)
+
+    def test_rank_one_bound_cannot_be_replaced_by_exact_lower_score(self):
+        board = chess.Board()
+        iteration = Iteration(board, 3)
+        for rank, move, cp in ((1, 'e4', 90), (2, 'd4', 10), (3, 'Nf3', 1)):
+            iteration.add(dict(depth=3, multipv=rank, pv=[board.parse_san(move)],
+                               lowerbound=rank == 1, score=chess.engine.PovScore(chess.engine.Cp(cp), True)))
+        snapshot = iteration.snapshot(board.parse_san('e4'), 3)
+        self.assertEqual([line.san for line in snapshot.lines], ['e4', 'd4', 'Nf3'])
+        self.assertIsNone(snapshot.evaluation)
+        self.assertEqual(snapshot.lines[1].evaluation.cp, 10)
+
+    def test_pv_stops_on_an_automatic_draw(self):
+        board = parse_fen('7k/8/8/8/8/8/R7/K7 w - - 149 80')
+        iteration = Iteration(board, 1)
+        first = board.parse_san('Ra3')
+        iteration.add(dict(pv=[first, chess.Move.from_uci('h8g7')]))
+        self.assertEqual(iteration.snapshot(first, 1).lines[0].pv, ('Ra3',))
+        board = chess.Board()
+        for san in ('Nf3', 'Nf6', 'Ng1', 'Ng8') * 3 + ('Nf3', 'Nf6', 'Ng1'):
+            board.push_san(san)
+        iteration = Iteration(board, 1)
+        first = board.parse_san('Ng8')
+        iteration.add(dict(pv=[first, chess.Move.from_uci('e2e4')]))
+        self.assertEqual(iteration.snapshot(first, 1).lines[0].pv, ('Ng8',))
+
     def test_white_perspective_for_both_turns(self):
         for pov, score, label in (
             (False, chess.engine.Cp(20), '-0.2'),

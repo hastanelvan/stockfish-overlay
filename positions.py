@@ -27,6 +27,16 @@ def validate_position(board: chess.Board) -> chess.Board:
         or (board.ep_square is not None and board.halfmove_clock != 0)
     ):
         raise ValueError(INVALID)
+    if board.move_stack:
+        # Board.push is deliberately unchecked. UCI replays the history from
+        # the root, so a plausible final diagram alone is insufficient.
+        replay = validate_position(board.root())
+        for move in board.move_stack:
+            if replay.is_game_over() or move not in replay.generate_legal_moves():
+                raise ValueError(INVALID)
+            replay.push(move)
+        if replay.fen(en_passant='fen', promoted=True) != board.fen(en_passant='fen', promoted=True):
+            raise ValueError(INVALID)
     return board
 
 
@@ -58,11 +68,15 @@ def legal_move(board: chess.Board, text: str) -> chess.Move:
         raise ValueError('The game is over. There are no moves to suggest.')
     token = text.strip()
     try:
-        if re.fullmatch(r'[a-h][1-8][a-h][1-8][nbrq]?', token.lower()):
-            move = board.parse_uci(token.lower())
+        if re.fullmatch(r'[a-h][1-8][a-h][1-8][nbrqNBRQ]?', token):
+            # Case matters. B1c3 can be a bishop's SAN, while b1c3 is UCI.
+            # Parsing the literal coordinates also excludes Chess960 castling.
+            move = chess.Move.from_uci(token.lower())
         else:
             move = board.parse_san(token)
-        if move and board.is_legal(move):
+            if token.endswith(('+', '#')) and not board.san(move).endswith(token[-1]):
+                raise ValueError
+        if move and move in board.generate_legal_moves():
             return move
     except ValueError:
         pass

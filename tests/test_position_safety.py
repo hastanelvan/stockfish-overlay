@@ -1,6 +1,7 @@
 """Invalid positions and stale searches must never reach the current display."""
 import tempfile
 import unittest
+import threading
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -9,6 +10,8 @@ from PySide6.QtCore import QRect, QSettings
 from PySide6.QtWidgets import QApplication
 
 from app import Analyzer, MainWindow
+from board_locator import BoardRegion
+from recognition import State
 from auto_app import AutoWindow
 from test_tracker import render
 
@@ -58,6 +61,84 @@ class PositionSafetyTests(unittest.TestCase):
                 worker.run()
                 session.get.assert_not_called()
                 self.assertEqual(len(errors), 1)
+
+    def test_pre_cancelled_search_does_not_spawn_a_child(self):
+        session = MagicMock()
+        worker = Analyzer(chess.Board(), 'test', 0.1, session)
+        worker.requestInterruption()
+        worker.run()
+        session.get.assert_not_called()
+
+    def test_cancelled_startup_cannot_outlive_restarted_tracking(self):
+        window = AutoWindow()
+        self.addCleanup(window.close)
+        window.profile_path = self.path / 'theme.npz'
+        window.engine.setText(__file__)
+        window.running = window.board_visible = True
+        window.read_position(render(chess.Board()))
+        window.last_capture_ok = True
+        entered = threading.Event()
+        release = threading.Event()
+        engine = MagicMock()
+        session = window.engine_session
+
+        def open_engine(_):
+            entered.set()
+            if not release.wait(5):
+                raise TimeoutError()
+            session.engine = engine
+            return engine
+
+        with patch.object(window, 'begin_detection'), patch.object(session, 'get', side_effect=open_engine):
+            window.request_analysis()
+            worker = window.worker
+            try:
+                self.assertTrue(entered.wait(3))
+                window.stop_tracking()
+                window.start_tracking()
+                self.assertTrue(window.running)
+                self.assertTrue(worker.cancelled.is_set())
+            finally:
+                release.set()
+                self.assertTrue(worker.wait(3000))
+                self.app.processEvents()
+            engine.quit.assert_called_once()
+            self.assertIsNone(session.engine)
+            self.assertIsNone(window.tracker)
+
+    def test_shutdown_timeout_retains_handle_and_stop_is_retryable(self):
+        window = AutoWindow()
+        self.addCleanup(window.close)
+        window.profile_path = self.path / 'theme.npz'
+        window.running = window.board_visible = True
+        window.read_position(render(chess.Board()))
+        window.start_button.setEnabled(False)
+        session = window.engine_session
+        session.engine = engine = MagicMock()
+        engine.returncode.result.side_effect = [TimeoutError('quit pending'), 0]
+        window.stop_tracking()
+        self.assertIs(session.engine, engine)
+        self.assertFalse(window.running)
+        self.assertIsNone(window.tracker)
+        self.assertTrue(window.start_button.isEnabled())
+        self.assertIn('shutdown', window.status.text())
+        window.stop_tracking()
+        self.assertIsNone(session.engine)
+
+    def test_low_confidence_recheck_also_invalidates_score_text(self):
+        window = AutoWindow()
+        self.addCleanup(window.close)
+        window.running = True
+        window.selected_display = screen = self.app.primaryScreen()
+        geometry = screen.geometry()
+        window.detect_geometry = (geometry, geometry.width(), geometry.height(), screen.devicePixelRatio())
+        window.candidate_region = region = BoardRegion(0, 0, 240)
+        window.candidate_count = 2
+        window.language.bind(window.status.setText, '1. e4 (+0.86)')
+        with patch.object(window, '_screenshot', return_value=render(chess.Board()) * 0):
+            window.detection_done(region, window.locator_generation)
+        self.assertEqual(window.state, State.UNAVAILABLE)
+        self.assertNotIn('+0.86', window.status.text())
 
     def test_new_search_clears_previous_result_even_on_failure(self):
         window = self.manual()
