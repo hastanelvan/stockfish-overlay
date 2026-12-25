@@ -115,6 +115,22 @@ include `auto-resync-repro.log`, `recorded-repro.log`, `recorded2.log`,
 `masks-soft.log`. Offscreen validation includes negative display origins and
 simulated disconnection. Physical monitor and genuine recorded-game checks are open.
 
-Independent re-review exposed SAN/UCI ambiguity and unscored engine ranking. Address
-these before integrating the offline study board. Architecture, packaging, licensing
-and clean-machine acceptance remain open.
+The recognition checkpoint is `731d983`. Independent re-review exposed SAN/UCI
+ambiguity and unscored engine ranking. The first regression run had seven failures
+and one error. `22e447e` distinguishes bishop SAN from coordinates, rejects nonstandard
+castling aliases and illegal stacks, stops variations at forced draws, preserves
+partial MultiPV ranks, and handles cancellation before or during startup. Shutdown
+keeps its child handle until confirmed exit. Offscreen close tests wait for an
+actual search. 58 targeted tests passed in 21.119 s. See `phase1-lifecycle-cd2512-0735`,
+`engine-review-red.log` and `engine-review-fix3.log`.
+
+Follow-up review in `vision-retest-b61327` found out-of-bounds grab attempts when a
+display moved, a missed board near a source edge, ambiguous last-move marks, a
+covered singleton learned as a new theme, invisible PNG content and an aligned
+obstruction. Switching piece references also erased a draw. Revalidation now gates
+each crop, rejects competing boards at both edges and preserves the stack across a
+theme switch. Last-move marks require explicit source trust to infer a turn or en
+passant. They no longer establish orientation. The follow-up passed 78 targeted
+tests in 16.268 s and repeated 72/72 synthetic sequences and 7/7 negative rejections
+(`vision-review1.log`, `vision-grid4.json`). Architecture, study, distribution,
+licensing and clean-machine acceptance remain open.

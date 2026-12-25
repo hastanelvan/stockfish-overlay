@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 from auto_app import AutoWindow
 from board_locator import BoardLocator, BoardRegion
 from engine import Analyzer
-from test_tracker import render_svg
+from test_tracker import render, render_svg
 from tracker import BoardTracker, CalibrationError
 
 
@@ -69,6 +69,32 @@ class GeometryTests(unittest.TestCase):
 
 
 class ProfileTests(unittest.TestCase):
+    def test_drawing_or_stale_highlight_does_not_rotate_the_opening(self):
+        board = chess.Board()
+        board.push_san('e4')
+        board.push_san('c5')
+        for flipped in (True, False):
+            for mark in ('e4e5', 'c5c4', 'e2e4', 'c7c5'):
+                with self.subTest(flipped=flipped, mark=mark):
+                    frame = render_svg(board, flipped, chess.Move.from_uci(mark))
+                    tracker = BoardTracker(frame, None, trust_highlights=False)
+                    self.assertEqual(tracker.black_bottom, flipped)
+                    self.assertEqual(tracker.board.board_fen(), board.board_fen())
+                    self.assertTrue(tracker.turn_assumed)
+                    self.assertIsNone(tracker.board.ep_square)
+
+    def test_box_on_custom_theme_singleton_must_not_create_a_profile(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'invalid.npz'
+            for y in (0, 420):
+                for x in (180, 240):
+                    with self.subTest(x=x, y=y):
+                        image = render(chess.Board())
+                        image[y+10:y+50, x+10:x+50] = 70
+                        with self.assertRaises(CalibrationError):
+                            BoardTracker(image, None, profile_path=path)
+                        self.assertFalse(path.exists())
+
     def test_reread_preserves_stack_and_rejects_a_reversed_opening(self):
         for initial_side in (True, False):
             board = chess.Board()
@@ -214,6 +240,37 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.window.tracker.board.fen(), chess.STARTING_FEN)
         self.feed(image)
         self.assertEqual(self.window.history.text, '1. e4')
+
+    def test_aligned_block_over_empty_squares_hides_the_current_score(self):
+        covered = render_svg(chess.Board())
+        covered[180:300, 180:300] = 40
+        self.feed(covered, 5)
+        self.assertFalse(self.window.board_visible)
+        self.assertFalse(self.window.overlay.moves)
+        self.assertNotIn('+0.4', self.window.status.text())
+        self.assertEqual(self.window.tracker.board.fen(), chess.STARTING_FEN)
+
+    def test_reference_change_preserves_fivefold_history(self):
+        window = self.window
+        board = chess.Board()
+        for san in ('Nf3', 'Nf6', 'Ng1', 'Ng8') * 4:
+            board.push_san(san)
+        window.tracker.board = board.copy()
+        window.record_moves(len(board.move_stack))
+        history = window.history.text
+        before = self.start.call_count
+        image = render(board)
+        bank = BoardTracker.learn_reference(image)
+        with patch('auto_app.QFileDialog.getOpenFileName', return_value=('start.png', '')), \
+                patch('auto_app.import_reference_image', return_value=bank):
+            window.choose_reference()
+        self.assertIsNotNone(window.tracker)
+        self.feed(image, 3)
+        self.assertTrue(window.last_capture_ok)
+        self.assertEqual(window.tracker.board.move_stack, board.move_stack)
+        self.assertTrue(window.tracker.board.is_fivefold_repetition())
+        self.assertEqual(window.history.text, history)
+        self.assertEqual(self.start.call_count, before)
 
     def test_view_only_flip_preserves_repetition_and_en_passant(self):
         for moves in (['e4', 'a6', 'e5', 'd5'], ['Nf3', 'Nf6', 'Ng1', 'Ng8'] * 4):

@@ -72,6 +72,10 @@ def load_image(path: str | Path) -> np.ndarray:
         raise CalibrationError('Image unavailable or too large.') from error
     if image.isNull():
         raise CalibrationError('Could not decode image.')
+    if image.hasAlphaChannel():
+        rgba = image.convertToFormat(QImage.Format.Format_RGBA8888)
+        if np.any(np.frombuffer(rgba.constBits(), np.uint8)[3::4] != 255):
+            raise CalibrationError('Choose an opaque image without transparency.')
     image = image.convertToFormat(QImage.Format.Format_RGB888)
     h, w = image.height(), image.width()
     rows = np.frombuffer(image.constBits(), np.uint8).reshape(h, image.bytesPerLine())

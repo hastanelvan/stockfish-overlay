@@ -51,6 +51,11 @@ class BoardLocator:
         colors=np.stack([np.median(tiles[parity==i],axis=0) for i in (0,1)])
         if np.max(np.abs(colors[0]-colors[1]))<28: return 0.
         errors=np.max(np.abs(tiles-colors[parity]),axis=2)
+        # Even four cells may be a window hiding the centre of the board.
+        # Unlike two move highlights, a covered 2x2 block removes the grid.
+        bad = errors >= 24
+        if np.any(bad[1:, 1:] & bad[1:, :-1] & bad[:-1, 1:] & bad[:-1, :-1]):
+            return 0.
         return float(np.mean(errors<24))
 
     @staticmethod
@@ -168,7 +173,8 @@ class BoardLocator:
                 tops=[y-round((y-vy*3)/size)*size for _,y,_ in tiles]
                 left=round(float(np.median([v for v in lefts if abs(v-vx*3)<3.1])))
                 top=round(float(np.median([v for v in tops if abs(v-vy*3)<3.1])))
-                region=BoardRegion(max(0,left),max(0,top),round(8*size))
+                side = min(w, h, round(8 * size))
+                region = BoardRegion(max(0, min(left, w-side)), max(0, min(top, h-side)), side)
                 score=self.confidence(small,region,minimum=56)
                 if score>=.88:
                     actual=BoardRegion(round(region.x/scale),round(region.y/scale),round(region.size/scale),score)

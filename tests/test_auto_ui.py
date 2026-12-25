@@ -107,12 +107,16 @@ class AutoFlowTests(unittest.TestCase):
         for move in ('e2e4', 'c7c5', 'g1f3', 'd7d6', 'd2d4', 'c5d4', 'f3d4'):
             board.push_uci(move)
         window.black_bottom.setChecked(True)
+        self.assertFalse(window.trust_highlights.isChecked())
+        # This renderer highlights the actual last move, including both cells.
+        window.trust_highlights.setChecked(True)
         self.display(render_svg(board, flipped=True, lastmove=board.peek()))
         window.strength.setCurrentIndex(window.strength.findData(2500))
         window.start_tracking()
         self.until(lambda: window.worker is not None)
         first_search = window.worker
         self.assertEqual(first_search.elo, 2500)
+        self.assertFalse(window.trust_highlights.isEnabled())
         window.strength.setCurrentIndex(window.strength.findData(3500))
         window.human_like.setChecked(True)
         self.until(lambda: window.last_analyzed_fen and window.worker is not first_search)

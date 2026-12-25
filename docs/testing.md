@@ -63,3 +63,18 @@ focus, tab order, accessible names, contrast, readable numbers, flipping, interr
 and close during search. Offscreen rendering does not establish any native desktop result.
 Verify install, repair, upgrade, rollback and uninstall on disposable snapshots. Retain
 settings and unrelated files, including data in similarly named directories.
+
+## Isolated stability workload
+
+Use an immutable checkout or archive and a dedicated local environment containing
+the runtime pins and psutil. `tools/stability.py` forces Qt offscreen and replaces
+the capture method with a synthetic canvas. It verifies the initial position, three
+legal plies, history on disk, occlusion, flip, movement, resizing, recovery and child
+exit on every cycle. Tracking remains active between cycles. Raw JSONL records separate
+parent and engine resource samples. Only count completed cycles and actual elapsed
+time after checking the process exit, the final closed record and the diagnostic log.
+An interrupted or short run cannot meet a 24-hour gate.
+
+```powershell
+& $py -B -u tools/stability.py --engine $env:STOCKFISH_TEST_ENGINE --commit (git rev-parse HEAD) --seconds 86400 --interval 60 --output "$out/soak" *> "$out/soak.log"
+```

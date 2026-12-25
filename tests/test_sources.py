@@ -11,7 +11,7 @@ from PySide6.QtCore import QRect, QSettings
 from PySide6.QtWidgets import QApplication
 
 from auto_app import AutoWindow
-from board_locator import BoardRegion
+from board_locator import BoardLocator, BoardRegion
 from recognition import State, load_image, locate_image, logical_board
 from test_tracker import render, render_svg
 from tracker import BoardTracker, CalibrationError
@@ -75,6 +75,31 @@ class ImageTests(unittest.TestCase):
             self.assertTrue(tracker.black_bottom)
             self.assertEqual(tracker.board.fen(), board.fen())
 
+    def test_transparent_rgb_cannot_become_a_visible_board(self):
+        visible = cv2.cvtColor(render_svg(chess.Board()), cv2.COLOR_RGB2BGRA)
+        path = self.directory / 'invisible.png'
+        for alpha in (0, 40, 255):
+            visible[:, :, 3] = alpha
+            path.write_bytes(cv2.imencode('.png', visible)[1].tobytes())
+            if alpha == 255:
+                np.testing.assert_array_equal(load_image(path), render_svg(chess.Board()))
+            else:
+                with self.assertRaises(CalibrationError):
+                    load_image(path)
+
+    def test_opposite_source_edges_cannot_hide_a_second_board(self):
+        original = render_svg(chess.Board())
+        for w, h in ((1280, 720), (1920, 1080)):
+            for side in (240, 320, 401, 479, 480):
+                with self.subTest(source=(w, h), side=side):
+                    both = np.full((h, w, 3), 40, np.uint8)
+                    tile = cv2.resize(original, (side, side))
+                    both[2:side+2, 2:side+2] = tile
+                    both[-side:, -side:] = tile
+                    locator = BoardLocator()
+                    self.assertIsNone(locator.find(both, BoardRegion(2, 2, side)))
+                    self.assertTrue(locator.ambiguous)
+
 
 class DisplayTests(unittest.TestCase):
     @classmethod
@@ -131,3 +156,23 @@ class DisplayTests(unittest.TestCase):
             window.detection_done(BoardRegion(0, 0, 480), generation)
             self.assertFalse(window.board_visible)
             self.assertFalse(window.overlay.moves)
+
+    def test_display_moves_between_detections_no_out_of_bounds_grab(self):
+        window = self.window
+        window.running = True
+        window.selected_display = screen = Mock()
+        screen.geometry.return_value = QRect(0, 0, 1280, 720)
+        screen.devicePixelRatio.return_value = 1.0
+        window.detect_geometry = (QRect(screen.geometry()), 1280, 720, 1.)
+        region = BoardRegion(100, 80, 480)
+        with patch.object(window, '_screenshot', return_value=render_svg(chess.Board())):
+            for _ in range(2):
+                window.detection_done(region, window.locator_generation)
+        self.assertTrue(window.board_visible)
+        with patch.object(QApplication, 'screens', return_value=[screen]):
+            for origin, ratio in (((1280, -40), 1.0), ((0, 0), 1.5)):
+                screen.geometry.return_value = QRect(*origin, 1280, 720)
+                screen.devicePixelRatio.return_value = ratio
+                with self.assertRaises(CalibrationError):
+                    AutoWindow._capture(window)
+                screen.grabWindow.assert_not_called()

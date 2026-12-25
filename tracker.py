@@ -14,10 +14,6 @@ import numpy as np
 import cv2
 
 
-REVERSED_START = chess.Board().transform(
-    lambda mask: chess.flip_vertical(chess.flip_horizontal(mask))).board_fen()
-
-
 class CalibrationError(ValueError):
     pass
 
@@ -35,8 +31,9 @@ class Recognition:
 
 class BoardTracker:
     def __init__(self, image: np.ndarray, black_bottom: bool | None = False, *, turn=None,
-                 castling=None, templates=None, profile_path=None):
+                 castling=None, templates=None, profile_path=None, trust_highlights=True):
         self.auto_orientation = black_bottom is None
+        self.trust_highlights = trust_highlights
         self.black_bottom = bool(black_bottom)
         self.board = chess.Board()
         self.streak = 0
@@ -74,8 +71,9 @@ class BoardTracker:
                         if not placement.is_valid():
                             continue
                     standard = placement.board_fen() == chess.STARTING_BOARD_FEN
-                    highlighted = self.auto_orientation and self._highlighted_move(image, placement)
-                    evidence = 2 if standard else int(bool(highlighted))
+                    # Highlights can be stale or user-drawn. They cannot
+                    # disambiguate two otherwise plausible orientations.
+                    evidence = int(standard)
                     matches.append((evidence, error, placement, bank, orientation))
                 except CalibrationError as exc:
                     last_error = exc
@@ -119,6 +117,11 @@ class BoardTracker:
         self.templates = bank
         self._cached_features = None
         self.__dict__.pop('_template_vectors', None)
+
+    def change_templates(self, bank):
+        """Validate future frames against a new theme without rebuilding the game."""
+        self._set_templates(bank)
+        self.interrupt()
 
     @staticmethod
     def load_profile(path):
@@ -197,6 +200,16 @@ class BoardTracker:
         for symbol, samples in bank.items():
             rivals = [f for other, items in bank.items() if other != symbol for f in items]
             for n, feature in enumerate(samples):
+                if len(samples) == 1:
+                    # Kings and queens have no second example to corroborate
+                    # them. Do not learn a notification as a unique piece.
+                    mask = feature[:, :, 0] > .5
+                    y, x = np.nonzero(mask)
+                    if not len(x) or len(x) >= .94 * (1 + np.ptp(x)) * (1 + np.ptp(y)):
+                        return None
+                    pawns = bank['P' if symbol.isupper() else 'p']
+                    if abs(cls.brightness(feature) - np.median([cls.brightness(p) for p in pawns])) > .25:
+                        return None
                 other_type = min(cls.distance(feature, rival) for rival in rivals)
                 if other_type < .0015:
                     return None
@@ -399,11 +412,17 @@ class BoardTracker:
                 raise CalibrationError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
             board.set_piece_at(self.square_at(i), chess.Piece.from_symbol(ranked[0][1]))
             errors.append(ranked[0][0])
+        # In orthodox chess, 32 surviving pieces rule out any capture.
+        # No pawn can have changed file or passed its opposite number.
+        if board.occupied.bit_count() == 32:
+            for file in chess.BB_FILES:
+                white = board.pawns & board.occupied_co[chess.WHITE] & file
+                black = board.pawns & board.occupied_co[chess.BLACK] & file
+                if white.bit_count() != 1 or black.bit_count() != 1 or white > black:
+                    raise OrientationError('Orientation uncertain. Choose the bottom side.')
         for turn in (chess.WHITE, chess.BLACK):
             board.turn = turn
             if board.is_valid():
-                if board.board_fen() == REVERSED_START:
-                    raise OrientationError('Orientation uncertain. Choose the bottom side.')
                 return board, float(np.mean(errors))
         raise CalibrationError('Invalid position. Check board orientation and piece theme.')
 
@@ -473,7 +492,7 @@ class BoardTracker:
             board.set_castling_fen(castling)
         except ValueError as exc:
             raise CalibrationError('Castling rights must use KQkq or -.') from exc
-        last_move = self._highlighted_move(image, board)
+        last_move = self._highlighted_move(image, board) if self.trust_highlights else None
         last_piece = board.piece_at(last_move.to_square) if last_move else None
         assumed = False
         if turn is None:
@@ -525,7 +544,8 @@ class BoardTracker:
                     self.last_position_matches = True
                     return self.board.copy()
         if self.auto_orientation:
-            candidate = BoardTracker(image, None, turn=turn, castling=castling, templates=self.templates)
+            candidate = BoardTracker(image, None, turn=turn, castling=castling, templates=self.templates,
+                                     trust_highlights=self.trust_highlights)
             self.black_bottom = candidate.black_bottom
             board = candidate.board
         else:
