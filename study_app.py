@@ -13,16 +13,16 @@ from PySide6.QtCore import QStandardPaths, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMainWindow, QMenu, QMessageBox
 
-from desktop import confirm_reference_side, prepare_fonts
+from desktop import confirm_reference_side, fit_window, prepare_fonts
 from i18n import InterfaceLanguage, Message, message_value
 from preferences import Options
 from release_info import VERSION, bundled_engine
 from study import Study
 from study_engine import Phase, StudyEngine
 from study_files import save_study
-from study_import import DocumentReader
+from study_import import DocumentReader, PositionChoice
 from study_style import stylesheet, vector_icon
-from study_widgets import LineDialog, PositionChoice, PositionDialog, SettingsDialog, choose_engine
+from study_widgets import LineDialog, PositionDialog, SettingsDialog, choose_engine
 from study_workspace import Workspace
 
 
@@ -472,8 +472,7 @@ def main():
     app.setApplicationName('Stockfish Overlay')
     app.setApplicationVersion(VERSION)
     window = StudyWindow()
-    screen = window.screen().availableGeometry()
-    window.resize(min(window.width(), screen.width() - 32), min(window.height(), screen.height() - 56))
+    fit_window(window, window.width(), window.height())
     window.show()
     return app.exec()
 

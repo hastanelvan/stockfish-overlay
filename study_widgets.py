@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
 
-import chess
 from PySide6.QtCore import QRectF, QSignalBlocker, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
@@ -24,6 +23,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QSpinBox,
+    QStackedWidget,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from analysis import Line
 from board_view import BoardView, font
+from desktop import fit_window
 from i18n import Message, translate
 from positions import parse_fen
 from preferences import LIMITS, Options
@@ -168,7 +169,7 @@ class LineDialog(QDialog):
         close.clicked.connect(self.accept)
         controls.addWidget(close)
         body.addLayout(controls)
-        self.resize(716, 446)
+        fit_window(self, 716, 446)
         self.load_line(index)
         self.moves.setFocus()
 
@@ -200,7 +201,7 @@ class SettingsDialog(QDialog):
         self.controls = {}
         tr = self.tr_text
         self.setWindowTitle(tr('Study settings'))
-        self.setMinimumWidth(480)
+        self.setMinimumSize(480, 336)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 18)
         layout.setSpacing(14)
@@ -320,7 +321,7 @@ class SettingsDialog(QDialog):
         )
         buttons, _ = dialog_buttons(self, tr, 'Apply')
         layout.addWidget(buttons)
-        self.resize(512, min(520, max(336, self.screen().availableGeometry().height() - 56)))
+        fit_window(self, 512, 520)
 
     def tr_text(self, text):
         return translate(text, self.options.language)
@@ -365,14 +366,6 @@ class SettingsDialog(QDialog):
         return replace(self.options, **changes)
 
 
-@dataclass(frozen=True)
-class PositionChoice:
-    board: chess.Board
-    flipped: bool
-    unknown_turn: bool = False
-    learned_start: bool = False
-
-
 class PositionDialog(QDialog):
     """Validate a complete position before replacing a study. Never launch a search here."""
 
@@ -390,8 +383,13 @@ class PositionDialog(QDialog):
         self.preview = BoardView(replace(options, bar_visible=False, candidates_visible=False))
         self.preview.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.preview.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.preview.setMaximumSize(390, 390)
-        body.addWidget(self.preview)
+        self.preview_area = QStackedWidget()
+        self.preview_area.setMaximumSize(390, 390)
+        self.preview_area.addWidget(self.preview)
+        self.unavailable = label(tr('Position unavailable'), 'panel', True)
+        self.unavailable.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_area.addWidget(self.unavailable)
+        body.addWidget(self.preview_area)
         form = QVBoxLayout()
         form.setSpacing(9)
         form.addWidget(label(tr('Verify position' if from_image else 'Import FEN'), 'title'))
@@ -445,8 +443,8 @@ class PositionDialog(QDialog):
         root.addLayout(body)
         buttons, self.ok = dialog_buttons(self, tr, 'Use position')
         root.addWidget(buttons)
-        self.resize(772, 456)
-        self.load_choice(0)
+        fit_window(self, 772, 456)
+        self.load_choice(self.orientation.currentIndex())
         if not from_image:
             self.fen.setFocus()
             self.fen.selectAll()
@@ -455,6 +453,14 @@ class PositionDialog(QDialog):
         return translate(text, self.options.language)
 
     def load_choice(self, index):
+        self.side.setEnabled(index >= 0)
+        self.fen.setEnabled(index >= 0)
+        if index < 0:
+            self.verified.hide()
+            self.assumption.hide()
+            self.fen.clear()
+            self.validate()
+            return
         choice = self.choices[index]
         self.verified.setVisible(choice.learned_start)
         self.assumption.setVisible(choice.learned_start)
@@ -462,7 +468,6 @@ class PositionDialog(QDialog):
         if choice.unknown_turn:
             fields[1] = '?'
         self.flipped = choice.flipped
-        self.preview.set_position(choice.board, self.flipped)
         self.fen.setPlainText(' '.join(fields))
         self.position_changed()
 
@@ -484,8 +489,9 @@ class PositionDialog(QDialog):
         turn = fields[1] if len(fields) == 6 else ''
         with QSignalBlocker(self.side):
             self.side.setCurrentIndex({'w': 1, 'b': 2}.get(turn, 0))
+        index = self.orientation.currentIndex()
         try:
-            if self.orientation.currentIndex() < 0:
+            if index < 0:
                 raise ValueError('Choose the bottom side')
             if turn == '?':
                 raise ValueError('Choose the side to move')
@@ -493,9 +499,20 @@ class PositionDialog(QDialog):
         except ValueError as error:
             self.result_board = None
             self.warning.setText(self.tr_text(error))
+            # An image can establish the placement while the turn remains
+            # undecided. Never present a previous edit as the current diagram.
+            if index >= 0 and turn == '?' and fields[0] == self.choices[index].board.board_fen():
+                choice = self.choices[index]
+                self.preview.set_position(choice.board, self.flipped)
+                self.preview.setAccessibleName(f'{fields[0]} · {self.warning.text()}')
+                self.preview_area.setCurrentWidget(self.preview)
+            else:
+                self.preview_area.setCurrentWidget(self.unavailable)
         else:
             self.preview.set_position(self.result_board, self.flipped)
+            self.preview.setAccessibleName(self.result_board.fen(en_passant='fen'))
+            self.preview_area.setCurrentWidget(self.preview)
             self.warning.clear()
-            if self.choices[self.orientation.currentIndex()].learned_start and not self.verified.isChecked():
+            if self.choices[index].learned_start and not self.verified.isChecked():
                 self.result_board = None
         self.ok.setEnabled(self.result_board is not None)

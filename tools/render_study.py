@@ -26,7 +26,8 @@ from release_info import ENGINE_DIGEST, VERSION
 from study_app import StudyWindow
 from study_engine import Phase
 from study_files import open_study
-from study_widgets import LineDialog, PositionChoice, PositionDialog, SettingsDialog
+from study_import import PositionChoice
+from study_widgets import LineDialog, PositionDialog, SettingsDialog
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -1,11 +1,29 @@
-"""Offscreen font trust boundary. No real fonts are ever registered by these tests."""
+"""Desktop dependency and font boundaries. These tests register no fonts."""
 
 import os
 import stat
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import desktop
+
+
+class DocumentImportTests(unittest.TestCase):
+    def test_reader_import_stays_independent_of_widgets_and_vision(self):
+        # Discovery may have already imported all of these in this interpreter.
+        code = """
+import sys
+sys.path.insert(0, sys.argv[1])
+import study_import
+heavy = {'board_view', 'study_widgets', 'PySide6.QtWidgets', 'PySide6.QtSvg', 'numpy', 'cv2'}
+if loaded := heavy.intersection(sys.modules):
+    raise RuntimeError(sorted(loaded))
+"""
+        root = Path(__file__).resolve().parents[1]
+        subprocess.run([sys.executable, '-I', '-B', '-c', code, str(root)], check=True, timeout=15)
 
 
 @unittest.skipUnless(os.name == 'nt', 'Windows system font fallback')

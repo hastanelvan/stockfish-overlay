@@ -9,6 +9,12 @@ from PySide6.QtGui import QFont, QFontDatabase, QPixmap
 from PySide6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
 
+def fit_window(widget, width, height):
+    """Reserve logical space for the Windows frame, title bar and borders."""
+    screen = widget.screen().availableGeometry()
+    widget.resize(min(width, screen.width() - 32), min(height, screen.height() - 56))
+
+
 class ReferenceDialog(QDialog):
     """Ask about an unfamiliar reference without preselecting an army."""
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import chess
@@ -10,9 +11,18 @@ from PySide6.QtCore import QThread
 from i18n import message_value
 from study import Study
 from study_files import open_study
-from study_widgets import PositionChoice
 
 IMAGE_TYPES = ('.png', '.jpg', '.jpeg', '.bmp', '.webp', '.gif')
+
+
+@dataclass(frozen=True)
+class PositionChoice:
+    """A proposed diagram. Its orientation or turn may still need confirmation."""
+
+    board: chess.Board
+    flipped: bool
+    unknown_turn: bool = False
+    learned_start: bool = False
 
 
 def recognize_file(path: Path, profile: Path) -> list[PositionChoice]:

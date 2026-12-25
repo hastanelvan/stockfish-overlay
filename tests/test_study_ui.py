@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import chess
 import cv2
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QRect, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 from test_board_view import example
@@ -22,8 +22,8 @@ from study import Study
 from study_app import StudyWindow
 from study_engine import Phase
 from study_files import open_study, save_study
-from study_import import DocumentReader
-from study_widgets import LineDialog, PositionChoice, PositionDialog, SettingsDialog
+from study_import import DocumentReader, PositionChoice
+from study_widgets import LineDialog, PositionDialog, SettingsDialog
 
 EXAMPLE = Path(__file__).resolve().parents[1] / 'examples' / 'italian-game.pgn'
 
@@ -288,6 +288,74 @@ class StudyUiTests(unittest.TestCase):
         self.assertTrue(dialog.ok.isEnabled())
         self.assertEqual(dialog.side.currentIndex(), 1)
         self.assertEqual(dialog.result_board.fen(), chess.STARTING_FEN)
+
+    def test_invalid_fen_and_unselected_orientation_never_show_an_old_board(self):
+        board = chess.Board()
+        board.push_san('e4')
+        choices = [PositionChoice(board, True, True), PositionChoice(board, False, True)]
+        for lang in ('en', 'tr'):
+            with self.subTest(language=lang):
+                options = replace(self.window.options, language=lang)
+                editor = PositionDialog(self.window, options, choices, from_image=True)
+                self.addCleanup(editor.close)
+                editor.show()
+                self.app.processEvents()
+                self.assertFalse(editor.preview.isVisible())
+                self.assertFalse(editor.ok.isEnabled())
+                editor.orientation.setCurrentIndex(1)
+                self.assertTrue(editor.preview.isVisible())
+                self.assertEqual(editor.preview.board.board_fen(), board.board_fen())
+                self.assertFalse(editor.ok.isEnabled())
+                editor.side.setCurrentIndex(2)
+                self.assertTrue(editor.ok.isEnabled())
+                self.assertEqual(editor.preview.accessibleName(), board.fen(en_passant='fen'))
+                editor.fen.setPlainText('1')
+                self.assertFalse(editor.preview.isVisible())
+                self.assertFalse(editor.ok.isEnabled())
+                self.assertIsNone(editor.result_board)
+                self.assertTrue(editor.warning.text())
+                editor.fen.setPlainText(chess.STARTING_FEN)
+                self.assertTrue(editor.preview.isVisible())
+                self.assertTrue(editor.ok.isEnabled())
+                self.assertEqual(editor.preview.board.fen(), chess.STARTING_FEN)
+                editor.side.setCurrentIndex(0)
+                self.assertFalse(editor.ok.isEnabled())
+                self.assertFalse(editor.preview.isVisible())
+                editor.close()
+
+    def test_dialogs_reserve_frame_space_on_a_short_display(self):
+        # Mirror the main window's logical minimum of 770 by 440 plus frame margins.
+        screen = MagicMock()
+        screen.availableGeometry.return_value = QRect(-802, 100, 802, 496)
+        board = chess.Board()
+        for lang in ('en', 'tr'):
+            options = replace(self.window.options, language=lang)
+            for cls, args, extra in (
+                (LineDialog, (self.window.study, options, example(board).lines, 0), {}),
+                (
+                    PositionDialog,
+                    (options, [PositionChoice(board, False, learned_start=True)]),
+                    {'from_image': True},
+                ),
+                (SettingsDialog, (options, None, None), {}),
+            ):
+                with (
+                    self.subTest(dialog=cls.__name__, lang=lang),
+                    patch.object(cls, 'screen', return_value=screen),
+                ):
+                    dialog = cls(self.window, *args, **extra)
+                    self.addCleanup(dialog.close)
+                    dialog.show()
+                    self.app.processEvents()
+                    self.assertLessEqual(dialog.width(), 770)
+                    self.assertLessEqual(dialog.height(), 440)
+                    if cls is PositionDialog:
+                        self.assertTrue(
+                            dialog.rect().contains(dialog.ok.mapTo(dialog, dialog.ok.rect().bottomRight()))
+                        )
+                        self.assertTrue(dialog.verified.isVisible())
+                        self.assertGreaterEqual(dialog.fen.height(), 48)
+                    dialog.close()
 
     def test_sparse_image_does_not_pick_one_of_two_valid_orientations(self):
         board = chess.Board('7k/7p/8/8/8/8/2R5/1K6 w - - 0 1')

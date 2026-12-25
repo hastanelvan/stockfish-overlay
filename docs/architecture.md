@@ -90,7 +90,12 @@ starting board, position editor, move list and read-only principal variation
 viewer never capture a display. A saved file carries game state. It cannot
 select an engine. The window resolves unsaved changes before reading an input,
 including when the user reopens the file they just saved. `study_import.py`
-reads a complete document on a worker. A close request abandons the result
+reads a complete document on a worker and owns its proposed diagrams. The
+reader loads Qt Core without the drawing widgets. Vision modules load only
+for images. A pending orientation hides the proposed board and disables
+position edits. A known placement may remain visible with an unknown turn,
+but cannot enter the study until validation. An invalid edit replaces the
+old preview with an unavailable state. A close request abandons the result
 before entering another dialog. `preferences.py` saves bounded presentation
 and search limits atomically, without a program path.
 

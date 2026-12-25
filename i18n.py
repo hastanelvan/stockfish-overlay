@@ -1,9 +1,6 @@
 """English interface strings and their Turkish translations."""
 from functools import partial
 
-from PySide6.QtWidgets import QPushButton
-
-
 TURKISH = {
     # Offline study workspace
     'Offline study': 'Çevrimdışı çalışma',
@@ -391,6 +388,8 @@ class InterfaceLanguage:
     """Refresh display properties in place, including the last status message."""
 
     def __init__(self, settings=None, *, initial='en'):
+        from PySide6.QtWidgets import QPushButton
+
         self.settings = settings
         code = settings.value('language') if settings is not None else initial
         self.code = 'tr' if code == 'tr' else 'en'

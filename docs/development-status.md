@@ -496,3 +496,14 @@ to the bar or side panel. All 34 board and study UI tests passed
 matched every input before comparison. Raw files use `labels-eval-*.json`.
 Offscreen grids are in `label-grid1`. Long labels on small boards can still
 cover pieces. Check the height of the position and line dialogs next.
+
+### Position confirmation and short displays
+
+Six failing subcases in `short-screen-red2.log` reproduced stale previews
+and dialog sizes larger than a simulated 770 × 440 client area. A shared
+display constraint and a pending state keep controls accessible in both
+languages. Invalid edits hide the old position. The reader no longer imports
+widgets or SVG rendering (`import-boundary-after.log`). All 36 focused UI
+tests passed. The wider run exposed a separate outdated shutdown fixture
+(`short-dialogs-all1.log`). See `short-dialogs-green1` for offscreen examples.
+Native frame and accessibility checks still require a dedicated desktop.
