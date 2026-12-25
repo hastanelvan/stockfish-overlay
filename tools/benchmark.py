@@ -86,6 +86,8 @@ from PySide6.QtCore import QSettings
 from unittest.mock import patch
 import sys
 import auto_app
+if hasattr(auto_app, 'configure_vision'):
+    auto_app.configure_vision()
 app = QApplication([])
 with patch.object(auto_app,'QSettings',return_value=QSettings(sys.argv[1],QSettings.Format.IniFormat)):
     w=auto_app.AutoWindow()
@@ -107,6 +109,9 @@ with patch.object(auto_app,'QSettings',return_value=QSettings(sys.argv[1],QSetti
     from PySide6.QtWidgets import QApplication
     from app import Analyzer, EngineSession
     from auto_app import AutoWindow
+    import board_locator
+    if hasattr(board_locator, 'configure_vision'):
+        board_locator.configure_vision()
     from board_locator import BoardLocator
     from test_tracker import render_svg
     from tracker import BoardTracker
@@ -136,7 +141,7 @@ with patch.object(auto_app,'QSettings',return_value=QSettings(sys.argv[1],QSetti
 
     transition()
     workloads = {
-        'find_1080p': lambda: locator.find(screen),
+        'find_1080p': lambda: BoardLocator().find(screen),
         'relocate_1080p': lambda: locator.find(screen, found),
         'features_480': lambda: BoardTracker.features(image),
         'initialize_480': lambda: BoardTracker(start_image),

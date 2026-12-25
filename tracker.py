@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import tempfile
+import zipfile
+import zlib
 
 from i18n import Message
 from positions import valid_castling
@@ -12,7 +14,15 @@ import numpy as np
 import cv2
 
 
+REVERSED_START = chess.Board().transform(
+    lambda mask: chess.flip_vertical(chess.flip_horizontal(mask))).board_fen()
+
+
 class CalibrationError(ValueError):
+    pass
+
+
+class OrientationError(CalibrationError):
     pass
 
 
@@ -24,14 +34,17 @@ class Recognition:
 
 
 class BoardTracker:
-    def __init__(self, image: np.ndarray, black_bottom: bool = False, *, turn=None,
+    def __init__(self, image: np.ndarray, black_bottom: bool | None = False, *, turn=None,
                  castling=None, templates=None, profile_path=None):
-        self.black_bottom = black_bottom
+        self.auto_orientation = black_bottom is None
+        self.black_bottom = bool(black_bottom)
         self.board = chess.Board()
         self.streak = 0
         self.last_candidate = None
         self.missed = 0
         self.turn_assumed = False
+        self.partial_state = False
+        self._rejected_frame = None
         self.transition_cache = {}
         self.last_position_matches = False
         features = self.features(image)
@@ -41,30 +54,66 @@ class BoardTracker:
         if saved:
             banks = (saved, *banks)
         matches = []
+        known_start = False
         last_error = None
+        orientations = (False, True) if self.auto_orientation else (self.black_bottom,)
         for bank in banks:
             self._set_templates(bank)
-            try:
-                placement, error = self._read_placement(features)
-                matches.append((error, placement, bank))
-            except CalibrationError as exc:
-                last_error = exc
+            for orientation in orientations:
+                self.black_bottom = orientation
+                try:
+                    placement, error = self._read_placement(features)
+                    if turn is not None:
+                        placement.turn = turn
+                        if not placement.is_valid():
+                            continue
+                    if castling:
+                        if not valid_castling(castling):
+                            raise CalibrationError('Castling rights must use KQkq or -.')
+                        placement.set_castling_fen(castling)
+                        if not placement.is_valid():
+                            continue
+                    standard = placement.board_fen() == chess.STARTING_BOARD_FEN
+                    highlighted = self.auto_orientation and self._highlighted_move(image, placement)
+                    evidence = 2 if standard else int(bool(highlighted))
+                    matches.append((evidence, error, placement, bank, orientation))
+                except CalibrationError as exc:
+                    last_error = exc
+                # An unknown patch amid known pieces is not a new theme.
+                costs = self.costs(features)
+                start = chess.Board()
+                similar = sum(costs[p.symbol()][i] < .025 for i in range(64)
+                              if (p := start.piece_at(self.square_at(i))))
+                known_start |= similar >= 20
+        learned = False
         if matches:
-            _, placement, bank = min(matches, key=lambda m: m[0])
+            matches.sort(key=lambda m: (-m[0], m[1]))
+            evidence, error, placement, bank, self.black_bottom = matches[0]
+            for other in matches[1:]:
+                if other[0] == evidence and other[4] != self.black_bottom:
+                    raise OrientationError('Orientation uncertain. Choose the bottom side.')
+                if (other[0] == evidence and other[1] - error < .0015
+                        and other[2].board_fen() != placement.board_fen()):
+                    raise CalibrationError('Piece theme not recognized.')
             self._set_templates(bank)
         else:
-            bank = self._learn_start(features, black_bottom)
-            if bank is None:
+            learned_banks = [] if known_start or templates is not None else [
+                (direction, candidate) for direction in orientations
+                if (candidate := self._learn_start(features, direction)) is not None]
+            if len(learned_banks) != 1:
                 if last_error is not None:
                     raise last_error
                 raise CalibrationError('Piece theme not recognized.')
+            self.black_bottom, bank = learned_banks[0]
             self._set_templates(bank)
             placement = chess.Board()
+            learned = True
+        self._adopt(placement, image, turn, castling)
+        if learned:
             try:
                 self.save_profile(profile_path, bank)
             except OSError:
                 pass  # Continue tracking the current game if the cache is read-only.
-        self._adopt(placement, image, turn, castling)
 
     def _set_templates(self, bank):
         self.templates = bank
@@ -76,15 +125,32 @@ class BoardTracker:
         if path is None:
             return None
         try:
-            with np.load(path, allow_pickle=False) as data:
+            if Path(path).stat().st_size > 1024 * 1024:
+                return None
+            # Validate dimensions before allocating an array from an untrusted header.
+            # The writer produces only small C-contiguous float32 NPY v1 records.
+            with zipfile.ZipFile(path) as data:
                 symbols = 'pnbrqkPNBRQK'
-                if set(data.files) != set(symbols):
+                if sorted(data.namelist()) != sorted(s + '.npy' for s in symbols):
                     return None
-                bank = {s: data[s] for s in symbols}
-                if all(a.ndim == 4 and 1 <= len(a) <= 8 and a.shape[1:] == (24, 24, 2)
-                       and np.isfinite(a).all() for a in bank.values()):
-                    return bank
-        except (OSError, ValueError, EOFError):
+                bank = {}
+                for symbol in symbols:
+                    entry = data.getinfo(symbol + '.npy')
+                    if entry.file_size > 48 * 1024:
+                        return None
+                    with data.open(entry) as stream:
+                        if np.lib.format.read_magic(stream) != (1, 0):
+                            return None
+                        shape, fortran, dtype = np.lib.format.read_array_header_1_0(stream)
+                        if (fortran or dtype != np.dtype('float32') or len(shape) != 4
+                                or not 1 <= shape[0] <= 8 or shape[1:] != (24, 24, 2)):
+                            return None
+                        a = np.frombuffer(stream.read(), dtype=dtype).reshape(shape)
+                        if not np.isfinite(a).all() or a.min() < 0 or a.max() > 1.00001:
+                            return None
+                        bank[symbol] = a
+                return bank
+        except (OSError, ValueError, EOFError, zipfile.BadZipFile, zlib.error, RuntimeError):
             pass
         return None
 
@@ -149,6 +215,7 @@ class BoardTracker:
 
     def square_at(self, index: int) -> chess.Square:
         return self._image_square(index, self.black_bottom)
+
     def expected(self, board: chess.Board) -> tuple[bool, ...]:
         return tuple(board.piece_at(self.square_at(i)) is not None for i in range(64))
 
@@ -211,7 +278,15 @@ class BoardTracker:
                     background = side
                     break
 
-        mask = np.max(np.abs(tile-background), axis=2) > 27
+        # A fixed cut-off erases pale pieces and changes the apparent silhouette
+        # of a resampled piece as it crosses from a light square to a dark one.
+        # Estimate contrast inside the cell, away from grid lines and labels.
+        contrast = np.max(np.abs(tile - background), axis=2)
+        peak = contrast[h//6:-h//6, w//6:-w//6].max()
+        mask = contrast > max(9, min(22, peak * .16))
+        # Use fractional foreground coverage at antialiased edges. Keep a
+        # noise floor and cap the influence of a high-contrast outline.
+        alpha = np.clip((contrast / max(18, min(peak, 170)) - .13) / .47, 0, 1)
         # A red check halo extends past both sides of the king. Remove red
         # background pixels only on tiles with this symmetric color signature.
         red = ((tile[:,:,0] - tile[:,:,1] > max(18, background[0]-background[1]+12))
@@ -221,7 +296,7 @@ class BoardTracker:
                 band[:,round(.92*w):round(.98*w)].mean() > .65):
             mask &= ~red
 
-        return mask.astype(np.uint8), background
+        return mask.astype(np.uint8), background, alpha
 
     @staticmethod
     def features(image):
@@ -242,7 +317,7 @@ class BoardTracker:
                     tile[:edge,-edge:].reshape(-1,3), tile[-edge:,:edge].reshape(-1,3),
                     tile[-edge:,-edge:].reshape(-1,3)])
                 background = np.median(corners, axis=0)
-                mask_full, background = BoardTracker._foreground(tile, background, edge)
+                mask_full, background, alpha = BoardTracker._foreground(tile, background, edge)
                 margin_y, margin_x = max(2,round(th*.12)), max(2,round(tw*.12))
                 mask_full[:margin_y] = mask_full[-margin_y:] = 0
                 mask_full[:,:margin_x] = mask_full[:,-margin_x:] = 0
@@ -262,7 +337,7 @@ class BoardTracker:
                                for tint in (np.array([20,85,30]), np.array([20,30,85]))):
                             continue
                     keep[label] = 1
-                mask_full = keep[labels].astype(float)
+                mask_full = keep[labels] * alpha
                 mask = cv2.resize(mask_full,(24,24),interpolation=cv2.INTER_AREA)
                 brightness = cv2.resize(mask_full*tile.mean(axis=2)/255,(24,24),interpolation=cv2.INTER_AREA)
                 features.append(np.stack([mask,brightness],axis=-1))
@@ -284,6 +359,8 @@ class BoardTracker:
             def walk(board, moves, remaining):
                 if remaining == 0:
                     indexed.setdefault(board.occupied, []).append(tuple(moves))
+                    return
+                if board.is_game_over():
                     return
                 for move in list(board.legal_moves):
                     board.push(move)
@@ -325,6 +402,8 @@ class BoardTracker:
         for turn in (chess.WHITE, chess.BLACK):
             board.turn = turn
             if board.is_valid():
+                if board.board_fen() == REVERSED_START:
+                    raise OrientationError('Orientation uncertain. Choose the bottom side.')
                 return board, float(np.mean(errors))
         raise CalibrationError('Invalid position. Check board orientation and piece theme.')
 
@@ -417,7 +496,8 @@ class BoardTracker:
         if not board.is_valid():
             raise CalibrationError('Invalid position. Check the side to move and the image.')
         self.board = board
-        self._confirmed_frame = None
+        self._confirmed_frame = self._rejected_frame = None
+        self.partial_state = not standard
         self.turn_assumed = assumed
         self.last_observed = self.expected(board)
         self.last_position_matches = True
@@ -429,13 +509,40 @@ class BoardTracker:
 
     def resync(self, image, turn=None, castling=None):
         """Rebuild from visible pieces and any available last-move evidence."""
-        board, _ = self._read_placement(self.features(image))
+        features = self.features(image)
+        # Explicit state corrections start a fresh section, even when the
+        # supplied rights happen to match the last position.
+        if not self.turn_assumed and turn is None and castling is None:
+            # A repeat read, including an image-only flip, need not discard
+            # authoritative move stacks, clocks, en passant or castling rights.
+            for flip in ((False, True) if self.auto_orientation else (False,)):
+                try:
+                    visible, _ = self._read_placement(features[::-1] if flip else features)
+                except CalibrationError:
+                    continue
+                if visible.board_fen() == self.board.board_fen():
+                    self.set_orientation(self.black_bottom ^ flip, automatic=self.auto_orientation)
+                    self.last_position_matches = True
+                    return self.board.copy()
+        if self.auto_orientation:
+            candidate = BoardTracker(image, None, turn=turn, castling=castling, templates=self.templates)
+            self.black_bottom = candidate.black_bottom
+            board = candidate.board
+        else:
+            board, _ = self._read_placement(features)
         return self._adopt(board, image, turn, castling)
 
     def interrupt(self):
-        self._confirmed_frame = self.last_candidate = None
+        self._confirmed_frame = self._rejected_frame = self.last_candidate = None
         self.streak = self.missed = 0
         self.last_position_matches = False
+
+    def set_orientation(self, black_bottom, *, automatic=False):
+        """Rotate only the image mapping. Never reconstruct known chess state."""
+        self.black_bottom = black_bottom
+        self.auto_orientation = automatic
+        self.interrupt()
+        self.last_observed = self.expected(self.board)
 
     def observe(self, image: np.ndarray) -> Recognition | None:
         """Return Recognition only when a *new* stable legal position is observed.
@@ -445,8 +552,10 @@ class BoardTracker:
         """
         if self._confirmed_frame is not None and np.array_equal(image, self._confirmed_frame):
             return None
+        if self._rejected_frame is not None and np.array_equal(image, self._rejected_frame):
+            return None
         # A changed frame must pass recognition before repeats can use this shortcut.
-        self._confirmed_frame = None
+        self._confirmed_frame = self._rejected_frame = None
         features = self.features(image)
         observed = self.occupancy(features)
         self.last_observed = observed
@@ -488,33 +597,52 @@ class BoardTracker:
         turns = [self.board.turn]
         if self.turn_assumed:
             turns.append(not self.board.turn)
-        candidates = []
-        for depth in (1, 2):
-            for turn in turns:
-                candidates.extend((moves, board) for moves, board
-                                  in self._matching_transitions(observed, depth, turn)
-                                  if matches(board))
-            if candidates:
-                break
-        if not candidates:
+        # After a flip the pieces remain upright but the mapping of image cells
+        # to chess squares reverses. Compare both mappings before committing.
+        original = self.black_bottom
+        orientations = (original, not original) if self.auto_orientation else (original,)
+        ranked = []
+        try:
+            for orientation in orientations:
+                self.black_bottom = orientation
+                if orientation != original and matches(self.board):
+                    ranked.append((self.appearance_error(self.board, features), (), self.board, orientation))
+                    continue
+                for depth in (1, 2):
+                    found = False
+                    for turn in turns:
+                        for moves, board in self._matching_transitions(observed, depth, turn):
+                            if matches(board):
+                                ranked.append((self.appearance_error(board, features), moves, board, orientation))
+                                found = True
+                    if found:
+                        break
+        finally:
+            self.black_bottom = original
+        if not ranked:
             self.missed += 1
+            if self.missed >= 2:
+                self._rejected_frame = image.copy()
             return Recognition(self.board.copy(), [], 'Position mismatch. Check for animation or recognition errors.')
         # Compare piece identities as well as occupancy. In particular, captures
         # with the same source square can otherwise be indistinguishable.
-        ranked = sorted((self.appearance_error(board, features), n, moves, board)
-                        for n, (moves, board) in enumerate(candidates))
+        ranked.sort(key=lambda item: item[0])
         best = ranked[0]
         # Different legal sequences may end at exactly the same position, e.g.
         # when a promotion is captured before the next frame.
         if len(ranked) > 1 and ranked[1][0] - best[0] < .0015:
             self.missed += 1
+            if self.missed >= 2:
+                self._rejected_frame = image.copy()
             return Recognition(self.board.copy(), [], 'Image unclear. Waiting for the pieces to settle.')
-        moves, self.board = best[2], best[3]
+        _, moves, self.board, self.black_bottom = best
         self._confirmed_frame = image.copy()
         self.last_position_matches = True
-        self.turn_assumed = False
         self.streak = 0
         self.last_candidate = None
         self.missed = 0
+        if not moves:
+            return None
+        self.turn_assumed = False
         self.transition_cache.clear()
         return Recognition(self.board.copy(), [m.uci() for m in moves], Message('Moves detected: {}.', len(moves)))

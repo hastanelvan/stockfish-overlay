@@ -10,6 +10,7 @@ import chess
 from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import QSettings
 from auto_app import AutoWindow
+from recognition import State
 from test_tracker import render, render_svg
 
 
@@ -130,8 +131,23 @@ class AutoFlowTests(unittest.TestCase):
         self.assertEqual(history.splitlines()[-1], '1...Nf6')
         endgame = chess.Board('7k/7p/8/8/8/8/2R5/1K6 w - - 0 1')
         self.display(render_svg(endgame, flipped=True))
-        self.until(lambda: window.last_analyzed_fen == endgame.fen())
+        # A visible jump cannot authorize overwriting a verified game. Verify
+        # the uncertainty path and then explicitly confirm each turn.
+        self.until(lambda: window.state == State.CONFIRM)
+        self.assertIsNone(window.last_analyzed_fen)
+        self.assertFalse(window.overlay.moves)
+        self.assertEqual(window.tracker.board.board_fen(), board.board_fen())
+        self.assertEqual(window.move_history.toPlainText(), history)
+        window.resync_position()
         self.assertTrue(window.tracker.turn_assumed)
+        self.assertEqual(window.tracker.board.fen(), endgame.fen())
+        self.until(lambda: window.state == State.CONFIRM)
+        self.assertIsNone(window.last_analyzed_fen)
+        self.assertFalse(window.overlay.moves)
+        window.resync_turn.setCurrentIndex(1)
+        window.resync_position()
+        self.until(lambda: window.last_analyzed_fen == endgame.fen())
+        self.assertFalse(window.tracker.turn_assumed)
         self.assertEqual(window.move_history.toPlainText(), history)
         window.resync_turn.setCurrentIndex(2)
         window.resync_position()

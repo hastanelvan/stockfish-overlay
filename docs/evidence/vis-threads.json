@@ -1,0 +1,370 @@
+{
+  "env": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.15.2 (tags/v3.15.2:5e58eaa, Oct 25 2026, 17:27:03) [MSC v.1951 64 bit (AMD64)]",
+    "bits": 64,
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "logical_cpus": 32,
+    "packages": {
+      "chess": "1.11.2",
+      "numpy": "2.5.5",
+      "PySide6-Essentials": "6.12.1",
+      "shiboken6": "6.12.1",
+      "opencv-python-headless": "4.14.0.94"
+    }
+  },
+  "samples": [
+    {
+      "threads": 32,
+      "parent": {
+        "rss": 111202304,
+        "peak_rss": 120791040,
+        "threads": 65,
+        "children": 0,
+        "handles": 512
+      },
+      "width": 1920,
+      "median_ms": 86.255,
+      "p95_ms": 86.614,
+      "raw_ms": [
+        86.4426,
+        83.389,
+        86.5216,
+        86.0671,
+        84.4499,
+        86.6141
+      ],
+      "parent_cpu_s": 3.3125
+    },
+    {
+      "threads": 1,
+      "parent": {
+        "rss": 113938432,
+        "peak_rss": 131305472,
+        "threads": 66,
+        "children": 0,
+        "handles": 514
+      },
+      "width": 1920,
+      "median_ms": 114.304,
+      "p95_ms": 152.813,
+      "raw_ms": [
+        135.6931,
+        104.2017,
+        97.6525,
+        100.8446,
+        124.4063,
+        152.8131
+      ],
+      "parent_cpu_s": 0.71875
+    },
+    {
+      "threads": 4,
+      "parent": {
+        "rss": 113750016,
+        "peak_rss": 131305472,
+        "threads": 66,
+        "children": 0,
+        "handles": 514
+      },
+      "width": 1920,
+      "median_ms": 90.404,
+      "p95_ms": 97.3,
+      "raw_ms": [
+        80.7742,
+        93.4933,
+        89.8075,
+        80.6636,
+        97.2998,
+        91.0013
+      ],
+      "parent_cpu_s": 0.96875
+    },
+    {
+      "threads": 2,
+      "parent": {
+        "rss": 114221056,
+        "peak_rss": 131305472,
+        "threads": 66,
+        "children": 0,
+        "handles": 514
+      },
+      "width": 1920,
+      "median_ms": 75.776,
+      "p95_ms": 90.8,
+      "raw_ms": [
+        69.3337,
+        73.8658,
+        84.1353,
+        77.6867,
+        71.7426,
+        90.8001
+      ],
+      "parent_cpu_s": 0.6875
+    },
+    {
+      "threads": 2,
+      "parent": {
+        "rss": 114221056,
+        "peak_rss": 131305472,
+        "threads": 66,
+        "children": 0,
+        "handles": 514
+      },
+      "width": 1920,
+      "median_ms": 70.418,
+      "p95_ms": 94.659,
+      "raw_ms": [
+        90.6058,
+        73.4498,
+        66.3594,
+        65.8793,
+        67.3854,
+        94.6593
+      ],
+      "parent_cpu_s": 0.54688
+    },
+    {
+      "threads": 4,
+      "parent": {
+        "rss": 114323456,
+        "peak_rss": 131305472,
+        "threads": 66,
+        "children": 0,
+        "handles": 514
+      },
+      "width": 1920,
+      "median_ms": 58.629,
+      "p95_ms": 70.654,
+      "raw_ms": [
+        61.1429,
+        70.6543,
+        56.1145,
+        52.888,
+        53.9406,
+        64.5858
+      ],
+      "parent_cpu_s": 0.39062
+    },
+    {
+      "threads": 1,
+      "parent": {
+        "rss": 114655232,
+        "peak_rss": 131305472,
+        "threads": 66,
+        "children": 0,
+        "handles": 514
+      },
+      "width": 1920,
+      "median_ms": 81.561,
+      "p95_ms": 89.468,
+      "raw_ms": [
+        89.4683,
+        82.8858,
+        79.3872,
+        80.2361,
+        77.6705,
+        85.4007
+      ],
+      "parent_cpu_s": 0.5
+    },
+    {
+      "threads": 32,
+      "parent": {
+        "rss": 111607808,
+        "peak_rss": 131305472,
+        "threads": 66,
+        "children": 0,
+        "handles": 514
+      },
+      "width": 1920,
+      "median_ms": 90.26,
+      "p95_ms": 92.105,
+      "raw_ms": [
+        71.6973,
+        84.9065,
+        92.1047,
+        88.5972,
+        91.9231,
+        91.9493
+      ],
+      "parent_cpu_s": 3.03125
+    },
+    {
+      "threads": 32,
+      "parent": {
+        "rss": 136458240,
+        "peak_rss": 149606400,
+        "threads": 66,
+        "children": 0,
+        "handles": 514
+      },
+      "width": 3840,
+      "median_ms": 59.099,
+      "p95_ms": 63.755,
+      "raw_ms": [
+        58.7957,
+        42.7732,
+        63.7551,
+        59.4019,
+        61.6958,
+        55.6993
+      ],
+      "parent_cpu_s": 2.48438
+    },
+    {
+      "threads": 1,
+      "parent": {
+        "rss": 136757248,
+        "peak_rss": 149987328,
+        "threads": 67,
+        "children": 0,
+        "handles": 516
+      },
+      "width": 3840,
+      "median_ms": 73.409,
+      "p95_ms": 117.294,
+      "raw_ms": [
+        94.733,
+        67.3542,
+        59.9011,
+        61.4236,
+        79.4635,
+        117.2942
+      ],
+      "parent_cpu_s": 0.46875
+    },
+    {
+      "threads": 4,
+      "parent": {
+        "rss": 135831552,
+        "peak_rss": 149991424,
+        "threads": 67,
+        "children": 0,
+        "handles": 516
+      },
+      "width": 3840,
+      "median_ms": 42.598,
+      "p95_ms": 48.029,
+      "raw_ms": [
+        42.4008,
+        42.7946,
+        38.9879,
+        41.6566,
+        48.0293,
+        47.0553
+      ],
+      "parent_cpu_s": 0.51562
+    },
+    {
+      "threads": 2,
+      "parent": {
+        "rss": 136048640,
+        "peak_rss": 149991424,
+        "threads": 67,
+        "children": 0,
+        "handles": 516
+      },
+      "width": 3840,
+      "median_ms": 46.773,
+      "p95_ms": 68.76,
+      "raw_ms": [
+        46.5653,
+        46.9802,
+        44.523,
+        46.3293,
+        68.7595,
+        50.1979
+      ],
+      "parent_cpu_s": 0.5
+    },
+    {
+      "threads": 2,
+      "parent": {
+        "rss": 136048640,
+        "peak_rss": 149991424,
+        "threads": 67,
+        "children": 0,
+        "handles": 516
+      },
+      "width": 3840,
+      "median_ms": 50.127,
+      "p95_ms": 57.144,
+      "raw_ms": [
+        51.0605,
+        48.6446,
+        47.4752,
+        50.8038,
+        57.144,
+        49.4502
+      ],
+      "parent_cpu_s": 0.45312
+    },
+    {
+      "threads": 4,
+      "parent": {
+        "rss": 136105984,
+        "peak_rss": 149991424,
+        "threads": 67,
+        "children": 0,
+        "handles": 516
+      },
+      "width": 3840,
+      "median_ms": 42.998,
+      "p95_ms": 56.532,
+      "raw_ms": [
+        40.8911,
+        41.367,
+        42.8398,
+        47.9186,
+        56.5315,
+        43.1555
+      ],
+      "parent_cpu_s": 0.53125
+    },
+    {
+      "threads": 1,
+      "parent": {
+        "rss": 136110080,
+        "peak_rss": 149991424,
+        "threads": 67,
+        "children": 0,
+        "handles": 516
+      },
+      "width": 3840,
+      "median_ms": 60.316,
+      "p95_ms": 65.323,
+      "raw_ms": [
+        63.4412,
+        65.3233,
+        61.157,
+        59.4743,
+        56.3862,
+        56.3023
+      ],
+      "parent_cpu_s": 0.34375
+    },
+    {
+      "threads": 32,
+      "parent": {
+        "rss": 136425472,
+        "peak_rss": 149991424,
+        "threads": 67,
+        "children": 0,
+        "handles": 516
+      },
+      "width": 3840,
+      "median_ms": 60.368,
+      "p95_ms": 67.269,
+      "raw_ms": [
+        57.2394,
+        61.2791,
+        62.0314,
+        67.2687,
+        59.1136,
+        59.4577
+      ],
+      "parent_cpu_s": 1.20312
+    }
+  ]
+}

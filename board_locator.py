@@ -1,9 +1,15 @@
 """Locate a visible, axis-aligned two-colour 8x8 board; no screen coordinates stored."""
 from dataclasses import dataclass
 from collections import Counter
+import hashlib
 import cv2
 import numpy as np
 from PySide6.QtCore import QThread, Signal
+
+
+def configure_vision():
+    """Bound parallelism only in a process running this application's vision tools."""
+    cv2.setNumThreads(min(4, cv2.getNumThreads()))
 
 
 @dataclass(frozen=True)
@@ -13,16 +19,26 @@ class BoardRegion:
     size: int
     confidence: float = 0.
 
+    def near(self, other):
+        tolerance = max(6, round(min(self.size, other.size) * .045))
+        return max(abs(self.x-other.x), abs(self.y-other.y), abs(self.size-other.size)) <= tolerance
+
 
 class BoardLocator:
+    def __init__(self):
+        self.ambiguous = False
+        self._verified = None
+
     @staticmethod
-    def confidence(image, region=None):
+    def confidence(image, region=None, minimum=128):
+        if image.ndim != 3 or image.shape[2] < 3:
+            return 0.
         if region is None:
             h,w=image.shape[:2]
             if abs(h-w)>3: return 0.
             region=BoardRegion(0,0,min(h,w))
         x,y,s=region.x,region.y,region.size
-        if s<128 or x<0 or y<0 or x+s>image.shape[1] or y+s>image.shape[0]: return 0.
+        if s<minimum or x<0 or y<0 or x+s>image.shape[1] or y+s>image.shape[0]: return 0.
         offsets=np.array([.12,.88])
         cells=np.arange(8)
         xx=x+(cells[:,None]+offsets)*s/8
@@ -42,23 +58,30 @@ class BoardLocator:
         # Fit the seven internal grid boundaries at native resolution. Resizing
         # the search image otherwise introduces a few pixels of cumulative drift.
         x,y,size=region.x,region.y,region.size
-        pad=max(5,round(size*.02))
-        crop=image[max(0,y+pad):min(image.shape[0],y+size-pad),
-                   max(0,x-pad):min(image.shape[1],x+size+pad),:3].astype(float)
-        energy_x=np.median(np.max(np.abs(np.diff(crop,axis=1)),axis=2),axis=0)
-        crop=image[max(0,y-pad):min(image.shape[0],y+size+pad),
-                   max(0,x+pad):min(image.shape[1],x+size-pad),:3].astype(float)
-        energy_y=np.median(np.max(np.abs(np.diff(crop,axis=0)),axis=2),axis=1)
+        pad=min(40, max(8,round(size*.025)))
+        step = max(1, size // 120)
+
+        def energy(crop):
+            pixels = np.ascontiguousarray(crop[:, :, :3])
+            diff = cv2.absdiff(pixels[:, 1:], pixels[:, :-1])
+            peak = np.maximum(np.maximum(diff[:, :, 0], diff[:, :, 1]), diff[:, :, 2])
+            return np.median(peak, axis=0)
+
+        energy_x = energy(image[y+pad:y+size-pad:step, max(0,x-pad):x+size+pad])
+        energy_y = energy(image[max(0,y-pad):y+size+pad, x+pad:x+size-pad:step].transpose(1,0,2))
         def fit(energy, origin):
             base=max(0,origin-pad)
-            best=(-1,origin,size)
-            for start in range(max(0,origin-pad),origin+pad+1):
-                for side in range(max(128,size-pad),size+pad+1):
-                    indices=np.round(start+np.arange(1,8)*side/8).astype(int)-base-1
-                    if indices.min()<0 or indices.max()>=len(energy): continue
-                    score=float(energy[indices].mean())
-                    if score>best[0]: best=(score,start,side)
-            return best[1:]
+            starts = np.arange(base, origin+pad+1)
+            sides = np.arange(max(160, size-pad), size+pad+1)
+            if not len(sides):
+                return origin, size
+            grid = np.arange(1,8) * sides[:,None] / 8
+            indices = np.rint(starts[:,None,None] + grid).astype(int) - base - 1
+            valid = (indices[:,:,0] >= 0) & (indices[:,:,-1] < len(energy))
+            scores = energy[indices.clip(0, len(energy)-1)].mean(axis=2)
+            scores[~valid] = -1
+            best = np.unravel_index(scores.argmax(), scores.shape)
+            return int(starts[best[0]]), int(sides[best[1]])
         xx,sx=fit(energy_x,x)
         yy,sy=fit(energy_y,y)
         refined=BoardRegion(xx,yy,round((sx+sy)/2))
@@ -66,33 +89,59 @@ class BoardLocator:
         return BoardRegion(refined.x,refined.y,refined.size,confidence) if confidence>=.88 else region
 
     def find(self, image, previous=None):
-        if previous is not None:
-            confidence=self.confidence(image,previous)
-            if confidence>=.94:
-                return BoardRegion(previous.x,previous.y,previous.size,confidence)
-        scale=min(1.,1200/image.shape[1])
+        self.ambiguous = False
+        if image.ndim != 3 or image.shape[2] < 3 or min(image.shape[:2]) < 160:
+            return None
+        # Cache only a digest and geometry, never the entire display. Checking
+        # just the old crop misses new competing boards elsewhere in the image.
+        key = (image.shape, image.dtype, hashlib.sha256(np.ascontiguousarray(image)).digest())
+        if self._verified and key == self._verified[0] and previous == self._verified[1]:
+            _, region, self.ambiguous = self._verified
+            return region
+        region = self._scan(image, previous)
+        self._verified = key, region, self.ambiguous
+        return region
+
+    def _scan(self, image, previous):
+        # Verify the entire selected source. A perfect checker score at the old
+        # crop cannot exclude small motion or a second board elsewhere.
+        proposals = []
+        if previous is not None and self.confidence(image, previous) >= .94:
+            proposals.append(self.refine(image, previous))
+        scale=min(1.,1440/image.shape[1],1200/image.shape[0])
         small=cv2.resize(image,None,fx=scale,fy=scale,interpolation=cv2.INTER_AREA) if scale<1 else image
+        small = np.ascontiguousarray(small[:, :, :3])
         h,w=small.shape[:2]
         pixels=small[::3,::3,:3].reshape(-1,3)
         bins=(pixels.astype(np.int32)//24)
         codes=bins[:,0]*121+bins[:,1]*11+bins[:,2]
-        palette=Counter(codes.tolist()).most_common(16)
+        counts = np.bincount(codes)
+        palette = counts.argsort()[::-1][:16]
         rectangles=set()
-        for code,count in palette:
-            if count<40: continue
+        for code in palette:
+            if counts[code]<40: break
             color=np.median(pixels[codes==code],axis=0)
-            mask=(np.max(np.abs(small[:,:,:3].astype(np.int16)-color),axis=2)<17).astype(np.uint8)
+            mask = cv2.inRange(small, np.floor(color-17)+1, np.ceil(color+17)-1)
             n,_,stats,_=cv2.connectedComponentsWithStats(mask,connectivity=4)
-            for x,y,tw,th,area in stats[1:]:
-                if 16<=tw<=min(w,h)/8+3 and abs(tw-th)<=2 and area>tw*th*.35:
-                    rectangles.add((int(x),int(y),int(round((tw+th)/2))))
+            tw, th, area = stats[:,2], stats[:,3], stats[:,4]
+            plausible = ((tw>=max(7, int(18*scale))) & (tw<=min(w,h)/8+3) &
+                         (np.abs(tw-th)<=2) & (area>tw*th*.35))
+            plausible[0] = False
+            for x,y,tw,th,_ in stats[plausible]:
+                rectangles.add((int(x),int(y),int(round((tw+th)/2))))
+        if len(rectangles) > 1200:
+            self.ambiguous = True
+            return None
         # Group square sizes before voting for a complete 8x8 origin.
         sizes=Counter(s for _,_,s in rectangles)
-        proposals=[]
+        checked = set()
         for size,_ in sizes.most_common(12):
             tiles=[r for r in rectangles if abs(r[2]-size)<=1]
             if len(tiles)<10: continue
             size=float(np.median([r[2] for r in tiles]))
+            if size in checked:
+                continue
+            checked.add(size)
             # Colour masks can lose one antialiased border pixel. Grid pitch is
             # the distance between tile edges, rather than the mask's width.
             steps=[]
@@ -120,28 +169,40 @@ class BoardLocator:
                 left=round(float(np.median([v for v in lefts if abs(v-vx*3)<3.1])))
                 top=round(float(np.median([v for v in tops if abs(v-vy*3)<3.1])))
                 region=BoardRegion(max(0,left),max(0,top),round(8*size))
-                score=self.confidence(small,region)
+                score=self.confidence(small,region,minimum=56)
                 if score>=.88:
                     actual=BoardRegion(round(region.x/scale),round(region.y/scale),round(region.size/scale),score)
-                    if score == 1.0 and previous is None:
-                        return self.refine(image, actual)
-                    distance=0 if previous is None else abs(actual.x-previous.x)+abs(actual.y-previous.y)+abs(actual.size-previous.size)
-                    proposals.append((score,-distance,actual))
-        return self.refine(image,max(proposals,key=lambda p:p[:2])[2]) if proposals else None
+                    if actual.size < 152 or any(actual.near(old) for old in proposals):
+                        continue
+                    fitted = self.refine(image, actual)
+                    if fitted.size < 160 or self.confidence(image, fitted) < .88:
+                        continue
+                    if proposals and not any(fitted.near(old) for old in proposals):
+                        self.ambiguous = True
+                        return None
+                    proposals.append(fitted)
+        return max(proposals, key=lambda r: r.confidence, default=None)
 
 
 class DetectionWorker(QThread):
     found=Signal(object, int)
     failed=Signal(str, int)
 
-    def __init__(self,image,previous,generation,parent=None):
+    def __init__(self,image,previous,generation,parent=None,*,locator=None):
         super().__init__(parent)
+        self.locator = locator or BoardLocator()
         self.image=image
         self.previous=previous
         self.generation=generation
 
     def run(self):
         try:
-            self.found.emit(BoardLocator().find(self.image,self.previous),self.generation)
+            result = self.locator.find(self.image, self.previous)
+            if self.locator.ambiguous:
+                self.failed.emit('Multiple possible boards. Select one board.', self.generation)
+            else:
+                self.found.emit(result, self.generation)
         except Exception as exc:
             self.failed.emit(str(exc),self.generation)
+        finally:
+            self.image = None

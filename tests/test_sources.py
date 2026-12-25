@@ -1,0 +1,133 @@
+"""Recorded image and synthetic monitor tests. Never capture a real screen."""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import chess
+import cv2
+import numpy as np
+from PySide6.QtCore import QRect, QSettings
+from PySide6.QtWidgets import QApplication
+
+from auto_app import AutoWindow
+from board_locator import BoardRegion
+from recognition import State, load_image, locate_image, logical_board
+from test_tracker import render, render_svg
+from tracker import BoardTracker, CalibrationError
+
+
+class ImageTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def test_recorded_screen_locates_orientation_and_handles_unicode(self):
+        pixels = np.full((790, 1347, 3), 23, np.uint8)
+        pixels[117:597, 772:1252] = render_svg(chess.Board(), True)
+        for suffix in ('.png', '.jpg', '.bmp'):
+            with self.subTest(suffix=suffix):
+                path = self.directory / ('Tahta görüntüsü' + suffix)
+                path.write_bytes(cv2.imencode(suffix, cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR))[1].tobytes())
+                loaded = load_image(path)
+                self.assertEqual(loaded.shape, pixels.shape)
+                if suffix != '.jpg':
+                    np.testing.assert_array_equal(loaded, pixels)
+                crop = locate_image(loaded)
+                self.assertEqual((crop.region.x, crop.region.y, crop.region.size), (772, 117, 480))
+                track = BoardTracker(crop.pixels, black_bottom=None)
+                self.assertTrue(track.black_bottom)
+                self.assertEqual(track.board.fen(), chess.STARTING_FEN)
+
+    def test_decoder_accepts_only_bounded_raster_with_matching_extension(self):
+        data = cv2.imencode('.png', render(chess.Board()))[1].tobytes()
+        tiny = cv2.imencode('.png', np.zeros((32, 32, 3), np.uint8))[1].tobytes()
+        for name, contents in [('image.png', b'unreadable'), ('image.png', b'<svg/>'),
+                               ('image.png', tiny), ('wrong.jpg', data), ('wrong.svg', data),
+                               ('missing.png', None)]:
+            with self.subTest(name=name):
+                path = self.directory / name
+                if contents:
+                    path.write_bytes(contents)
+                with self.assertRaises(CalibrationError):
+                    load_image(path)
+        pixels = render(chess.Board())
+        with self.assertRaisesRegex(CalibrationError, 'Multiple'):
+            locate_image(np.hstack((pixels, np.zeros((480, 72, 3), np.uint8), pixels)))
+        with self.assertRaisesRegex(CalibrationError, 'No board'):
+            locate_image(np.zeros_like(pixels))
+
+    def test_low_contrast_at_fractional_pitch(self):
+        board = chess.Board()
+        tracker = None
+        for move in (None, 'e4', 'c5', 'Nf3', 'd6'):
+            if move:
+                board.push_san(move)
+            original = render(board, True)
+            recolored = original.copy()
+            for color, target in ((original[0, 0], (210, 226, 242)), (original[0, 60], (94, 124, 158))):
+                recolored[np.all(original == color, axis=2)] = target
+            frame = cv2.resize(recolored, (320, 320), interpolation=cv2.INTER_AREA)
+            if tracker is None:
+                tracker = BoardTracker(frame, black_bottom=None)
+            else:
+                self.assertIsNone(tracker.observe(frame))
+                self.assertEqual(tracker.observe(frame).moves, [board.peek().uci()])
+            self.assertTrue(tracker.black_bottom)
+            self.assertEqual(tracker.board.fen(), board.fen())
+
+
+class DisplayTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        settings = QSettings(str(directory / 'ui.ini'), QSettings.Format.IniFormat)
+        with patch('auto_app.QSettings', return_value=settings):
+            self.window = AutoWindow()
+        self.addCleanup(self.window.close)
+        self.window.profile_path = directory / 'theme.npz'
+        self.enterContext(patch.object(self.window, '_capture', side_effect=AssertionError('unexpected capture')))
+
+    def test_display_change_and_edge_rounding(self):
+        display = QRect(-1280, -216, 1280, 720)
+        physical = BoardRegion(477, 161, 481)
+        self.assertEqual(logical_board(display, 1920, 1080, physical), QRect(-962, -109, 321, 321))
+        for region in (BoardRegion(-1, 0, 240), BoardRegion(0, 0, 0), BoardRegion(0, 600, 481)):
+            with self.assertRaises(CalibrationError):
+                logical_board(display, 1920, 1080, region)
+
+    def test_stale_geometry_or_dpi_never_reuses_old_crop(self):
+        window = self.window
+        window.running = True
+        window.selected_display = display = Mock()
+        display.geometry.return_value = QRect(0, 0, 1920, 1080)
+        display.devicePixelRatio.return_value = 1.25
+        for width, dpr in ((1280, 1.25), (1920, 1.0)):
+            window.detect_geometry = (display.geometry(), width, 1080, dpr)
+            region = BoardRegion(1350, 80, 480)
+            window.detection_done(region, window.locator_generation)
+            window.detection_done(region, window.locator_generation)
+            self.assertFalse(window.board_visible)
+            self.assertFalse(window.last_capture_ok)
+            self.assertEqual(window.state, State.UNAVAILABLE)
+
+    def test_select_authorized_source_starts_once_disconnect_clears_state(self):
+        window = self.window
+        window.engine.setText(__file__)
+        with patch.object(window, 'begin_detection') as start:
+            window.display_source.activated.emit(0)
+            self.assertTrue(window.running)
+            start.assert_called_once()
+            window.display_source.activated.emit(0)
+            start.assert_called_once()
+            generation = window.locator_generation
+            with patch.object(QApplication, 'screens', return_value=[]):
+                window.refresh_displays()
+            self.assertFalse(window.running)
+            self.assertFalse(window.timer.isActive())
+            self.assertIsNone(window.selected_display)
+            window.detection_done(BoardRegion(0, 0, 480), generation)
+            self.assertFalse(window.board_visible)
+            self.assertFalse(window.overlay.moves)

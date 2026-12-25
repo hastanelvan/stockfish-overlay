@@ -5,13 +5,12 @@ Do not use as engine assistance in live competitive online chess.
 """
 from __future__ import annotations
 
-import ctypes
 import sys
 import time
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QTimer, Qt, QRect, QSettings, QStandardPaths, QUrl
+from PySide6.QtCore import QTimer, Qt, QRect, QSettings, QSignalBlocker, QStandardPaths, QUrl
 from PySide6.QtGui import QDesktopServices, QImage
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDoubleSpinBox, QFileDialog, QFormLayout,
@@ -24,8 +23,9 @@ from game_history import GameHistory
 from app import Overlay, StrengthChooser
 from engine import Analyzer, EngineSession, last_capture
 from piece_templates import import_reference_image
-from tracker import BoardTracker, CalibrationError
-from board_locator import BoardLocator, DetectionWorker
+from recognition import State, logical_board
+from tracker import BoardTracker, CalibrationError, OrientationError
+from board_locator import BoardLocator, DetectionWorker, configure_vision
 
 
 class AutoWindow(QMainWindow):
@@ -38,6 +38,7 @@ class AutoWindow(QMainWindow):
         self.overlay = Overlay()
         self.picker = None
         self.detect_worker = None
+        self.locator = BoardLocator()
         self.locator_generation = 0
         self.running = False
         self.resync_retry = False
@@ -55,7 +56,9 @@ class AutoWindow(QMainWindow):
         self.generation = 0
         self.last_analyzed_fen = None
         self.pending_analysis = False
-        self.excluded_from_capture = False
+        self.state = State.PAUSED
+        self.revalidating = 0
+        self.selected_display = QApplication.primaryScreen()
         self.busy_capture = False
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
@@ -131,6 +134,14 @@ class AutoWindow(QMainWindow):
         row.addWidget(self.engine, 1)
         row.addWidget(browse)
         engine_card.addLayout(row)
+        self.display_source = QComboBox()
+        self.language.bind(self.display_source.setAccessibleName, 'Authorized practice display')
+        self.refresh_displays()
+        self.display_source.activated.connect(self.display_selected)
+        QApplication.instance().screenAdded.connect(self.refresh_displays)
+        QApplication.instance().screenRemoved.connect(self.refresh_displays)
+        engine_card.addWidget(label('Choose a display only for offline or explicitly permitted practice.'))
+        engine_card.addWidget(self.display_source)
         options = QFormLayout()
         self.strength = StrengthChooser(self.language)
         saved_elo = self.settings.value('elo', 0, type=int)
@@ -145,9 +156,13 @@ class AutoWindow(QMainWindow):
         options.addRow(self.language.widget(QLabel, 'Playing style'), self.human_like)
         engine_card.addLayout(options)
         self.black_bottom = self.language.widget(QCheckBox, 'Black at the bottom')
+        self.auto_orientation = self.language.widget(QCheckBox, 'Detect orientation automatically')
+        self.auto_orientation.setChecked(True)
+        self.auto_orientation.toggled.connect(self.auto_orientation_changed)
         self.black_bottom.toggled.connect(self.set_orientation)
         self.only_bottom = self.language.widget(QCheckBox, 'Show suggestions only on my turn')
         self.only_bottom.toggled.connect(self.sync_arrow_turn)
+        engine_card.addWidget(self.auto_orientation)
         engine_card.addWidget(self.black_bottom)
         engine_card.addWidget(self.only_bottom)
         row = QHBoxLayout()
@@ -178,6 +193,8 @@ class AutoWindow(QMainWindow):
             '<span style="color:#78dca7">● {}</span> &nbsp; <span style="color:#f07883">● {}</span>',
             'Selected move', 'Second and third choices'))
         live_card.addWidget(legend)
+        self.state_label = label(self.state.value)
+        live_card.addWidget(self.state_label)
         self.turn_label = label('')
         live_card.addWidget(self.turn_label)
         self.status = self.language.widget(QLabel, 'Ready. Open a board and start automatic tracking.')
@@ -239,6 +256,33 @@ class AutoWindow(QMainWindow):
         scroll.setWidget(w)
         self.setCentralWidget(scroll)
 
+    def set_state(self, state):
+        if self.state != state:
+            self.state = state
+            self.language.bind(self.state_label.setText, state.value)
+
+    def refresh_displays(self):
+        screens = QApplication.screens()
+        if not any(screen is self.selected_display for screen in screens):
+            if self.running:
+                self.stop_tracking()
+                self.language.bind(self.status.setText, 'Display disconnected. Choose a source again.')
+            self.selected_display = None
+        with QSignalBlocker(self.display_source):
+            self.display_source.clear()
+            for index, display in enumerate(screens):
+                size = display.geometry().size()
+                self.display_source.addItem(
+                    f'{index+1} · {display.name()} · {size.width()} × {size.height()}', display)
+            self.display_source.setCurrentIndex(
+                next((i for i, s in enumerate(screens) if s is self.selected_display), -1))
+
+    def display_selected(self, index):
+        if not self.running:
+            self.selected_display = self.display_source.itemData(index)
+            if self.selected_display is not None and Path(self.engine.text().strip().strip('"')).is_file():
+                self.start_tracking()
+
     def strength_changed(self):
         self.settings.setValue('elo', self.strength.currentData() or 0)
         self.settings.setValue('human_like', self.human_like.isChecked())
@@ -265,7 +309,14 @@ class AutoWindow(QMainWindow):
         board = self.tracker.board
         side = 'White' if board.turn else 'Black'
         hint = ' (assumed). Correct the turn below if needed.' if self.tracker.turn_assumed else ''
-        self.language.bind(self.turn_label.setText, Message('Side to move: {}{}', side, hint))
+        label = Message('Side to move: {}{}', side, hint)
+        if self.tracker.partial_state:
+            label = Message('{} · Midgame image. Verify castling and en passant. Earlier moves and clocks are unknown.', label)
+        self.language.bind(self.turn_label.setText, label)
+        if self.tracker.auto_orientation:
+            with QSignalBlocker(self.black_bottom):
+                self.black_bottom.setChecked(self.tracker.black_bottom)
+            self.overlay.black_bottom = self.tracker.black_bottom
 
     @property
     def history_directory(self):
@@ -321,7 +372,8 @@ class AutoWindow(QMainWindow):
                 # The user may have switched to a different piece set.
                 tracker = None
         if tracker is None:
-            self.tracker = BoardTracker(image, black_bottom=self.black_bottom.isChecked(),
+            orientation = None if self.auto_orientation.isChecked() else self.black_bottom.isChecked()
+            self.tracker = BoardTracker(image, black_bottom=orientation,
                                         turn=turn, castling=rights, profile_path=self.profile_path)
         if self.resync_retry or not self.history.matches_position(self.tracker.board):
             # Even a section with no moves can interrupt the preceding game.
@@ -329,6 +381,7 @@ class AutoWindow(QMainWindow):
         self.resync_turn.setCurrentIndex(0)
         self.castling.clear()
         self.resync_retry = False
+        self.set_state(State.VALIDATING)
         self.invalidate_analysis()
         self.last_capture_ok = False
         self.update_position_labels()
@@ -377,12 +430,23 @@ class AutoWindow(QMainWindow):
         self.language.bind(self.status.setText, 'Piece theme saved. Ready to read this theme on screen.')
 
     def set_orientation(self, is_flipped):
+        with QSignalBlocker(self.auto_orientation):
+            self.auto_orientation.setChecked(False)
+        self.orientation_changed(is_flipped)
+
+    def auto_orientation_changed(self):
+        self.orientation_changed(self.black_bottom.isChecked())
+
+    def orientation_changed(self, is_flipped):
         self.overlay.black_bottom = is_flipped
         self.overlay.update()
         if self.running:
-            self.tracker = None
+            if self.tracker:
+                self.tracker.set_orientation(is_flipped, automatic=self.auto_orientation.isChecked())
             self.update_position_labels()
             self.last_capture_ok = False
+            self.revalidating = 2
+            self.set_state(State.VALIDATING)
             self.invalidate_analysis()
             self.language.bind(self.status.setText, 'Reading the new board orientation.')
 
@@ -395,14 +459,16 @@ class AutoWindow(QMainWindow):
         return data[:, :image.width()*4].reshape(image.height(), image.width(), 4)[:, :, :3].copy()
 
     def _capture(self, whole=False):
-        should_restore = self.overlay.isVisible() and not self.excluded_from_capture
+        should_restore = self.overlay.isVisible()
         if should_restore:
             self.overlay.hide()
             # Flush this widget's pending events before grabbing the screen.
             # Dispatching timers and input here can close the app mid-capture.
             QApplication.sendPostedEvents(self.overlay)
         try:
-            screen = QApplication.primaryScreen()
+            screen = self.selected_display
+            if screen is None or not any(screen is d for d in QApplication.screens()):
+                raise CalibrationError('Display disconnected. Choose a source again.')
             if whole:
                 pix = screen.grabWindow(0)
             else:
@@ -413,7 +479,7 @@ class AutoWindow(QMainWindow):
                 pix = screen.grabWindow(0, area.left()-origin.x(), area.top()-origin.y(), area.width(), area.height())
             return self._rgb(pix)
         finally:
-            if should_restore and self.board_visible:
+            if should_restore and self.running and self.board_visible and self.last_capture_ok:
                 self.overlay.show()
 
     def begin_detection(self):
@@ -425,9 +491,9 @@ class AutoWindow(QMainWindow):
         except CalibrationError as error:
             self.detection_failed(error, self.locator_generation)
             return
-        geometry = QRect(QApplication.primaryScreen().geometry())
-        self.detect_geometry = (geometry, image.shape[1], image.shape[0])
-        worker = DetectionWorker(image, self.region, self.locator_generation, self)
+        geometry = QRect(self.selected_display.geometry())
+        self.detect_geometry = (geometry, image.shape[1], image.shape[0], self.selected_display.devicePixelRatio())
+        worker = DetectionWorker(image, self.region, self.locator_generation, self, locator=self.locator)
         self.detect_worker = worker
         worker.found.connect(self.detection_done)
         worker.failed.connect(self.detection_failed)
@@ -438,11 +504,15 @@ class AutoWindow(QMainWindow):
     def detection_failed(self, error, generation):
         if generation == self.locator_generation:
             self.suspend_tracking()
+            if error == 'Multiple possible boards. Select one board.':
+                self.set_state(State.AMBIGUOUS)
             self.language.bind(self.status.setText, Message('Board detection error: {}', error))
 
     def suspend_tracking(self):
         """Keep the verified chess state, discard transient visual and engine evidence."""
         self.board_visible = self.last_capture_ok = False
+        self.revalidating = 2
+        self.set_state(State.UNAVAILABLE)
         self.candidate_region = None
         self.candidate_count = 0
         self.invalidate_analysis()
@@ -469,15 +539,29 @@ class AutoWindow(QMainWindow):
             self.invalidate_analysis()
             if self.tracker:
                 self.tracker.interrupt()
+            self.revalidating = 2
+            self.set_state(State.RECOVERING if self.tracker else State.VALIDATING)
             self.language.bind(self.status.setText, 'Validating board…')
             return
-        geometry, width, height = self.detect_geometry
-        sx, sy = geometry.width()/width, geometry.height()/height
-        rect = QRect(geometry.x()+round(region.x*sx), geometry.y()+round(region.y*sy),
-                     round(region.size*sx), round(region.size*sy))
+        geometry, width, height, ratio = self.detect_geometry
+        if (self.selected_display is None or geometry != self.selected_display.geometry()
+                or ratio != self.selected_display.devicePixelRatio()):
+            self.suspend_tracking()
+            self.language.bind(self.status.setText, 'Recovering board…')
+            return
+        try:
+            rect = logical_board(geometry, width, height, region)
+        except CalibrationError as exc:
+            self.suspend_tracking()
+            self.language.bind(self.status.setText, exc)
+            return
         moved = self.overlay.board_area != rect
         if moved:
             self.last_capture_ok = False
+            self.revalidating = 2
+            if self.tracker:
+                self.tracker.interrupt()
+            self.set_state(State.RECOVERING)
             self.invalidate_analysis()
         self.region = region
         self.overlay.setGeometry(geometry)
@@ -494,6 +578,10 @@ class AutoWindow(QMainWindow):
                 self.language.bind(self.status.setText, 'Board found at its new location. Tracking continues.')
             # An unchanged periodic locator result must not invalidate an in-flight
             # search. The tracker checks piece changes on each capture tick.
+        except OrientationError as exc:
+            self.suspend_tracking()
+            self.set_state(State.CONFIRM)
+            self.language.bind(self.status.setText, exc)
         except (CalibrationError, ValueError) as exc:
             self.suspend_tracking()
             self.language.bind(self.status.setText, Message('Reading position: {} If the piece theme differs, choose a reference image below.', exc))
@@ -501,20 +589,10 @@ class AutoWindow(QMainWindow):
     def _screenshot(self):
         return self._capture()
 
-    def _try_capture_exclusion(self):
-        self.excluded_from_capture = False
-        if sys.platform != 'win32':
-            return
-        try:
-            self.overlay.show()
-            hwnd = int(self.overlay.winId())
-            self.excluded_from_capture = bool(ctypes.windll.user32.SetWindowDisplayAffinity(hwnd, 0x11))
-        except (AttributeError, OSError, ValueError):
-            pass
-        finally:
-            self.overlay.hide()
-
     def start_tracking(self):
+        if self.selected_display is None:
+            self.language.bind(self.status.setText, 'Display disconnected. Choose a source again.')
+            return
         if not Path(self.engine.text().strip().strip('"')).is_file():
             QMessageBox.warning(self, self.language.text('Stockfish not found'), self.language.text('Select the Stockfish executable first.'))
             return
@@ -529,13 +607,15 @@ class AutoWindow(QMainWindow):
         self.start_button.setEnabled(False)
         self.stop_button.setEnabled(True)
         self.engine.setEnabled(False)
-        self._try_capture_exclusion()
+        self.display_source.setEnabled(False)
+        self.set_state(State.SEARCHING)
         self.language.bind(self.status.setText, 'Searching the screen for a board.')
         self.timer.start()
         self.begin_detection()
 
     def stop_tracking(self):
         self.timer.stop()
+        self.locator = BoardLocator()
         self.locator_generation += 1
         self.running = False
         self.invalidate_analysis()
@@ -552,10 +632,12 @@ class AutoWindow(QMainWindow):
         self.overlay.hide()
         self.overlay.set_move(None)
         self.engine.setEnabled(True)
+        self.display_source.setEnabled(True)
         self.start_button.setEnabled(True)
         self.stop_button.setEnabled(False)
         self.pending_analysis = False
         self.last_analyzed_fen = None
+        self.set_state(State.PAUSED)
         self.language.bind(self.status.setText, 'Analysis paused.')
 
     def current_player_is_bottom(self):
@@ -588,23 +670,39 @@ class AutoWindow(QMainWindow):
                     self.last_resync_attempt = time.monotonic()
                     self.resync_position()
                 return
+            previous_orientation = self.tracker.black_bottom
             seen = self.tracker.observe(image)
+            if self.tracker.black_bottom != previous_orientation:
+                self.update_position_labels()
+                self.invalidate_analysis()
             was_ok = self.last_capture_ok
             self.last_capture_ok = self.tracker.last_position_matches
             if was_ok and not self.last_capture_ok:
+                self.set_state(State.VALIDATING)
                 self.invalidate_analysis()
                 self.language.bind(self.status.setText, 'Validating board…')
             if seen is not None:
                 if seen.moves:
+                    self.revalidating = 0
                     self.record_moves(len(seen.moves))
                     self.invalidate_analysis()
                     self.update_position_labels()
                     self.language.bind(self.status.setText, Message('Move detected: {}. Preparing the top three suggestions.', ', '.join(seen.moves)))
                 elif self.tracker.missed >= 2:
-                    self.read_position(image)
+                    # A valid-looking placement is not proof that a new game
+                    # started. A notification can erase a piece just as easily.
+                    self.set_state(State.CONFIRM)
+                    self.language.bind(self.status.setText, 'Position changed or obscured. Clear the board or confirm a new position.')
                 else:
+                    self.set_state(State.AMBIGUOUS)
                     self.overlay.hide()
                     self.language.bind(self.status.setText, seen.message)
+            if self.last_capture_ok:
+                self.revalidating = max(0, self.revalidating - 1)
+                if self.revalidating:
+                    self.last_capture_ok = False
+                    return
+                self.set_state(State.CONFIRM if self.tracker.turn_assumed else State.READY)
             if self.pending_analysis and self.last_capture_ok:
                 self.request_analysis()
             elif self.last_capture_ok and self.overlay.moves and self.last_analyzed_fen == self.tracker.board.fen():
@@ -622,6 +720,11 @@ class AutoWindow(QMainWindow):
         if self.worker is not None and self.worker.isRunning():
             return
         board = self.tracker.board
+        if self.tracker.turn_assumed:
+            self.set_state(State.CONFIRM)
+            self.pending_analysis = False
+            self.language.bind(self.status.setText, 'Confirm the side to move or wait for a legal move.')
+            return
         if board.is_game_over():
             self.pending_analysis = False
             self.language.bind(self.status.setText, 'Game over.')
@@ -714,6 +817,7 @@ class AutoWindow(QMainWindow):
 
 
 def main():
+    configure_vision()
     app = QApplication(sys.argv)
     window = AutoWindow()
     window.show()

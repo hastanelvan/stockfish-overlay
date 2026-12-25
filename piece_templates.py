@@ -6,7 +6,7 @@ import chess
 import chess.svg
 import numpy as np
 from PySide6.QtCore import QByteArray, QRectF
-from PySide6.QtGui import QColor, QImage, QImageReader, QPainter
+from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
 
@@ -48,18 +48,11 @@ def template_sets(extractor):
 
 def import_reference_image(filename, black_bottom=False, profile_path=None):
     """Learn a piece set from a separate picture of its standard starting board."""
-    from board_locator import BoardLocator
+    from recognition import load_image, locate_image
     from tracker import BoardTracker, CalibrationError
 
-    reader = QImageReader(str(filename))
-    reader.setAutoTransform(True)
-    image = reader.read()
-    if image.isNull():
-        raise CalibrationError(Message('Could not open reference image: {}', reader.errorString()))
-    image = image.convertToFormat(QImage.Format.Format_RGB888)
-    height, width = image.height(), image.width()
-    scanlines = np.frombuffer(image.constBits(), dtype=np.uint8).reshape(height, image.bytesPerLine())
-    pixels = scanlines[:, :width * 3].reshape(height, width, 3)
+    pixels = load_image(filename)
+    height, width = pixels.shape[:2]
 
     bank = None
     if width == height and min(width, height) >= 160:
@@ -68,11 +61,7 @@ def import_reference_image(filename, black_bottom=False, profile_path=None):
         except CalibrationError:
             pass  # A square screenshot can still contain a border or surrounding UI.
     if bank is None:
-        region = BoardLocator().find(pixels)
-        if region is None:
-            raise CalibrationError('No board found in reference image. Crop it to the 8 × 8 board.')
-        x, y, s = region.x, region.y, region.size
-        bank = BoardTracker.learn_reference(pixels[y:y+s, x:x+s], black_bottom)
+        bank = BoardTracker.learn_reference(locate_image(pixels).pixels, black_bottom)
     try:
         BoardTracker.save_profile(profile_path, bank)
     except OSError as exc:

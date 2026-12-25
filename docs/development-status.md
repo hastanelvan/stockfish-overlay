@@ -94,3 +94,27 @@ elsewhere. Historical interpreter patches are compatibility fixtures, not runtim
 Raw logs are `installer-repro.log`, `installer-harden{1,2}.log`, `verify-archive.log`,
 `downloads.log` and `matrix1/install-*.log`. Full suite matrix and clean-machine distribution
 remain separate gates. Next work covers orientation, obstruction and recovery.
+
+## Phases 2–5 · Recognition and performance
+
+The source installer checkpoint is `10d0b71`. The next checkpoint locates and refits
+boards across resolutions. Selecting an authorized display with an engine starts
+tracking. Ambiguous or obscured positions suspend suggestions, preserve history and
+require stable verification. An explicit correction begins a new history section.
+Automatic orientation uses the opening, legal evidence or a uniquely plausible
+highlight. A midgame picture still leaves rights, counters and history uncertain.
+Manual orientation, turn, castling and reference controls remain available.
+
+Reproductions include reversed starting positions on reread, stale DPI geometry and
+incorrectly labeled raster inputs. The final targeted run passed 67 tests in 15.819 s.
+The synthetic matrix went from 50 to 72 completed sequences out of 72. All 288 moves
+matched on retest and none of seven negative images was accepted. See the measured
+costs, limitations and raw samples in [benchmarks](benchmarks.md). Raw local logs
+include `auto-resync-repro.log`, `recorded-repro.log`, `recorded2.log`,
+`vision-check3.log` (explicit reset regression), `vision-check4.log` and
+`masks-soft.log`. Offscreen validation includes negative display origins and
+simulated disconnection. Physical monitor and genuine recorded-game checks are open.
+
+Independent re-review exposed SAN/UCI ambiguity and unscored engine ranking. Address
+these before integrating the offline study board. Architecture, packaging, licensing
+and clean-machine acceptance remain open.

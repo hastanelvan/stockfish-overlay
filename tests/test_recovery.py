@@ -1,0 +1,237 @@
+"""Synthetic frames only. An interruption must never rewrite verified history."""
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import chess
+import numpy as np
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication
+
+from auto_app import AutoWindow
+from board_locator import BoardLocator, BoardRegion
+from engine import Analyzer
+from test_tracker import render_svg
+from tracker import BoardTracker, CalibrationError
+
+
+def canvas(board, x, y, width=1100, height=560):
+    pixels = np.full((height, width, 3), 35, np.uint8)
+    pixels[y:y+board.shape[0], x:x+board.shape[1]] = board
+    return pixels
+
+
+class GeometryTests(unittest.TestCase):
+    def test_unchanged_source_reuses_only_verified_geometry(self):
+        image = render_svg(chess.Board())
+        screen = canvas(image, 20, 20)
+        locator = BoardLocator()
+        previous = locator.find(screen)
+        with patch.object(locator, '_scan', wraps=locator._scan) as scan:
+            self.assertEqual(locator.find(screen.copy(), previous), previous)
+            scan.assert_not_called()
+            screen[0, 0, 0] ^= 1
+            self.assertEqual(locator.find(screen, previous), previous)
+            scan.assert_called_once()
+            screen[20:500, 580:1060] = image
+            self.assertIsNone(locator.find(screen, previous))
+            self.assertTrue(locator.ambiguous)
+            self.assertIsNone(locator.find(screen))
+            self.assertTrue(locator.ambiguous)
+            self.assertEqual(scan.call_count, 2)
+
+    def test_refit_drift_even_when_prior_checker_score_is_perfect(self):
+        image = render_svg(chess.Board())
+        region = BoardRegion(20, 20, 480)
+        for x, y in ((24, 20), (26, 18), (19, 23)):
+            with self.subTest(x=x, y=y):
+                detected = BoardLocator().find(canvas(image, x, y), region)
+                self.assertEqual((detected.x, detected.y, detected.size), (x, y, 480))
+
+    def test_competing_boards_are_ambiguous_even_with_old_location(self):
+        image = render_svg(chess.Board())
+        screen = canvas(image, 20, 20)
+        screen[20:500, 580:1060] = image
+        for previous in (None, BoardRegion(20, 20, 480)):
+            with self.subTest(previous=previous):
+                self.assertIsNone(BoardLocator().find(screen, previous))
+
+    def test_small_board_on_wide_source(self):
+        import cv2
+        for size in (240, 320):
+            with self.subTest(size=size):
+                image = cv2.resize(render_svg(chess.Board()), (size, size), interpolation=cv2.INTER_AREA)
+                result = BoardLocator().find(canvas(image, 480, 160, width=3840, height=1080))
+                self.assertIsNotNone(result)
+                self.assertLessEqual(abs(result.x - 480) + abs(result.y - 160) + abs(result.size - size), 3)
+
+
+class ProfileTests(unittest.TestCase):
+    def test_reread_preserves_stack_and_rejects_a_reversed_opening(self):
+        for initial_side in (True, False):
+            board = chess.Board()
+            image = render_svg(board, initial_side)
+            with self.assertRaisesRegex(CalibrationError, 'Orientation uncertain'):
+                BoardTracker(image, not initial_side)
+            tracker = BoardTracker(image, None)
+            reread = tracker.resync(render_svg(board, not initial_side))
+            self.assertEqual(reread.fen(), board.fen())
+            self.assertEqual(tracker.black_bottom, not initial_side)
+            for san in ('e4', 'a6', 'e5', 'd5'):
+                board.push_san(san)
+            tracker.board = board.copy()
+            reread = tracker.resync(render_svg(board, initial_side))
+            self.assertTrue(reread.has_legal_en_passant())
+            self.assertEqual(reread.fen(), board.fen())
+            self.assertEqual(reread.move_stack, board.move_stack)
+            self.assertEqual(tracker.black_bottom, initial_side)
+
+    def test_auto_calibration_needs_unique_evidence(self):
+        for flipped in (True, False):
+            with self.subTest(flipped=flipped):
+                board = chess.Board()
+                tracker = BoardTracker(render_svg(board, flipped), black_bottom=None)
+                self.assertEqual(tracker.black_bottom, flipped)
+                self.assertEqual(tracker.board.fen(), board.fen())
+                board.push_san('e4')
+                inferred = BoardTracker(render_svg(board, flipped, board.peek()), black_bottom=None)
+                self.assertEqual(inferred.black_bottom, flipped)
+                self.assertEqual(inferred.board.turn, chess.BLACK)
+        with self.assertRaisesRegex(CalibrationError, 'Orientation uncertain'):
+            BoardTracker(render_svg(chess.Board('7k/7p/8/8/8/8/2R5/1K6 w - - 0 1')),
+                         black_bottom=None)
+
+    def test_flip_during_a_legal_sequence_keeps_the_stack(self):
+        board = chess.Board()
+        tracker = BoardTracker(render_svg(board), black_bottom=None)
+        for move, flipped in [('e4', True), ('c5', True), (None, False), ('Nf3', True)]:
+            if move is not None:
+                board.push_san(move)
+            image = render_svg(board, flipped)
+            self.assertIsNone(tracker.observe(image))
+            self.assertFalse(tracker.last_position_matches)
+            seen = tracker.observe(image)
+            self.assertTrue(tracker.last_position_matches)
+            self.assertEqual(tracker.black_bottom, flipped)
+            self.assertEqual(tracker.board.fen(), board.fen())
+            self.assertEqual(tracker.board.move_stack, board.move_stack)
+            if move is None:
+                self.assertIsNone(seen)
+            else:
+                self.assertEqual(seen.moves, [board.peek().uci()])
+
+    def test_damaged_profile_is_a_cache_miss(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'broken.npz'
+            path.write_bytes(b'PK\x03\x04truncated')
+            self.assertIsNone(BoardTracker.load_profile(path))
+            for dtype in ('U1', 'complex64', 'float32'):
+                matrix = np.ones((1, 24, 24, 2), dtype=dtype)
+                if dtype == 'float32':
+                    matrix *= 5
+                np.savez(path, **{s: matrix for s in 'pnbrqkPNBRQK'})
+                self.assertIsNone(BoardTracker.load_profile(path))
+
+    def test_unknown_patch_must_not_become_a_learned_king_or_queen(self):
+        for x in (180, 240):
+            with self.subTest(x=x), tempfile.TemporaryDirectory() as folder:
+                image = render_svg(chess.Board())
+                image[430:470, x+10:x+50] = 70
+                path = Path(folder) / 'theme.npz'
+                with self.assertRaises(CalibrationError):
+                    BoardTracker(image, profile_path=path)
+                self.assertFalse(path.exists())
+
+
+class RecoveryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        folder = Path(directory.name)
+        settings = QSettings(str(folder / 'ui.ini'), QSettings.Format.IniFormat)
+        with patch('auto_app.QSettings', return_value=settings):
+            self.window = AutoWindow()
+        self.addCleanup(self.window.close)
+        self.window.profile_path = folder / 'theme.npz'
+        self.window.running = self.window.board_visible = True
+        self.window.read_position(render_svg(chess.Board()))
+        self.window.last_capture_ok = True
+        self.enterContext(patch.object(self.window, 'begin_detection'))
+        self.start = self.enterContext(patch.object(Analyzer, 'start'))
+        self.window.request_analysis()
+        self.window.worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+        self.assertTrue(self.window.overlay.isVisible())
+
+    def feed(self, image, count=1):
+        with patch.object(self.window, '_screenshot', return_value=image):
+            for _ in range(count):
+                self.window.last_detection = time.monotonic()
+                self.window.tick()
+
+    def test_notification_cannot_erase_a_pawn_and_reset_the_turn(self):
+        board = chess.Board()
+        board.push_san('e4')
+        image = render_svg(board)
+        self.feed(image, 2)
+        self.assertEqual(self.window.history.text, '1. e4')
+        before = self.start.call_count
+        bad = image.copy()
+        bad[60:120, 180:240] = 60
+        self.feed(bad, 10)
+        with patch.object(self.window.tracker, 'features', wraps=self.window.tracker.features) as features:
+            self.feed(bad, 4)
+            features.assert_not_called()
+            changed = bad.copy()
+            changed[2, 2, 0] ^= 1
+            self.feed(changed)
+            features.assert_called_once()
+        self.assertFalse(self.window.overlay.moves)
+        self.assertEqual(self.start.call_count, before)
+        self.assertEqual(self.window.tracker.board.fen(), board.fen())
+        self.assertEqual(self.window.tracker.board.move_stack, board.move_stack)
+        self.feed(image, 3)
+        self.assertTrue(self.window.last_capture_ok)
+        self.assertEqual(self.window.tracker.board.fen(), board.fen())
+        self.assertEqual(self.window.tracker.board.move_stack, board.move_stack)
+        self.assertTrue(self.window.history.matches_position(board))
+
+    def test_capture_gap_breaks_streak_and_clears_presentation(self):
+        board = chess.Board()
+        board.push_san('e4')
+        image = render_svg(board)
+        self.feed(image)
+        self.assertNotIn('+0.4', self.window.status.text())
+        self.window.detection_done(None, self.window.locator_generation)
+        self.assertFalse(self.window.overlay.moves)
+        self.window.board_visible = True
+        self.feed(image)
+        self.assertEqual(self.window.tracker.board.fen(), chess.STARTING_FEN)
+        self.feed(image)
+        self.assertEqual(self.window.history.text, '1. e4')
+
+    def test_view_only_flip_preserves_repetition_and_en_passant(self):
+        for moves in (['e4', 'a6', 'e5', 'd5'], ['Nf3', 'Nf6', 'Ng1', 'Ng8'] * 4):
+            with self.subTest(moves=moves):
+                board = chess.Board()
+                window = self.window
+                window.black_bottom.setChecked(False)
+                window.read_position(render_svg(board))
+                for san in moves:
+                    board.push_san(san)
+                window.tracker.board = board.copy()
+                window.record_moves(len(moves))
+                history = window.history.text
+                window.black_bottom.setChecked(True)
+                self.feed(render_svg(board, flipped=True), 3)
+                self.assertIsNotNone(window.tracker)
+                self.assertEqual(window.tracker.board.fen(), board.fen())
+                self.assertEqual(window.tracker.board.move_stack, board.move_stack)
+                self.assertEqual(window.tracker.board.outcome(), board.outcome())
+                self.assertEqual(window.history.text, history)
+                self.assertTrue(window.history.matches_position(board))
