@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import hypot
+from math import ceil, hypot
 
 import chess
 from PySide6.QtCore import QPointF, QRectF
@@ -74,7 +74,25 @@ class Layout:
         moves = [chess.Move.from_uci(line.uci) for line in lines]
         paths = [(move.from_square, move.to_square) for move in moves]
         targets = [self.cell(square).center() for _, square in paths]
-        centers = [self.cell(square).center() for square in occupied]
+        occupied = set(occupied)
+        centers = [self.cell(square).center().toTuple() for square in occupied]
+        runs = []
+        # A short board often has enough space on an adjacent rank if
+        # the score is aligned to the open files instead of an arrow tip.
+        for row in range(8):
+            first = 0
+            for col in range(9):
+                if col < 8 and self.square(col, row) not in occupied:
+                    continue
+                if first < col:
+                    runs.append(
+                        (
+                            self.board.left() + first * self.pitch,
+                            self.board.left() + col * self.pitch,
+                            self.board.top() + (row + 0.5) * self.pitch,
+                        )
+                    )
+                first = col + 1
         arrows, shafts, protected = [], [], targets.copy()
         for i, (source, _) in enumerate(paths):
             origin, end = self.cell(source).center(), targets[i]
@@ -106,20 +124,23 @@ class Layout:
             shafts.extend(start + (tip - start) * (j / 12) for j in range(1, 12))
             arrows.append((i, start, tip, width, direction, (len(coincident), coincident.index(i))))
         markers = []
+        # Keep the requested text size. On small boards reserve just
+        # enough height for the rank disc and the fixed score alphabet.
+        compact = self.pitch < max(48, 2 * metrics.height())
+        height = max(16, ceil(options.label_size * 1.2)) if compact else ceil(metrics.height()) + 8
         for i, start, tip, width, direction, group in arrows:
             value = lines[i].evaluation
             text = value.text if value is not None else '—'
             if moves[i].promotion:
                 text = f'={chess.piece_symbol(moves[i].promotion).upper()} {text}'
-            height = round(metrics.height() + 8)
-            length = round(metrics.horizontalAdvance(text) + height + 13)
+            length = ceil(metrics.horizontalAdvance(text)) + height + (7 if compact else 13)
             label = self._place_label(
-                targets[i], direction, protected, markers, length, height, group, shafts, centers
+                targets[i], direction, protected, markers, length, height, group, shafts, centers, runs
             )
             markers.append(Marker(i + 1, text, start, tip, label, width))
         return markers
 
-    def _place_label(self, end, direction, targets, placed, width, height, group, shafts, centers):
+    def _place_label(self, end, direction, targets, placed, width, height, group, shafts, centers, runs):
         """Prefer the far edge of the destination. Avoid other ranks and arrow tips."""
         bounds = self.board.adjusted(3, 3, -3, -3)
         half = self.pitch * 0.44
@@ -150,6 +171,12 @@ class Layout:
                 (-half, -offset),
             ]
         )
+        for left, right, cy in runs:
+            if abs(cy - end.y()) > 2.5 * self.pitch or right - left + 0.2 * self.pitch < width:
+                continue
+            first, last = left + width / 2, right - width / 2
+            nearest = max(first, min(end.x(), last))
+            candidates.extend((x - end.x(), cy - end.y()) for x in (nearest, first, last))
         # An edge-file underpromotion can require three labels on the same side.
         for step in range(1, 5):
             candidates.extend((0, sign * (offset + step * (height + 4))) for sign in (-1, 1))
@@ -164,20 +191,36 @@ class Layout:
                 (x - end.x(), y - end.y())
                 for x in (bounds.left() + width / 2, bounds.right() - width / 2, end.x())
             )
-        best, best_cost = None, float('inf')
+        best, best_cost = None, (float('inf'),) * 3
+        tried = set()
+        radius = self.pitch * 0.38
         for order, (dx, dy) in enumerate(candidates):
-            if order == primary and best_cost < 1000:
+            if order == primary and best_cost[:2] == (0, 0):
                 break
             x = max(bounds.left(), min(bounds.right() - width, end.x() + dx - width / 2))
             y = max(bounds.top(), min(bounds.bottom() - height, end.y() + dy - height / 2))
-            box = QRectF(round(x), round(y), width, height)
+            x = self.board.left() + round(x - self.board.left())
+            y = self.board.top() + round(y - self.board.top())
+            if (x, y) in tried:
+                continue
+            tried.add((x, y))
+            box = QRectF(x, y, width, height)
             padded = box.adjusted(-2, -2, 2, 2)
             collisions = sum(padded.intersects(marker.label) for marker in placed)
             covered = sum(padded.contains(point) for point in targets)
+            # Distance must never outweigh keeping other labels and
+            # arrowheads clear, even on the smallest study board.
+            if (collisions, covered) > best_cost[:2]:
+                continue
             crossing = any(padded.contains(point) for point in shafts)
-            margin = min(self.pitch * 0.14, max(1, (self.pitch - height) / 2 - 3))
-            zone = padded.adjusted(-margin, -margin, margin, margin)
-            pieces = sum(zone.contains(center) for center in centers)
+            # Account for the footprint of the drawing. Merely avoiding
+            # its center still allows a label to cover half a piece.
+            area = 0.0
+            for cx, cy in centers:
+                if x - radius < cx < x + width + radius and y - radius < cy < y + height + radius:
+                    area += (min(cx + radius, x + width) - max(cx - radius, x)) * (
+                        min(cy + radius, y + height) - max(cy - radius, y)
+                    )
             gap = (
                 hypot(
                     max(0, abs(box.center().x() - end.x()) - width / 2),
@@ -185,16 +228,17 @@ class Layout:
                 )
                 / self.pitch
             )
-            cost = (
-                collisions * 100_000
-                + covered * 1000
-                + pieces * 65
+            penalty = (
+                (132 + 540 * area / self.pitch**2 if area else 0)
                 + crossing * 35
-                + max(0, gap - 0.55) * 90
-                + order
+                + 14 * gap**2
+                + 48 * max(0, gap - 0.7) ** 2
+                + 250 * max(0, gap - 1.8) ** 2
+                + order * 0.4
             )
+            cost = (collisions, covered, penalty)
             if cost < best_cost:
                 best, best_cost = box, cost
-                if not collisions and not covered and not pieces and not crossing and gap <= 0.55:
+                if not collisions and not covered and not area and not crossing and gap <= 0.55:
                     break
         return best

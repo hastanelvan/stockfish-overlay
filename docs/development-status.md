@@ -483,3 +483,16 @@ the original and corrected timings. Local scripts are preserved in
 `ink-diagnostic-scripts`. All 111 focused tests passed, with 92% over
 five modules including branches (`edge-median-coverage1.log`).
 The compact candidate layout and final package checks remain.
+
+### Compact board and move selection
+
+`593c143` obscured the Italian study pieces at short heights and covered
+four arrow endpoints in a long-score stress run. The first layout trial
+still obscured seven endpoints. Prioritizing endpoints over distance,
+using space on open files and trimming padding resolved all seven.
+Selecting a piece clears study arrows until deselection, with no change
+to the bar or side panel. All 34 board and study UI tests passed
+(`label-final1-green.log`). The [paired checks](benchmarks.md#candidate-labels-on-compact-boards)
+matched every input before comparison. Raw files use `labels-eval-*.json`.
+Offscreen grids are in `label-grid1`. Long labels on small boards can still
+cover pieces. Check the height of the position and line dialogs next.

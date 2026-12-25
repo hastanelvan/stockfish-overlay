@@ -12,9 +12,9 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QWidget
 
 from analysis import Snapshot
-from positions import game_outcome
 from board_layout import Layout
 from desktop import prepare_fonts
+from positions import game_outcome
 from preferences import Options
 
 
@@ -60,6 +60,10 @@ class BoardView(QWidget):
 
     @property
     def markers(self):
+        # Legal targets take precedence while choosing a move. The bar and
+        # side panel continue to show the current position's analysis.
+        if self.selected is not None:
+            return []
         return self.layout_info.markers(
             self.snapshot,
             self.options,
@@ -320,14 +324,15 @@ class BoardView(QWidget):
             p.setPen(QPen(color, 1.5))
             p.setBrush(QColor('#182228'))
             p.drawRoundedRect(box, box.height() / 2, box.height() / 2)
-            diameter = box.height() - 6
-            chip = QRectF(box.left() + 3, box.top() + 3, diameter, diameter)
+            inset = 2 if box.height() <= self.options.label_size + 8 else 3
+            diameter = box.height() - 2 * inset
+            chip = QRectF(box.left() + inset, box.top() + inset, diameter, diameter)
             p.setBrush(color)
             p.setPen(Qt.PenStyle.NoPen)
             p.drawEllipse(chip)
             p.setFont(font(self.options.label_size, QFont.Weight.Bold))
             p.setPen(QColor('#0a1415'))
-            p.drawText(chip, Qt.AlignmentFlag.AlignCenter, str(marker.rank))
+            p.drawText(chip.adjusted(0, -inset, 0, inset), Qt.AlignmentFlag.AlignCenter, str(marker.rank))
             p.setFont(font(self.options.label_size))
             p.setPen(QColor('#ffffff'))
             p.drawText(box.adjusted(box.height(), 0, -7, 0), Qt.AlignmentFlag.AlignCenter, marker.text)

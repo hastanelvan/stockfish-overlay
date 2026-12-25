@@ -241,6 +241,32 @@ principal variation. The check compares exact mover-relative scores before
 rounding, replays every displayed line and checks orderly shutdown. Search
 timing and exact choices can vary. This is separate from the earlier sample.
 
+## Candidate labels on compact boards
+
+The [paired geometry checks](evidence/score-labels.json) use the same 37
+positions, seeded legal choices, two orientations and 10, 13 and 20 px fonts.
+They include three special cases and positions reached in the Italian game
+example. Standard uses five square sizes from 26 to 73 px. Wide uses nine sizes
+with deliberately long signed values. All scores are synthetic. The baseline
+is `593c143` with only the measurement script added.
+
+| Workload | Labels | Touch a piece area | Cover its center | Cover arrow endpoints | More than two squares away |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standard · baseline | 3,330 | 1,424 | 430 | 0 | 132 |
+| Standard · revised | 3,330 | 85 | 39 | 0 | 27 |
+| Wide · baseline | 5,994 | 3,301 | 1,415 | 4 | 468 |
+| Wide · revised | 5,994 | 535 | 239 | 0 | 141 |
+
+For each label we check a central rectangle 72% as wide and tall as each
+occupied square. A distant label has an edge more than two squares from
+the arrow tip along at least one axis. The checks also found no missing
+labels, label pairs intersecting, insufficient text widths or boxes outside
+the board. These are geometry checks. They cannot measure human readability.
+In the standard workload, two of 1,110 default-size labels touched a piece
+area and none reached its center. The 20 px setting accounts for the other
+83 contacts. Selecting a piece temporarily clears the arrows and labels.
+The evaluation and ranked list remain available beside the board.
+
 ## Reproduction
 
 Use a new local output folder and the environment in [testing](testing.md).
@@ -252,6 +278,8 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
 & $py -B tools/visibility_matrix.py --badges --output "$out/badges.json"
 & $py -B tools/study_matrix.py --output "$out/study-images.json"
+& $py -B tools/label_matrix.py --output "$out/labels.json"
+& $py -B tools/label_matrix.py --wide --output "$out/labels-wide.json"
 & $py -B tools/benchmark.py --samples 16 --label local --output "$out/local.json" --profile "$out/local.prof"
 & $py -B tools/study_benchmark.py --samples 6 --idle-ms 5000 --output "$out/study"
 & $py -B tools/engine_matrix.py --output "$out/engine.json"

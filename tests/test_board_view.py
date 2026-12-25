@@ -145,6 +145,79 @@ class BoardViewTests(unittest.TestCase):
         self.assertTrue(self.view.layout_info.bar.isEmpty())
         self.render()
 
+    def test_selection_reveals_legal_targets_without_losing_analysis(self):
+        view = self.view
+        view.resize(342, 300)
+        view.configure(Options(label_size=20, bar_width=72, indicator_width=18))
+        board = view.board
+        snap = example(board)
+        view.set_snapshot(snap)
+        original = self.render()
+        for source in (chess.E2, chess.A1):
+            with self.subTest(source=source):
+                view.choose(source)
+                self.assertEqual(view.selected, source)
+                self.assertFalse(view.markers)
+                self.assertIs(view.snapshot, snap)
+                self.assertEqual(view.fraction, snap.evaluation.white_fraction)
+                selected = self.render()
+                view.configure(replace(view.options, candidates_visible=False))
+                self.assertEqual(selected, self.render())
+                view.configure(replace(view.options, candidates_visible=True))
+                QTest.keyClick(view, Qt.Key.Key_Escape)
+                self.assertIsNone(view.selected)
+                self.assertEqual(len(view.markers), 3)
+                self.assertEqual(self.render(), original)
+
+    def test_label_placement_is_stable_when_the_board_origin_moves_one_pixel(self):
+        view = self.view
+        board = view.board
+        for san in 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6'.split():
+            board.push_san(san)
+        view.set_position(board, True)
+        view.set_snapshot(example(board, ('d2d3', 'b2b4', 'd2d4'), (20, 6, 0)))
+        for pitch in (35, 42, 73):
+            with self.subTest(pitch=pitch):
+                view.resize(8 * pitch + 130, 8 * pitch + 28)
+                initial = view.markers
+                view.resize(view.width() + 2, view.height() + 2)
+                self.assertEqual(view.layout_info.pitch, pitch)
+                for previous, current in zip(initial, view.markers, strict=True):
+                    self.assertEqual(previous.label.translated(1, 1), current.label)
+
+    def test_short_italian_study_labels_leave_the_pieces_visible(self):
+        board = chess.Board()
+        for san in 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6'.split():
+            board.push_san(san)
+        snapshot = example(board, ('d2d3', 'b2b4', 'd2d4'), (20, 6, 0))
+        self.view.setMinimumHeight(232)
+        for pitch, flipped in itertools.product((30, 42, 73), (False, True)):
+            with self.subTest(pitch=pitch, flipped=flipped):
+                self.view.resize(8 * pitch + 130, 8 * pitch + 28)
+                self.view.set_position(board, flipped)
+                self.view.set_snapshot(snapshot)
+                layout, markers = self.view.layout_info, self.view.markers
+                self.assertEqual(layout.pitch, pitch)
+                self.assertEqual([m.text for m in markers], ['+0.2', '+0.06', '0.0'])
+                for marker in markers:
+                    self.assertTrue(layout.board.contains(marker.label))
+                    for square in board.piece_map():
+                        inset = 0.14 * pitch
+                        artwork = layout.cell(square).adjusted(inset, inset, -inset, -inset)
+                        self.assertFalse(
+                            marker.label.intersects(artwork),
+                            f'Rank {marker.rank} obscures {chess.square_name(square)}',
+                        )
+                    for other in markers:
+                        self.assertFalse(marker.label.contains(other.tip))
+                        self.assertFalse(marker.label.contains(other.start))
+                    # Compare the nearest label edge with the arrow, not its center.
+                    self.assertTrue(
+                        marker.label.adjusted(-2 * pitch, -2 * pitch, 2 * pitch, 2 * pitch).contains(marker.tip)
+                    )
+                for a, b in itertools.combinations(markers, 2):
+                    self.assertFalse(a.label.intersects(b.label))
+
     def test_lanes_and_crowded_promotion_labels_never_hide_arrow_tips(self):
         options = Options(label_size=20, bar_width=72, indicator_width=18)
         self.view.configure(options)
@@ -167,6 +240,32 @@ class BoardViewTests(unittest.TestCase):
                     self.assertTrue(self.view.layout_info.board.contains(a.label))
                     self.assertFalse(a.label.contains(b.tip))
                     self.assertFalse(a.label.contains(b.start))
+
+    def test_long_scores_on_small_boards_protect_all_arrows_before_proximity(self):
+        view = self.view
+        view.setMinimumSize(230, 230)
+        view.configure(Options(bar_visible=False, label_size=20, indicator_width=18))
+        examples = (
+            ('7k/1PPPPP2/8/1RBQ1N2/8/8/8/4K3 w - - 0 1', ('d5e5', 'd7d8b', 'b7b8q'), (12345, 9876, -30000)),
+            (
+                'r1bqk2r/pppp1ppp/2n2n2/8/2BPP3/5N2/PP1N1PPP/R2QK2R b KQkq - 0 8',
+                ('c6d4', 'd7d5', 'f6g8'),
+                (-30000, -9876, 12345),
+            ),
+        )
+        for (fen, moves, scores), pitch, flipped in itertools.product(examples, (26, 27, 28), (False, True)):
+            with self.subTest(moves=moves, pitch=pitch, flipped=flipped):
+                board = chess.Board(fen)
+                view.resize(8 * pitch + 26, 8 * pitch + 28)
+                view.set_position(board, flipped)
+                view.set_snapshot(example(board, moves, scores))
+                markers = view.markers
+                self.assertEqual(len(markers), 3)
+                for a, b in itertools.product(markers, repeat=2):
+                    self.assertFalse(a.label.contains(b.tip))
+                    self.assertFalse(a.label.contains(b.start))
+                    if a is not b:
+                        self.assertFalse(a.label.intersects(b.label))
 
     def test_pointer_drag_keyboard_flip_and_promotion(self):
         view = self.view
