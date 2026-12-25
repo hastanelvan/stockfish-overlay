@@ -362,3 +362,16 @@ now precede prefix reuse. `history-uci-covered.log` recorded 140 passes in
 19.037 s and 96% branch-inclusive coverage over analysis, engine, game
 history, notation, positions, study and study engine. See also
 `uci-review-4c5f9f2-1038` and `initial-rights-cache-red.log`.
+
+### Depth cutoff and process measurements
+
+The [measurements](benchmarks.md#offline-study--windows-x64--2026-12-25)
+cover six fresh study processes at `ee8e496` and a separate engine check.
+In `rank-check01.log` a new best move at depth 13 left two lines despite a
+complete prior depth. The trace in `depth-diagnostic1.log` reproduced the
+cutoff. Study now uses the last fully comparable set and practice preserves
+the latest choice. The recorded failure in `sicilian-red.log` passed along
+with 61 related tests in 22.333 s. See `sicilian-green.log` and
+[90 post-fix searches](evidence/engine-sweeps.json). `study-perf-source01.log`
+retains the failed instrumentation attempt. `study-perf-source02` contains
+the six verified trials. Neither run measured a physical desktop.

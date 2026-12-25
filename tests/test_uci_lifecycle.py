@@ -51,6 +51,26 @@ class UciLifecycleTests(unittest.TestCase):
         self.assertEqual(results[0][0]['uci'], 'g1f3')
         self.assertTrue(all(r['score'] not in ('+0.60', '+0.40') for r in results[0]))
 
+    def test_study_uses_complete_ranks_when_practice_bestmove_changes_at_cutoff(self):
+        # Stockfish 19 after 5...a6 at 125 ms. The last three reported
+        # depths were 13, 13 and 12. Be3 was absent from complete depth 12.
+        _, worker, practice, errors, _ = self.launch('sicilian_cutoff')
+        for token in 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6'.split():
+            worker.position.push_san(token)
+        snapshots = []
+        worker.snapshot.connect(snapshots.append)
+        worker.run()
+        self.assertFalse(errors)
+        self.assertEqual(len(snapshots), 1)
+        result = snapshots[0]
+        self.assertEqual([(line.san, line.depth, line.evaluation.cp) for line in result.lines],
+                         [('Bg5', 12, 28), ('Nb3', 12, 23), ('h3', 12, 21)])
+        self.assertEqual(result.evaluation.cp, 28)
+        self.assertEqual(result.recommended.san, 'Be3')
+        self.assertIsNone(result.recommended.evaluation)
+        self.assertEqual([(row['san'], row['score']) for row in practice[0]],
+                         [('Be3', '+0.41'), ('h3', '+0.28')])
+
     def test_missing_first_pv_does_not_combine_same_depth_searches(self):
         _, worker, results, errors, _ = self.launch('broken_sweep')
         snapshots = []

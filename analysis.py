@@ -133,12 +133,12 @@ class Iteration:
                 self.complete = self.rows.copy()
 
     def finish(self, selected: chess.Move):
-        """Prefer one fully scored depth to a mixture of earlier and later lines."""
+        """Preserve a coherent score for the practice choice when available."""
         if not self.complete:
             return
         complete_moves = {row['pv'][0] for row in self.complete.values()}
-        # A new bestmove may only occur in the partial iteration. In that
-        # case report fewer choices rather than associating older alternatives.
+        # A new bestmove may occur only in the partial iteration. Its
+        # practice score cannot be presented with earlier alternatives.
         if selected in complete_moves or (self.capacity > 1 and selected not in self.scores()):
             self.rows = self.complete
             self.depth = self.rows[1].get('depth', 0)
@@ -158,6 +158,19 @@ class Iteration:
 
     def scores(self):
         return {move: score for move, score, _ in self.records()}
+
+    def ranked(self, selected: chess.Move, count: int, practice: Snapshot) -> Snapshot:
+        """Use the latest complete comparison for study when the choice changed at cutoff."""
+        if count == 1 or not self.complete or (
+            len(practice.lines) == count and all(line.evaluation is not None for line in practice.lines)
+        ):
+            return practice
+        # Keep all scores, PVs and depth labels from one sweep. A new
+        # bestmove absent from it remains unscored here, unless a terminal
+        # outcome can be proven directly. The practice view retains its PV.
+        earlier = Iteration(self.board, self.capacity)
+        earlier.rows = self.complete
+        return earlier.snapshot(selected, count)
 
     def _candidate_score(self, move: chess.Move, score: chess.engine.PovScore | None):
         # A terminal first ply is already known. It takes precedence over

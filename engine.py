@@ -303,9 +303,10 @@ class Analyzer(QThread):
         if self.human_like:
             selected = human_move(board, selected, iteration.scores(), self.last_move)
         result = iteration.snapshot(selected, count)
+        ranked = iteration.ranked(selected, count, result)
         if self.cancelled.is_set():
             return
-        self.snapshot.emit(result)
+        self.snapshot.emit(ranked)
         # Existing Elo and training modes may intentionally select a lower-ranked line.
         practice = [result.recommended, *(line for line in result.lines if line != result.recommended)]
         results = [display_line(line) for line in practice[:count]]

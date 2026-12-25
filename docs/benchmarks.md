@@ -96,6 +96,58 @@ were rejected. The positive-file decode and recognition mean was 119.86 ms on
 this run. This corpus now informs development and uses the same artwork as
 the reference. Independent real-world accuracy remains unmeasured.
 
+## Offline study · Windows x64 · 2026-12-25
+
+The [source sample](evidence/study-source.json) identifies the application files
+at `ee8e496` by SHA-256. The driver starts each isolated CPython 3.15.2 process
+with a new data directory. The first marker includes module loading, Qt startup
+and rendering the study window to its own buffer. The second includes the 125 ms
+debounce, verified Stockfish 19 startup and the initial three-line analysis with
+700 ms, one thread and a 32 MiB hash. Close ends after the window and session
+retire. Each launch produced a matching score, starting board and three markers.
+Every child exited 0. The first attempt at instrumentation read engine metadata
+too late and produced no qualifying sample. File caches were left intact.
+
+| Elapsed since process launch unless stated | First run | Next five median | Next five p95 |
+| --- | ---: | ---: | ---: |
+| First offscreen frame | 814 ms | 1,302 ms | 1,492 ms |
+| First analysis delivered | 1,943 ms | 2,424 ms | 2,632 ms |
+| Close and retire, duration | 17.2 ms | 17.7 ms | 18.7 ms |
+
+Resource sampling started after startup with psutil 7.2.2. Across six settled
+idle intervals totaling 30.007 s, Windows recorded 0.03125 CPU seconds in the
+app and zero in Stockfish at the resolution of its counters. Median resident
+memory at interval end was 78.4 MiB for the app and 207.9 MiB for the engine.
+Median private memory was 49.2 and 75.7 MiB respectively. The app had five
+threads and 246–247 handles, the child two threads and 108 handles. These
+short observations cannot establish long-run stability or disk-cold startup.
+The machine also hosted ongoing low-rate stability tests.
+
+Nine repetitions at each length used the same deterministic legal history
+(seed 1472). A full replay of 2,048 plies took a median 71.292 ms. Validation
+after an already verified prefix took 2.068 ms for the next ply and 0.275 ms
+for a step back. At 80 plies the medians were 1.125, 0.187 and 0.097 ms.
+File import still validates from the root. These measurements exclude rendering,
+disk I/O and engine time.
+
+### Candidate consistency
+
+A 125 ms Sicilian search ended with depths 13, 13 and 12. The new best move
+was absent from the complete depth-12 sweep. The first check therefore found
+only two candidates for the study board. A recorded test now reproduces that
+cutoff. Study compares the three fully scored depth-12 lines while practice
+retains the two newer lines. Neither view borrows the other's scores.
+
+The [post-fix engine run](evidence/engine-sweeps.json) covers ten positions
+including castling, en passant, promotions, forced mates for both colors and
+an imminent 75-move draw. Three time budgets and three requested strength
+settings produced 81 three-line comparisons and nine one-legal-move results
+in 16.755 s. The 3500 request falls back to full strength when above the
+engine's Elo range. Each row stores move, depth, displayed White score and
+principal variation. The check compares exact mover-relative scores before
+rounding, replays every displayed line and checks orderly shutdown. Search
+timing and exact choices can vary. This is separate from the earlier sample.
+
 ## Reproduction
 
 Use a new local output folder and the environment in [testing](testing.md).
@@ -106,7 +158,15 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
 & $py -B tools/study_matrix.py --output "$out/study-images.json"
 & $py -B tools/benchmark.py --samples 16 --label local --output "$out/local.json" --profile "$out/local.prof"
+& $py -B tools/study_benchmark.py --samples 6 --idle-ms 5000 --output "$out/study"
+& $py -B tools/engine_matrix.py --output "$out/engine.json"
 ```
+
+The latter two checks need the exact Windows x64 Stockfish 19 executable in
+`STOCKFISH_TEST_ENGINE`. Study sampling requires psutil 7.2.2. Add
+`--bundle <trusted-build-directory>` to time the private interpreter instead
+of the checkout. That mode verifies the local build inventory, uses its own
+engine and omits source history timings. Neither mode times the native launcher.
 
 Use `--root` with a separate preserved source snapshot for comparison. Do not
 run concurrent workloads during controlled comparisons. Preserve diagnostic logs

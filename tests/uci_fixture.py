@@ -32,6 +32,15 @@ def run(mode, signal_path):
                 emit('info depth 10 multipv 1 score cp 30 pv g6f5')
                 emit('bestmove g6g7')
                 continue
+            if mode == 'sicilian_cutoff':
+                emit('info depth 12 multipv 1 score cp 28 pv c1g5 e7e6')
+                emit('info depth 12 multipv 2 score cp 23 pv d4b3 e7e6')
+                emit('info depth 12 multipv 3 score cp 21 pv h2h3 e7e5')
+                emit('info depth 13 multipv 1 score cp 41 pv c1e3 e7e5')
+                emit('info depth 13 multipv 2 score cp 28 pv h2h3 e7e5')
+                emit('info depth 12 multipv 3 score cp 28 pv c1g5 e7e6')
+                emit('bestmove c1e3')
+                continue
             if mode == 'broken_sweep':
                 emit('info depth 10 multipv 1 score cp 20 pv e2e4')
                 emit('info depth 10 multipv 2 score cp 10 pv d2d4')

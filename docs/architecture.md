@@ -59,8 +59,12 @@ Require independent review and parity of the regression suite before replacing c
   A versioned study contains standard game text, game and variation selection,
   cursor and orientation. It accepts no executable, plugin, network or file reference.
 * `analysis.py` turns individual MultiPV records into immutable White-perspective
-  evaluations, side-relative ranks and principal lines. A training recommendation
-  has its own field. Forced outcomes are independent of search.
+  evaluations, side-relative ranks and principal lines. For comparisons the study
+  board uses a complete, scored sweep when available. A newer best move may
+  first appear just as time expires. It remains unscored in the earlier snapshot
+  unless the rules prove an immediate outcome. The separate practice view can
+  show the newer partial sweep with the selected move. Each view uses a single
+  depth. With no complete sweep, show only what is known.
 * `engine.py` owns one UCI session at a time. A worker takes an independent board
   copy. A cancellation event and watchdog stop delayed searches. The session retains
   its handle until the child exits. Presentation invalidates by worker identity and
