@@ -718,3 +718,15 @@ readiness and best-move stalls must each reach the intended command
 and meet the unchanged six-second assertion. The 64 focused tests passed
 in 14.617 s (`analysis-deadline-confirm1.log`). Repeat qualification on
 the new revision. The OS can still delay process creation.
+
+Eight instrumented repeats of the three-stall test passed on `3344154`,
+but the first watchdog stop preceded the intended 1,100 ms by up to
+8.032 ms on four trials (`stall-budget2`). A simulated early Windows
+tick reproduced it (`analysis-early-red.log`). Both waits now recheck
+the monotonic deadline. The eight follow-up trials stopped at
+1,101–1,116 ms and closed at 1,752–1,766 ms (`stall-budget3`).
+All 65 focused tests passed in 14.549 s. The independent reviewer
+verified 17 simulated schedules with early returns, including immediate
+cancellation and completion without closing a reusable engine
+(`earlywait-review-3344154-1410`). These are local measurements on the
+test peer. A signaled event interrupts either wait immediately.

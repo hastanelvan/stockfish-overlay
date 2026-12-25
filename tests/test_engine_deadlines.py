@@ -12,6 +12,7 @@ from engine import Analyzer
 
 class Clock:
     now = 100.0
+    early = 0.0
 
     def advance(self, duration):
         self.now += duration
@@ -22,7 +23,8 @@ class Clock:
         class SimulatedEvent(Event):
             def wait(self, timeout):
                 if not self.is_set():
-                    clock.advance(timeout)
+                    # A Windows timed wait can expire on the previous clock tick.
+                    clock.advance(timeout - clock.early if timeout > clock.early else timeout)
                 return self.is_set()
 
         return SimulatedEvent()
@@ -107,6 +109,14 @@ class DeadlineTests(unittest.TestCase):
         self.run_search(watchdog_after=3.0)
         self.assert_timeout()
         self.assertEqual(self.stops, [('stop', 103.0), ('close', 103.0)])
+
+    def test_early_timer_tick_does_not_shorten_search_or_stop_grace(self):
+        self.clock.early = 0.008
+        self.run_search(watchdog_after=0.0)
+        self.assert_timeout()
+        self.assertEqual([action for action, t in self.stops], ['stop', 'close'])
+        self.assertAlmostEqual(self.stops[0][1], 102.1)
+        self.assertAlmostEqual(self.stops[1][1], 102.75)
 
     def test_short_engine_timeout_bounds_response_grace(self):
         self.peer.timeout = 1.0

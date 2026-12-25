@@ -204,6 +204,14 @@ def display_line(line: Line):
     return dict(uci=line.uci, san=line.san, score=score)
 
 
+def _wait_until(event: Event, deadline: float) -> bool:
+    # A Windows timed wait may return before the monotonic deadline.
+    while (remaining := deadline - monotonic()) > 0:
+        if event.wait(remaining):
+            return True
+    return event.is_set()
+
+
 class Analyzer(QThread):
     success = Signal(str, str, object)
     failure = Signal(object)
@@ -238,7 +246,7 @@ class Analyzer(QThread):
         super().requestInterruption()
 
     def _watch(self, engine, search, done, deadline):
-        interrupted = self._wake.wait(max(0.0, deadline - monotonic()))
+        interrupted = _wait_until(self._wake, deadline)
         if done.is_set():
             return
         if not interrupted:
@@ -248,7 +256,7 @@ class Analyzer(QThread):
             search.stop()
         except (chess.engine.EngineError, RuntimeError):
             pass
-        if not done.wait(max(0.0, close_by - monotonic())):
+        if not _wait_until(done, close_by):
             engine.close()
 
     def _collect(self, engine, search, board, lines):
