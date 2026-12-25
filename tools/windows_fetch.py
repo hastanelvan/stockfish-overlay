@@ -1,0 +1,66 @@
+"""Opt-in preparation of a Windows build cache. Fetch data only. Never install or execute it."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import shutil
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+from urllib.parse import urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.package_inputs import MIB, Input, manifest, new_folder, reparse
+
+
+class SecureRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parts = urlsplit(newurl)
+        if parts.scheme != 'https' or not parts.hostname or parts.username is not None:
+            raise ValueError('Unexpected download redirect.')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch(item: Input, cache: Path, opener):
+    target = cache / item.filename
+    if target.exists() or target.is_symlink():
+        with item.open(cache):
+            return 'verified'
+    request = urllib.request.Request(item.url, headers={'User-Agent': 'Stockfish-Overlay-build/1.0'})
+    with tempfile.TemporaryFile(dir=cache) as scratch:
+        digest = hashlib.sha256()
+        size = 0
+        with opener.open(request, timeout=60) as response:
+            if response.status != 200 or urlsplit(response.geturl()).scheme != 'https':
+                raise ValueError('Expected a complete HTTPS response.')
+            while block := response.read(MIB):
+                size += len(block)
+                if size > 300 * MIB:
+                    raise ValueError(f'Oversized input {item.filename}')
+                digest.update(block)
+                scratch.write(block)
+        if digest.hexdigest() != item.sha256:
+            raise ValueError(f'Digest mismatch for {item.filename}.')
+        scratch.seek(0)
+        with target.open('xb') as output:
+            shutil.copyfileobj(scratch, output, MIB)
+    with item.open(cache):
+        return 'downloaded'
+
+
+def prepare(cache: Path):
+    if not cache.exists():
+        cache = new_folder(cache)
+    if not cache.is_absolute() or reparse(cache) or not cache.is_dir():
+        raise ValueError('Use an absolute path to a dedicated local cache.')
+    opener = urllib.request.build_opener(SecureRedirect())
+    for item in manifest().values():
+        print(item.filename, fetch(item, cache, opener), flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cache', type=Path, required=True)
+    prepare(parser.parse_args().cache)

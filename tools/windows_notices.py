@@ -1,0 +1,166 @@
+"""Collect native attribution from the same locked sources used for the Windows build.
+
+Read text in memory. Never execute a build script or materialize a vendor-supplied path.
+"""
+
+from __future__ import annotations
+
+import json
+import posixpath
+import re
+import tarfile
+from collections.abc import Callable
+from pathlib import Path
+
+from tools.package_inputs import MIB, Destination, Input, clean_name, manifest
+from tools.windows_runtime import text_file
+from tools.windows_vision import SOURCE
+
+OPENCV = {
+    'LICENSE.txt',
+    'opencv/LICENSE',
+    'opencv/COPYRIGHT',
+    'opencv/3rdparty/zlib/LICENSE',
+    'opencv/3rdparty/dlpack/LICENSE',
+    'opencv/modules/core/3rdparty/SoftFloat/COPYING.txt',
+}
+QT_MODULES = {'qtbase', 'qtimageformats', 'qtsvg', 'pyside-setup'}
+PYTHON_TEXTS = {
+    'Python-3.15.3.tar.xz': {'LICENSE', 'Doc/license.rst', 'Doc/copyright.rst', 'Modules/expat/COPYING'},
+    'expat-2.11.0.tar.gz': {'COPYING', 'AUTHORS'},
+    'bzip2-1.0.8.tar.gz': {'LICENSE'},
+    'libffi-3.4.4.tar.gz': {'LICENSE'},
+    'mpdecimal-4.0.0.tar.gz': {'COPYRIGHT.txt'},
+    'openssl-3.5.10.tar.gz': {'LICENSE.txt'},
+    'xz-5.8.1.1.tar.gz': {'COPYING', 'COPYING.0BSD', 'AUTHORS'},
+    'zlib-ng-2.2.5.tar.gz': {'LICENSE.md'},
+    'zstd-1.6.0.tar.gz': {'COPYING', 'LICENSE'},
+}
+QT_EXCLUDE = (
+    'src/3rdparty/android/',
+    'src/3rdparty/gradle/',
+    'src/3rdparty/wayland/',
+    'src/3rdparty/xcb/',
+    'src/3rdparty/wasm/',
+    'src/3rdparty/sqlite/',
+    'src/3rdparty/libtiff/',
+    'src/3rdparty/forkfd/',
+)
+LICENSE_NAME = re.compile(
+    r'(?i)(?:.*licen[cs]e.*|copying.*|copyright.*|notice\.?\w*|patents|authors|PSF-3\.7\.0\.txt|bufferprocs_py37\.h|qt_attribution\.json)'
+)
+
+
+def texts(archive: tarfile.TarFile, select: Callable[[str], bool]):
+    """Limit cumulative decompressed text even for authenticated sources."""
+    total = 0
+    collected = {}
+    for member in archive:
+        path = member.name.partition('/')[2]
+        if member.isdir() or not select(path):
+            continue
+        clean_name(path)
+        total += member.size
+        if (
+            not member.isfile()
+            or member.issparse()
+            or member.size > 2 * MIB
+            or total > 12 * MIB
+            or len(collected) >= 500
+            or path in collected
+        ):
+            raise ValueError(f'Unexpected notice file {path!r}.')
+        stream = archive.extractfile(member)
+        if stream is None:
+            raise ValueError(f'Unreadable notice file {path!r}.')
+        with stream:
+            content = stream.read(member.size + 1)
+        if len(content) != member.size or b'\0' in content:
+            raise ValueError(f'Unexpected notice data {path!r}.')
+        try:
+            text = content.decode('utf-8-sig')
+        except UnicodeDecodeError:
+            text = content.decode('latin1')
+        collected[path] = text.replace('\r\n', '\n')
+    return collected
+
+
+def collect(item: Input, cache: Path, select: Callable[[str], bool]):
+    with item.open(cache) as file, tarfile.open(fileobj=file, mode='r|*') as src:
+        return texts(src, select)
+
+
+def combine(item: Input, materials: dict[str, str]):
+    if not materials:
+        raise ValueError(f'Missing attribution for {item.filename}.')
+    return f'Source: {item.filename}\nSHA-256: {item.sha256}\n{item.url}\n' + ''.join(
+        f'\n{"=" * 72}\n{path}\n{"=" * 72}\n\n{content}\n' for path, content in sorted(materials.items())
+    )
+
+
+def qt_notice(path: str) -> bool:
+    if path.startswith('LICENSES/'):
+        return path.endswith('.txt')
+    return (
+        path.startswith(('src/3rdparty/', 'src/gui/', 'src/corelib/', 'sources/shiboken6/'))
+        and not path.startswith(QT_EXCLUDE)
+        and LICENSE_NAME.fullmatch(posixpath.basename(path)) is not None
+    )
+
+
+def check_references(files: dict[str, str]):
+    """All files named by the selected Qt attribution metadata must be present."""
+    needed = {'LICENSES/LGPL-3.0-only.txt', 'LICENSES/GPL-3.0-only.txt'}
+    for name, text in files.items():
+        if name.endswith('/qt_attribution.json'):
+            records = json.loads(text, strict=False)
+            for entry in records if isinstance(records, list) else [records]:
+                if referenced := entry.get('LicenseFile'):
+                    full = posixpath.join(posixpath.dirname(name), referenced)
+                    needed.add(clean_name(posixpath.normpath(full)))
+    if missing := needed.difference(files):
+        raise ValueError(f'Missing Qt license texts: {sorted(missing)}')
+
+
+def python_notices(output: Destination, cache: Path, inputs: dict[str, Input]):
+    runtime = 'python-3.15.3-embed-amd64.zip'
+    with inputs[runtime + '.spdx.json'].open(cache) as verified:
+        sbom = verified.read().decode('utf-8')
+    known = {
+        (package['downloadLocation'], check['checksumValue'])
+        for package in json.loads(sbom)['packages']
+        for check in package['checksums']
+        if check['algorithm'] == 'SHA256'
+    }
+    for name in [runtime, *PYTHON_TEXTS]:
+        if name.startswith('Python-'):
+            continue  # Standalone source has its own PSF release checksum.
+        item = inputs[name]
+        if (item.url, item.sha256) not in known:
+            raise ValueError(f'CPython inventory disagrees for {name}.')
+    text_file(output, 'licenses/python/windows-embed.spdx.json', sbom)
+    for name, expected in PYTHON_TEXTS.items():
+        item = inputs[name]
+        content = collect(item, cache, expected.__contains__)
+        if set(content) != expected:
+            raise ValueError(f'Incomplete notices for {name}.')
+        title = name.removesuffix('.tar.gz').removesuffix('.tar.xz')
+        text_file(output, 'licenses/python/' + title + '.txt', combine(item, content))
+
+
+def notices(output: Destination, cache: Path):
+    inputs = manifest()
+    python_notices(output, cache, inputs)
+    cv = inputs[SOURCE + '.tar.gz']
+    files = collect(cv, cache, OPENCV.__contains__)
+    if set(files) != OPENCV:
+        raise ValueError('Incomplete OpenCV credits.')
+    text_file(output, 'licenses/opencv.txt', combine(cv, files))
+    for module in sorted(QT_MODULES):
+        item = inputs[f'{module}-everywhere-src-6.12.1.tar.xz']
+        files = collect(item, cache, qt_notice)
+        check_references(files)
+        if module == 'qtbase':
+            for license_name in ('GPL-3.0-only.txt', 'LGPL-3.0-only.txt'):
+                text_file(output, 'licenses/qt/' + license_name, files['LICENSES/' + license_name])
+        text_file(output, 'licenses/qt/' + module + '.txt', combine(item, files))

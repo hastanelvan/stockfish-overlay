@@ -231,3 +231,31 @@ Offscreen Windows x64 Python 3.15.2 runs passed 118 tests
 (`chess-wall-enumeration1.log`). Coverage of seven domain and persistence
 modules reached 96% including branches in 98 tests (`chess-cov4`).
 These suites overlap. Packaging and final full-suite evidence follow separately.
+
+## Phases 12–14 · Portable build tooling
+
+The chess milestone is `ee74f63`. The [offline Windows builder](windows.md)
+locks 23 inputs by hash. The MSVC/NMake build excludes Intel IPP and FFmpeg
+after independent redistribution review. Early builds exposed missing math
+constants, an omitted DLPack header and eleven embedded private paths.
+Two clean builds (`ocv8`, `ocv9-Temiz ikinci`) produced identical 6,505,984-byte
+modules with SHA-256 `1cfd8f3e357f6f61e866c6937b220ee2fb6ab846b4d582d6d3b7ac8ae43b6e74`.
+Keep the optional type-stub warning in the compile logs. The reduced
+module matched the 72-sequence corpus (288 moves, seven negatives) and
+the study-widget corpus (40 unique, ten prompts, 30 rejected negatives).
+See `lean-8-vision-first.json` and `lean-8-study-first.json`.
+
+The initial launcher left both diagnostic children alive briefly after an
+induced parent exit. With the private Windows job, neither was alive after
+100 ms (`launcher-abort01.log`, `launcher-control03.log`). The offscreen
+stage verified 334 files before and after a real depth-10 engine diagnostic
+(`stage4.log`). The first source selection test rejected the extensionless
+license. The corrected run passed 25 packaging tests in 0.141 s
+(`windows-stage-test3.log`). Distribution rights, signing, native desktop
+and clean-system installation remain open. No executable was published.
+
+Two offscreen stability runs remain in progress in separate private copies.
+`soak-7ee615d/measurements.jsonl` covers synthetic tracking for a planned
+22 h 30 min. `study-soak-ee74f63/measurements.jsonl` covers the embedded
+study sample for a planned 20 h 30 min. Neither constitutes a 24-hour test
+or a test of any later revision.

@@ -1,0 +1,32 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include "version.h"
+1 ICON "overlay.ico"
+1 VERSIONINFO
+ FILEVERSION RELEASE_VERSION
+ PRODUCTVERSION RELEASE_VERSION
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS VS_FF_PRERELEASE
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "CompanyName", "Stockfish Overlay contributors\0"
+   VALUE "FileDescription", "Stockfish Overlay · Offline chess analysis\0"
+   VALUE "FileVersion", RELEASE_DISPLAY
+   VALUE "InternalName", "StockfishOverlay\0"
+   VALUE "LegalCopyright", "Stockfish Overlay contributors. See LICENSE and THIRD_PARTY_NOTICES.md.\0"
+   VALUE "OriginalFilename", "Stockfish Overlay.exe\0"
+   VALUE "ProductName", "Stockfish Overlay\0"
+   VALUE "ProductVersion", RELEASE_DISPLAY
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0409, 1200
+ END
+END
