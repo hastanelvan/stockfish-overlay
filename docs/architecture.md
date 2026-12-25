@@ -1,0 +1,99 @@
+# Desktop architecture
+
+## Decision 1 · Keep the Python application and an external UCI engine
+
+**Accepted for the v1 candidate on 2026-12-25.** Keep standard CPython, Qt Widgets,
+python-chess, NumPy and headless OpenCV on Windows x64. Use Stockfish as a separate
+process. The desktop owns its input, history and settings. It sends positions and
+bounded searches to a local executable. No account, server or global input hook
+is part of this design.
+
+The automatic window checks changed crops every 100 ms and attempts a new full
+location about every 650 ms. On this [Windows host](benchmarks.md), the original
+median 1080p full search took 695 ms. Native OpenCV masks, better voting and capped
+parallelism brought this to 82 ms. Rechecking a byte-identical source takes 3.15 ms.
+The median 480 px feature pass takes 21 ms, and the engine already runs native code
+out of process. Larger sources and simulations under load still warrant measurement.
+The original Python path remains a tested compatibility reference.
+
+| Option | Product fit and evidence | Cost and decision |
+| --- | --- | --- |
+| Python with native libraries | Existing five-interpreter setup, tested move stack, system text and keyboard controls, [Qt accessibility](https://doc.qt.io/qt-6/accessible.html), SVG rendering and offscreen tests. Measured Windows timings and memory are available. | Carry an embedded interpreter and audited native libraries for standalone delivery. Retain for v1. |
+| Python with a Rust extension | [PyO3](https://pyo3.rs/latest/building-and-distribution.html) and [maturin](https://www.maturin.rs/distribution.html) could implement a measured hot loop. A contiguous read-only image buffer and a small result type could preserve the UI, chess and engine contracts. | Requires a native build, ownership and stride checks, ABI selection, Windows wheels and separate review. Moving a Python caller of an already native operation has no demonstrated payoff here. Defer. |
+| Full Rust | Native startup, size and memory are hypotheses without a comparable executable. [OpenCV bindings](https://github.com/twistedfall/opencv-rust) still require compatible libraries. [Shakmaty](https://github.com/niklasf/shakmaty) is a candidate for legal state with its own licensing review. | Port accessibility, PGN, history, engine recovery, signed inputs, display selection and visual checks before parity. Carry a new dependency graph and installer. No full migration. |
+
+### UI options considered for a native port
+
+* [egui](https://github.com/emilk/egui) fits custom board painting. An immediate-mode
+  application would need explicit repaint scheduling, focus traversal, text handling
+  and [AccessKit](https://github.com/AccessKit/accesskit) semantics for board cells.
+* [Slint](https://slint.dev/) offers declarative components and separation of logic
+  from presentation. Check Windows screen-reader behavior, renderer choice, keyboard
+  support, native dialogs and exact [license terms](https://slint.dev/pricing.html)
+  against the release model before selecting it.
+* [Tauri](https://v2.tauri.app/concept/architecture/) can use semantic web controls
+  and a Rust backend. Its [Windows deployment](https://v2.tauri.app/distribute/windows-installer/)
+  needs a WebView2 strategy on disconnected machines. A web UI also introduces a
+  local IPC permission boundary and another rendering pipeline.
+
+This decision uses an architectural comparison and real Python data. No Rust prototype
+was timed. Rust 1.100.1 and Cargo were available. No Cargo package, toolchain change or
+runtime dependency was introduced. Reopen the decision if representative profiles
+show a persistent over-budget loop after isolating the engine and native libraries.
+Compare the same labeled boards, source sizes, warm and first launches, p95 latency,
+CPU time, handles, memory, false accepts, keyboard operation and artifact contents.
+Require independent review and parity of the regression suite before replacing code.
+
+## Boundaries
+
+* `positions.py` validates complete orthodox positions and legal input. A valid diagram
+  alone cannot prove a game's history. An available move stack must replay legally.
+* `notation.py` validates a bounded [PGN](https://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm)
+  subset and translates game history sections into separate games. It checks every
+  token because the installed chess reader accepts null moves and ignores some text.
+  `study.py` keeps a game tree, a remembered sequence of branch indices and the
+  current board with its legal stack. Following an existing line does not edit it.
+  Playing beyond a recorded resignation or agreement creates a separate game.
+* `study_files.py` verifies the serialized study or PGN can be parsed again before
+  replacement. `storage.py` bounds UTF-8 reads and disables in-place write fallback.
+  A versioned study contains standard game text, game and variation selection,
+  cursor and orientation. It accepts no executable, plugin, network or file reference.
+* `analysis.py` turns individual MultiPV records into immutable White-perspective
+  evaluations, side-relative ranks and principal lines. A training recommendation
+  has its own field. Forced outcomes are independent of search.
+* `engine.py` owns one UCI session at a time. A worker takes an independent board
+  copy. A cancellation event and watchdog stop delayed searches. The session retains
+  its handle until the child exits. Presentation invalidates by worker identity and
+  request generation, even when the same position recurs.
+* `board_locator.py` votes on an image-relative grid, refits native boundaries and
+  rejects competing candidates. `recognition.py` bounds recorded inputs and maps
+  physical pixels to logical display coordinates. `tracker.py` and
+  `piece_templates.py` own calibration, legal transitions and orientation.
+* `auto_app.py` selects an authorized display and orchestrates recognition. It owns
+  the short-lived worker for each full scan. It rejects late generations and each
+  crop must still belong to the selected display. `app.py` retains explicit manual
+  input and the existing practice overlay. `game_history.py` saves confirmed SAN
+  sections atomically. `i18n.py` renders English and Turkish messages in place.
+* `install.py` controls source setup and rollback. `tools/stockfish_archive.py`
+  checks the upstream archive and engine before test or packaging use.
+
+## Recognition contract
+
+Selecting a display with a configured engine starts a search. Nothing is captured on
+application launch. Location needs two agreeing samples. The opening or a unique
+valid placement can establish orientation. After initialization the tracker also
+tries a view flip against the known board and legal sequences. Last-move highlights
+may only establish the turn for a source the user trusts. A midgame image defaults
+to no castling rights without evidence. It cannot reveal clocks or repetitions.
+The user can correct the side and rights, supply a theme reference or use exact FEN.
+The UI suspends engine presentation on the first mismatch. Legal changes require
+two stable observations. A loss of visibility clears transient evidence, preserves
+the last verified position, and requires revalidation. No legal match or tied
+sequences keep suggestions suspended. Explicit corrections create a history boundary.
+A theme or orientation change alone never resets the move stack.
+
+The locator sees only the selected source. Its short-lived image and cached digest
+remain in process memory. It writes no capture file. Full scans are asynchronous,
+so the status is sampled and a changed source may take a polling interval to detect.
+Display permissions, system scaling, other windows and human interpretation of
+hidden state still require independent review.

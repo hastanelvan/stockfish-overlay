@@ -57,6 +57,15 @@ class EvaluationTests(unittest.TestCase):
         iteration.add(dict(pv=[first, chess.Move.from_uci('e2e4')]))
         self.assertEqual(iteration.snapshot(first, 1).lines[0].pv, ('Ng8',))
 
+    def test_terminal_board_overrides_an_unexpected_pv(self):
+        board = parse_fen('7k/8/8/8/8/8/R7/K7 w - - 150 80')
+        iteration = Iteration(board, 1)
+        first = board.parse_san('Ra3')
+        iteration.add(dict(pv=[first]))
+        result = iteration.snapshot(first, 1)
+        self.assertEqual(result, Snapshot.terminal(board))
+        self.assertFalse(result.lines)
+
     def test_white_perspective_for_both_turns(self):
         for pov, score, label in (
             (False, chess.engine.Cp(20), '-0.2'),

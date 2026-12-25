@@ -140,6 +140,9 @@ class Iteration:
         return {move: score for move, score, _ in self.records()}
 
     def snapshot(self, selected: chess.Move, count: int) -> Snapshot:
+        terminal = Snapshot.terminal(self.board)
+        if terminal is not None:
+            return terminal
         if selected not in self.board.legal_moves:
             raise ValueError('Stockfish did not return a legal move.')
         # Sort exact scores from the mover's perspective. A bound or missing

@@ -134,3 +134,23 @@ passant. They no longer establish orientation. The follow-up passed 78 targeted
 tests in 16.268 s and repeated 72/72 synthetic sequences and 7/7 negative rejections
 (`vision-review1.log`, `vision-grid4.json`). Architecture, study, distribution,
 licensing and clean-machine acceptance remain open.
+
+## Phases 6, 7 and 11 · Architecture and offline documents
+
+Commit `7ee615d` is the reviewed vision follow-up. The three-cycle offscreen stability
+pilot ran for 20.713 seconds with no remaining children. A longer run on an immutable
+archive of that commit began at 07:46:44 UTC on 2026-12-25. It targets 81,000 seconds,
+with one game per minute. Evidence is `soak-7ee615d/measurements.jsonl` and
+`soak-7ee615d.log`. It cannot establish 24 hours or cover subsequently added features.
+
+The [architecture decision](architecture.md) retains Python and Qt. The offline
+model supports legal variations, navigation, six-field FEN, multiple games, recorded
+SAN histories, comments, annotations and atomic session files. The initial library
+probe in `pgn-probes.log` reproduced silent token drops, null moves and incorrect
+numbering. Independent review in `study-domain-cd2512-0753` found three valid-looking
+saves that failed to reopen. Normalized header, variation and move number limits now
+agree with the reader. Serialization is checked before replacing a saved document.
+False SAN captures and engine continuations beyond a forced outcome are rejected.
+44 focused tests passed in 0.930 s with 96% branch-inclusive coverage over seven
+domain and persistence modules (`study-cov3.log`, `study-cov3-report.txt`).
+The offscreen board, native verification, packaging and release gates remain open.

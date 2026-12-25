@@ -1,10 +1,10 @@
 """Validation at the text, move and engine boundaries for orthodox chess."""
+
 from __future__ import annotations
 
 import re
 
 import chess
-
 
 INVALID = 'The FEN position is invalid.'
 RIGHTS = re.compile(r'(?:-|(?=[KQkq])K?Q?k?q?)')
@@ -66,6 +66,8 @@ def legal_move(board: chess.Board, text: str) -> chess.Move:
     """Accept a legal UCI move or SAN, never a null move or play after a forced outcome."""
     if board.is_game_over():
         raise ValueError('The game is over. There are no moves to suggest.')
+    if board.fullmove_number >= MAX_COUNTER and board.turn == chess.BLACK:
+        raise ValueError('Game exceeds the supported move limit.')
     token = text.strip()
     try:
         if re.fullmatch(r'[a-h][1-8][a-h][1-8][nbrqNBRQ]?', token):
@@ -74,6 +76,8 @@ def legal_move(board: chess.Board, text: str) -> chess.Move:
             move = chess.Move.from_uci(token.lower())
         else:
             move = board.parse_san(token)
+            if ('x' in token) != board.is_capture(move):
+                raise ValueError
             if token.endswith(('+', '#')) and not board.san(move).endswith(token[-1]):
                 raise ValueError
         if move and move in board.generate_legal_moves():
