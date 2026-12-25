@@ -375,3 +375,19 @@ with 61 related tests in 22.333 s. See `sicilian-green.log` and
 [90 post-fix searches](evidence/engine-sweeps.json). `study-perf-source01.log`
 retains the failed instrumentation attempt. `study-perf-source02` contains
 the six verified trials. Neither run measured a physical desktop.
+
+### Qt provenance
+
+`ab5ffdd` contains the ranked study fallback and its benchmarks.
+[Windows SDK comparison](windows.md#optional-qt-verification) at this
+checkpoint verified 33 publisher signatures and 13 pairs of signed
+content. The 20 wheel files match the interim portable payload. All
+24,392 inventoried source files outside 49 documented metadata
+differences matched directly or with Windows line endings. The three
+synthetic audit controls passed. Local evidence is in `qt-sdk-audit2`,
+`qt-inventory-tests1.log`, `qt-sdk-lock-evidence.log` and
+[qt-sdk.json](evidence/qt-sdk.json). Qt Base, SVG and Image Formats have
+stronger provenance. The Qt advisory, binding build inputs and actual
+distribution rights remain open.
+The overlapping package suite passed all 47 checks in 1.475 s
+(`qt-coverage-close.log`). No package was installed.

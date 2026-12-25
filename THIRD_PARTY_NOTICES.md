@@ -68,8 +68,13 @@ The source archive includes Qt Base, Qt SVG, Qt Image Formats and PySide
 Setup sources. The `licenses/qt` text bundles retain the upstream license
 texts, attribution records and referenced notices, covering optional code
 as well as the included files. Wheel metadata and component inventories
-are under `licenses/wheels`. Confirm the native module build options, exact
-patches, matching source and delivery arrangements against the final wheels.
+are under `licenses/wheels`. The accompanying project sources include
+`docs/evidence/qt-sdk.json` with a comparison to Qt's Windows SDK. It records
+the signed content of the thirteen matching Qt libraries and plugins and the
+source inventory exceptions. The separate PySide and Shiboken binaries have
+vendor signatures and the official 6.12.1 source release. Their binary build
+inputs and any downstream patches still require independent confirmation.
+Verify the source delivery arrangements against the final wheels.
 See [Qt's LGPL guidance](https://www.qt.io/development/open-source-lgpl-obligations)
 and [third-party notices](https://doc.qt.io/qt-6/licenses-used-in-qt.html).
 

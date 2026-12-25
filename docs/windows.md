@@ -209,6 +209,53 @@ build scripts when needed. Keep the matching network in place before
 building. The app ships the unmodified upstream Windows executable and
 does not claim to reproduce that binary with a different compiler.
 
+### Optional Qt verification
+
+The [Qt comparison record](evidence/qt-sdk.json) identifies three official
+Windows SDK reference archives. This check does not use a Qt installer.
+Use a separate trusted Windows SDK 10.0.26100.0 and the inbox `tar.exe`
+with 7z support. Keep network access available for Windows certificate
+verification. Download the three `kit_url` files into a separate directory
+with their original names. The tool checks the public SHA-256 pins before
+reading each archive. Use a short path and a fresh private output directory.
+
+```powershell
+& $python -I -B -X utf8 tools/qt_inventory.py --cache $cache --sdk "$work\reference" --work "$work\qt-check"
+if ($LASTEXITCODE) { throw 'See signing logs and source comparison' }
+Get-Content -LiteralPath "$work\qt-check\observed.json"
+```
+
+[SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool)
+verified the Qt publisher on all 20 selected wheel binaries and all 13 matching
+native SDK files. The SDK and wheel whole-file SHA-256 hashes differ in each
+pair. The [Authenticode hashes](https://learn.microsoft.com/en-us/windows/win32/secbp/understanding-pe-signatures)
+match in all 13 pairs. Preserve the whole-file pins. The publisher check
+covers only the signed content, which excludes fields such as the certificate
+table. Seven Python binding files have no separate SDK counterpart here.
+This does not sign the launcher, the installer or the release.
+
+Qt supplies [software inventories](https://doc.qt.io/qt-6/sbom.html)
+with kit configuration and source checksums. Check those against the tagged
+source archives and PySide references. The following counts describe SDK
+source records. SHA-1 is the vendor's per-file comparison field. The enclosing
+archives use separate SHA-256 pins. A line ending match requires exactly
+replacing LF with CRLF in the reference copy for comparison.
+
+| Qt 6.12.1 module | Byte match | Line endings | Missing Git metadata | Changed tag file |
+| --- | ---: | ---: | ---: | ---: |
+| Base | 6,981 | 16,271 | 38 | 1 |
+| SVG | 78 | 556 | 9 | 1 |
+| Image Formats | 102 | 404 | 0 | 0 |
+
+For Base and SVG, the source release's `.tag` equals the revision in the
+binary inventory. Only `.gitignore` and `.gitattributes` were missing.
+Qt Image Formats has a release version in the inventory and all 506 source
+files matched. Additional files outside the source inventories comprised
+219 license and notice files, 171 empty files, one release timestamp and
+four CMake self-test files. Review the exact differences and any changes
+on each upgrade. This compares the published materials and cannot establish
+how a compiler was invoked or prove the absence of unpublished patches.
+
 ### Release gates
 
 Review [third-party software](../THIRD_PARTY_NOTICES.md) and preserve the
