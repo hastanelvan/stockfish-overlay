@@ -3,6 +3,7 @@
 from datetime import datetime
 from uuid import uuid4
 
+from positions import MAX_COUNTER, game_outcome, validate_position
 from storage import atomic_write
 
 
@@ -23,16 +24,33 @@ class GameHistory:
 
     def record(self, board, move_count, directory):
         # A confirmed observation can contain two moves. Replay just those moves.
-        tail = board.copy(stack=move_count)
-        before = tail.root()
-        continuous = self.matches_position(before)
+        if type(move_count) is not int or not 1 <= move_count <= len(board.move_stack):
+            raise ValueError('Invalid history move count.')
+        tail = validate_position(board.copy(stack=move_count))
+        observed = tail.root()
+        continuous = self.matches_position(observed)
+        # A visual reread can lose the entire repetition stack and both clocks.
+        # Prefer the previous record, provided the entire observation can follow
+        # it. A draw on the first ply can invalidate the second one.
         if continuous:
-            before.fullmove_number = self.last_position.fullmove_number
-        else:
-            if self.text:
-                self.text += '\n\n'
-            if self.text or before.fen() != before.starting_fen:
-                self.text += f'FEN: {before.fen()}\n'
+            verified = self.last_position.copy()
+            for move in tail.move_stack:
+                if (game_outcome(verified) or not verified.is_legal(move)
+                        or (not verified.turn and verified.fullmove_number >= MAX_COUNTER)):
+                    # A fresh observation may form a new section. Never split
+                    # a known illegal history to make the moves appear valid.
+                    validate_position(board)
+                    continuous = False
+                    break
+                verified.push(move)
+        before = self.last_position.copy() if continuous else observed
+        text = self.text
+        if not continuous:
+            if text:
+                text += '\n\n'
+            fen = before.fen(en_passant='fen')
+            if text or fen != before.starting_fen:
+                text += f'FEN: {fen}\n'
 
         for index, move in enumerate(tail.move_stack):
             prefix = ''
@@ -40,10 +58,11 @@ class GameHistory:
                 prefix = f'{before.fullmove_number}. '
             elif not continuous and index == 0:
                 prefix = f'{before.fullmove_number}...'
-            if self.text and not self.text.endswith('\n'):
-                self.text += ' '
-            self.text += prefix + before.san_and_push(move)
-        self.last_position = before.copy(stack=False)
+            if text and not text.endswith('\n'):
+                text += ' '
+            text += prefix + before.san_and_push(move)
+        self.text = text
+        self.last_position = before
         if self.path is None:
             stamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
             self.path = directory / f'{stamp}_{uuid4().hex}.txt'

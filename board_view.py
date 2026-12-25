@@ -12,6 +12,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QWidget
 
 from analysis import Snapshot
+from positions import game_outcome
 from board_layout import Layout
 from desktop import prepare_fonts
 from preferences import Options
@@ -157,7 +158,7 @@ class BoardView(QWidget):
 
     def choose(self, square):
         self.cursor = square
-        if self.board.is_game_over():
+        if game_outcome(self.board):
             self.square_focused.emit(square)
             return
         source = self.selected

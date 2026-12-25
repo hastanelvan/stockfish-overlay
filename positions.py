@@ -16,23 +16,108 @@ def valid_castling(text: str) -> bool:
     return RIGHTS.fullmatch(text) is not None
 
 
+def _possible_material(board: chess.Board, color: chess.Color) -> bool:
+    # Each surviving extra officer needed a pawn. Bishops never change the
+    # colour of their square. A missing original piece cannot justify a third
+    # rook, knight or same-colour bishop without a promotion.
+    side = board.occupied_co[color]
+    remaining = (side & board.pawns).bit_count()
+    for pieces, allowance in (
+        (board.rooks, 2), (board.knights, 2), (board.queens, 1),
+        (board.bishops & chess.BB_LIGHT_SQUARES, 1),
+        (board.bishops & chess.BB_DARK_SQUARES, 1),
+    ):
+        remaining += max(0, (side & pieces).bit_count() - allowance)
+    return remaining <= 8
+
+
+def _possible_double_push(board: chess.Board) -> bool:
+    # is_valid() checks the target and the adjacent pawn, but the two-square
+    # move must also have had a legal predecessor, e.g. no opposite check.
+    if board.ep_square is None:
+        return True
+    if board.halfmove_clock:
+        return False
+    step = 8 if board.turn == chess.BLACK else -8
+    move = chess.Move(board.ep_square - step, board.ep_square + step)
+    previous = board.copy(stack=False)
+    previous.turn = not board.turn
+    previous.ep_square = None
+    previous.remove_piece_at(move.to_square)
+    previous.set_piece_at(move.from_square, chess.Piece(chess.PAWN, previous.turn))
+    return previous.is_valid() and previous.is_legal(move)
+
+
+def locked_pawns(board: chess.Board) -> bool:
+    """Prove a dead king-and-pawn position. Other fortresses remain unclassified."""
+    pawns = board.pawns
+    if not pawns or board.occupied != (pawns | board.kings) or board.is_check():
+        return False
+    # If a pawn could advance, capture, or be captured, the wall might change.
+    # Overestimate both kings' reach by ignoring the other king completely.
+    # Before the first possible pawn move or capture all pawn attacks are fixed.
+    if board.has_legal_en_passant():
+        return False
+    for color in chess.COLORS:
+        own = pawns & board.occupied_co[color]
+        enemy = pawns ^ own
+        advance = own << 8 if color else own >> 8
+        if advance & ~pawns:
+            return False
+        attacks = 0
+        for square in chess.scan_forward(enemy):
+            attacks |= chess.BB_PAWN_ATTACKS[not color][square]
+        if attacks & own:
+            return False
+        reached = board.kings & board.occupied_co[color]
+        frontier = reached
+        while frontier:
+            adjacent = 0
+            for square in chess.scan_forward(frontier):
+                adjacent |= chess.BB_KING_ATTACKS[square]
+            frontier = adjacent & ~(attacks | own | reached)
+            if frontier & enemy:
+                return False
+            reached |= frontier
+    return True
+
+
+def game_outcome(board: chess.Board) -> chess.Outcome | None:
+    """Forced outcomes only. Optional claims remain available to the player."""
+    outcome = board.outcome()
+    if outcome is None and locked_pawns(board):
+        return chess.Outcome(chess.Termination.INSUFFICIENT_MATERIAL, None)
+    return outcome
+
+
+def game_result(board: chess.Board) -> str:
+    outcome = game_outcome(board)
+    return outcome.result() if outcome else '*'
+
+
+def valid_diagram(board: chess.Board) -> bool:
+    """Check necessary conditions even when the move history is unknown."""
+    return (
+        type(board) is chess.Board
+        and not board.chess960
+        and board.is_valid()
+        and 1 <= board.fullmove_number <= MAX_COUNTER
+        and 0 <= board.halfmove_clock <= MAX_COUNTER
+        and _possible_double_push(board)
+        and all(_possible_material(board, color) for color in chess.COLORS)
+    )
+
+
 def validate_position(board: chess.Board) -> chess.Board:
     """Check structural validity. This cannot prove historical reachability."""
-    if (
-        type(board) is not chess.Board
-        or board.chess960
-        or not board.is_valid()
-        or not 1 <= board.fullmove_number <= MAX_COUNTER
-        or not 0 <= board.halfmove_clock <= MAX_COUNTER
-        or (board.ep_square is not None and board.halfmove_clock != 0)
-    ):
+    if not valid_diagram(board):
         raise ValueError(INVALID)
     if board.move_stack:
         # Board.push is deliberately unchecked. UCI replays the history from
         # the root, so a plausible final diagram alone is insufficient.
         replay = validate_position(board.root())
         for move in board.move_stack:
-            if replay.is_game_over() or move not in replay.generate_legal_moves():
+            if game_outcome(replay) or move not in replay.generate_legal_moves():
                 raise ValueError(INVALID)
             replay.push(move)
         if replay.fen(en_passant='fen', promoted=True) != board.fen(en_passant='fen', promoted=True):
@@ -64,7 +149,7 @@ def parse_fen(text: str) -> chess.Board:
 
 def legal_move(board: chess.Board, text: str) -> chess.Move:
     """Accept a legal UCI move or SAN, never a null move or play after a forced outcome."""
-    if board.is_game_over():
+    if game_outcome(board):
         raise ValueError('The game is over. There are no moves to suggest.')
     if board.fullmove_number >= MAX_COUNTER and board.turn == chess.BLACK:
         raise ValueError('Game exceeds the supported move limit.')

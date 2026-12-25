@@ -16,7 +16,7 @@ from PySide6.QtCore import QThread, Signal
 
 from analysis import Iteration, Line
 from i18n import Message, message_value
-from positions import parse_fen, validate_position
+from positions import game_outcome, parse_fen, validate_position
 
 
 @dataclass(frozen=True)
@@ -260,7 +260,7 @@ class Analyzer(QThread):
         if self.cancelled.is_set():
             return
         board = parse_fen(self.position) if isinstance(self.position, str) else validate_position(self.position)
-        if board.is_game_over():
+        if game_outcome(board):
             raise ValueError('The game is over. There are no moves to suggest.')
         if (not math.isfinite(self.seconds) or not 0 < self.seconds <= 60 or
                 not 1 <= self.multipv <= 3 or self.depth is not None and not 1 <= self.depth <= 64):

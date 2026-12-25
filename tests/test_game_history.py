@@ -39,10 +39,24 @@ class GameHistoryTests(unittest.TestCase):
 
     def test_unknown_interval_starts_a_new_section(self):
         self.record(chess.Board(), 'd4', 'd5')
-        later = chess.Board('7k/8/8/8/8/8/4K3/8 b - - 0 1')
+        # Keep a rook on the board so the interval is playable. Bare kings
+        # have already drawn and are tested separately below.
+        later = chess.Board('7k/8/8/8/8/8/4K3/R7 b - - 0 1')
         initial = later.fen()
         self.record(later, 'Kg7')
         self.assertEqual(self.history.text, f'1. d4 d5\n\nFEN: {initial}\n1...Kg7')
+
+    def test_discontinuous_observations_cannot_resume_a_finished_game(self):
+        self.record(chess.Board(), 'd4', 'd5')
+        for fen, san in (
+            ('7k/8/8/8/8/8/4K3/8 b - - 0 1', 'Kg7'),
+            ('7k/8/8/8/8/8/R7/K7 w - - 150 80', 'Ra3'),
+        ):
+            with self.subTest(fen=fen), self.assertRaises(ValueError):
+                self.record(chess.Board(fen), san)
+            self.assertEqual(self.history.text, '1. d4 d5')
+            self.assertEqual(self.history.path.read_text(encoding='utf-8'), '1. d4 d5\n')
+            self.assertFalse(self.history.unsaved)
 
     def test_changed_rights_at_same_placement_start_a_section(self):
         for reason, initial, move, reply in (

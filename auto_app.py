@@ -24,6 +24,7 @@ from game_history import GameHistory
 from app import Overlay, StrengthChooser
 from engine import Analyzer, EngineSession, last_capture
 from piece_templates import import_reference_image
+from positions import game_outcome
 from recognition import State, logical_board
 from release_info import bundled_engine, selected_engine
 from tracker import BoardTracker, CalibrationError, OrientationError
@@ -778,7 +779,7 @@ class AutoWindow(QMainWindow):
             self.pending_analysis = False
             self.language.bind(self.status.setText, 'Confirm the side to move or wait for a legal move.')
             return
-        if board.is_game_over():
+        if game_outcome(board):
             self.pending_analysis = False
             self.language.bind(self.status.setText, 'Game over.')
             self.overlay.hide()

@@ -8,7 +8,7 @@ import zipfile
 import zlib
 
 from i18n import Message
-from positions import valid_castling
+from positions import game_outcome, valid_castling, valid_diagram
 import chess
 import numpy as np
 import cv2
@@ -393,7 +393,7 @@ class BoardTracker:
                 if remaining == 0:
                     indexed.setdefault(board.occupied, []).append(tuple(moves))
                     return
-                if board.is_game_over():
+                if game_outcome(board):
                     return
                 for move in list(board.legal_moves):
                     board.push(move)
@@ -442,7 +442,7 @@ class BoardTracker:
                     raise OrientationError('Orientation uncertain. Choose the bottom side.')
         for turn in (chess.WHITE, chess.BLACK):
             board.turn = turn
-            if board.is_valid():
+            if valid_diagram(board):
                 return board, float(np.mean(errors))
         raise CalibrationError('Invalid position. Check board orientation and piece theme.')
 
@@ -532,7 +532,7 @@ class BoardTracker:
         if (last_piece and last_piece.color != turn and last_piece.piece_type == chess.PAWN
                 and abs(last_move.from_square - last_move.to_square) == 16):
             board.ep_square = (last_move.from_square + last_move.to_square) // 2
-        if not board.is_valid():
+        if not valid_diagram(board):
             raise CalibrationError('Invalid position. Check the side to move and the image.')
         self.board = board
         self._confirmed_frame = self._rejected_frame = None

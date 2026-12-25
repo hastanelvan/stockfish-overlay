@@ -204,3 +204,30 @@ decision before release. The OSV query returned no IDs for 12 Python package/ver
 pairs. Its scope excludes some bundled native components. Evidence is in
 `upstream/osv-{query,response}.json`, `selection-guard1.log` (92 passed)
 and `font-guard1.log` (57 passed, overlapping suites). No desktop install was run.
+
+## Phases 1, 9, 11, 14 · Independent chess review
+
+Review at `532ce60` found two histories that failed to reopen after a reread
+lost a fivefold repetition or a halfmove clock, an impossible en passant
+predecessor, impossible material, ambiguous duplicate variations and adjacent
+numeric result tokens. See `fidelity-532ce60-0913`, `chess-review-red1.log`
+and `chess-review-added1.log`. The corrected writer preserves the verified
+stack, checks both plies and starts a new section only for compatible fresh
+evidence. It preserves literal FEN targets. The historical interval test now
+uses a playable rook position with the same text assertion. Its original
+bare-kings case checks that a post-draw move cannot alter memory or disk.
+
+The text and image paths now share material checks. The selected RAV survives
+backtracking through identical moves. A terminal first ply overrides an
+inconsistent engine estimate before ranking. Under
+[FIDE articles 5.2.2 and 9.6](https://handbook.fide.com/chapter/E012023),
+the app handles automatic draws, distinguishes claims and proves a narrow
+class of locked king-and-pawn positions dead. A separate exhaustive test
+visited 1,152 reachable states of one wall. General dead positions and
+historical reachability of arbitrary diagrams remain outside this proof.
+
+Offscreen Windows x64 Python 3.15.2 runs passed 118 tests
+(`chess-review-green2.log`) and 48 with the additional graph and ranking cases
+(`chess-wall-enumeration1.log`). Coverage of seven domain and persistence
+modules reached 96% including branches in 98 tests (`chess-cov4`).
+These suites overlap. Packaging and final full-suite evidence follow separately.

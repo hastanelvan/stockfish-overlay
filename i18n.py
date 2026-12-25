@@ -106,6 +106,7 @@ TURKISH = {
     'Checkmate': 'Şah mat',
     'Stalemate': 'Pat',
     'Insufficient material': 'Yetersiz materyal',
+    'Dead position': 'Mat mümkün değil',
     'Seventyfive moves': '75 hamle kuralı',
     'Fivefold repetition': 'Beş kez tekrar',
     'Settings': 'Ayarlar',

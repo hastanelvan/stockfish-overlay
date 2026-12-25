@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from board_view import BoardView
 from i18n import Message
+from positions import game_outcome
 from study_engine import Phase
 from study_style import DARK, LIGHT, vector_icon
 from study_widgets import LineButton, label
@@ -379,7 +380,7 @@ class Workspace(QWidget):
             self.game_title.setText(title)
             self.game_title.setToolTip(f'<span>{escape(title)}</span>')
         self.games.setCurrentIndex(study.index)
-        outcome = study.board.outcome()
+        outcome = game_outcome(study.board)
         self.turn.setText(
             outcome.result() if outcome else tr('White to move' if study.board.turn else 'Black to move')
         )
@@ -444,6 +445,8 @@ class Workspace(QWidget):
             hint = 'Analysis is suspended. Resume to return to the last verified study.'
         elif phase == Phase.TERMINAL:
             hint = snapshot.outcome.termination.name.replace('_', ' ').capitalize()
+            if hint == 'Insufficient material' and control.board.pawns:
+                hint = 'Dead position'
             if control.error:
                 hint = Message('{} · {}', hint, control.error)
         elif phase == Phase.READY:

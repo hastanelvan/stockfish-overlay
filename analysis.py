@@ -7,6 +7,8 @@ from math import tanh
 import chess
 import chess.engine
 
+from positions import game_outcome
+
 
 @dataclass(frozen=True, slots=True)
 class Evaluation:
@@ -75,7 +77,7 @@ class Snapshot:
 
     @classmethod
     def terminal(cls, board: chess.Board) -> Snapshot | None:
-        outcome = board.outcome()
+        outcome = game_outcome(board)
         if outcome is None:
             return None
         return cls(board.fen(), (), None, outcome)
@@ -139,6 +141,18 @@ class Iteration:
     def scores(self):
         return {move: score for move, score, _ in self.records()}
 
+    def _candidate_score(self, move: chess.Move, score: chess.engine.PovScore | None):
+        # A terminal first ply is already known. It takes precedence over
+        # estimates, including bound-only lines and missing UCI scores.
+        after = self.board.copy()
+        after.push(move)
+        result = game_outcome(after)
+        if not result:
+            return score
+        if result.winner is None:
+            return chess.engine.PovScore(chess.engine.Cp(0), self.board.turn)
+        return chess.engine.PovScore(chess.engine.Mate(1), result.winner)
+
     def snapshot(self, selected: chess.Move, count: int) -> Snapshot:
         terminal = Snapshot.terminal(self.board)
         if terminal is not None:
@@ -147,7 +161,7 @@ class Iteration:
             raise ValueError('Stockfish did not return a legal move.')
         # Sort exact scores from the mover's perspective. A bound or missing
         # score is incomparable, so preserve that sweep's reported MultiPV ranks.
-        ranked = list(self.records())
+        ranked = [(move, self._candidate_score(move, score), info) for move, score, info in self.records()]
         if all(score is not None for _, score, _ in ranked):
             ranked.sort(key=lambda row: row[1].pov(self.board.turn), reverse=True)
         lines = []
@@ -156,7 +170,7 @@ class Iteration:
             replay = self.board.copy()
             pv = []
             for ply in info['pv'][:24]:
-                if replay.is_game_over() or ply not in replay.legal_moves:
+                if game_outcome(replay) or ply not in replay.legal_moves:
                     break
                 pv.append(replay.san_and_push(ply))
             evaluation = Evaluation.from_score(score) if score is not None else None
@@ -166,7 +180,8 @@ class Iteration:
             lines.append(line)
         if recommended is None:
             san = self.board.san(selected)
-            recommended = Line(selected.uci(), san, None, (san,))
+            score = self._candidate_score(selected, None)
+            recommended = Line(selected.uci(), san, Evaluation.from_score(score) if score else None, (san,))
             if not lines:
                 lines.append(recommended)
         return Snapshot(self.board.fen(), tuple(lines[:count]), recommended)

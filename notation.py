@@ -7,7 +7,7 @@ import re
 import chess
 import chess.pgn
 
-from positions import legal_move, parse_fen, validate_position
+from positions import game_outcome, game_result, legal_move, parse_fen, validate_position
 
 MAX_BYTES = 2 * 1024 * 1024
 MAX_MOVES = 12_000
@@ -21,7 +21,7 @@ TOKEN = re.compile(
     r'(?P<space>[ \t\n]+|^%[^\n]*)'
     r'|(?P<tag>\[[ \t]*[A-Za-z0-9][A-Za-z0-9_]{0,63}[ \t]+"(?:[^"\\\n]|\\["\\]){0,510}"[ \t]*\])'
     r'|(?P<comment>\{[^}]*\}|;[^\n]*)'
-    r'|(?P<result>1/2-1/2|1-0|0-1|\*)'
+    r'|(?P<result>(?:1/2-1/2|1-0|0-1)(?=$|[\s{;\[])|\*)'
     r'|(?P<number>[1-9][0-9]{0,6}\.(?:\.\.)?)'
     r'|(?P<open>\()|(?P<close>\))'
     r'|(?P<nag>\$[0-9]{1,3}|[!?]{1,2})'
@@ -46,7 +46,7 @@ def new_game(board: chess.Board) -> chess.pgn.Game:
     if fen != chess.STARTING_FEN:
         game.headers['FEN'] = fen
         game.headers['SetUp'] = '1'
-    game.headers['Result'] = board.result()
+    game.headers['Result'] = game_result(board)
     return game
 
 
@@ -161,7 +161,7 @@ class _Reader:
         if self.result is not None and marker is not None and self.result != marker:
             raise ValueError('PGN result contradicts the recorded game.')
         result = marker or self.result or '*'
-        outcome = self.board.outcome()
+        outcome = game_outcome(self.board)
         if result not in RESULTS or (outcome and result not in ('*', outcome.result())):
             raise ValueError('PGN result contradicts the recorded game.')
         self.game.headers['Result'] = outcome.result() if outcome else result

@@ -9,7 +9,7 @@ import chess
 import chess.pgn
 
 from notation import MAX_DEPTH, MAX_GAMES, MAX_MOVES, MAX_PLIES, export_pgn, new_game, parse_pgn
-from positions import legal_move, validate_position
+from positions import game_result, legal_move, validate_position
 
 FORMAT = 'stockfish-overlay.study/1'
 
@@ -36,7 +36,7 @@ def _game_for_position(board):
         raise ValueError('Game exceeds the supported move limit.')
     game = new_game(board.root())
     game.add_line(board.move_stack)
-    game.headers['Result'] = board.result()
+    game.headers['Result'] = game_result(board)
     return game
 
 
@@ -149,6 +149,9 @@ class Study:
     def play(self, token: str) -> chess.Move:
         """Follow a known move or create a variation, never replace a recorded result."""
         move = legal_move(self.board, token)
+        if self.node.variations and self.node.variations[self.chosen].move == move:
+            self.next()
+            return move
         for branch, node in enumerate(self.node.variations):
             if node.move == move:
                 self.next(branch)
@@ -172,7 +175,7 @@ class Study:
         self.node.add_variation(move)
         self.next(len(self.node.variations) - 1)
         if self.node.is_mainline():
-            self.game.headers['Result'] = self.board.result()
+            self.game.headers['Result'] = game_result(self.board)
         self.move_count += extra
         self.dirty = True
         return move
