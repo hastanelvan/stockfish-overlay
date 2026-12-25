@@ -179,12 +179,15 @@ class StudyWindow(QMainWindow):
             updated = dialog.values()
             changed = updated.search_limits != self.options.search_limits or dialog.binary != self.binary
             self.options, self.binary = updated, dialog.binary
+            reference = dialog.reference
         finally:
             dialog.deleteLater()
         self._appearance()
         self.save_options()
         if changed:
             self.request_analysis()
+        if reference is not None and self.reader is None and not self.closing:
+            self.start_reader(reference, reference=True)
 
     def save_options(self):
         try:
@@ -350,9 +353,12 @@ class StudyWindow(QMainWindow):
             return
         self.suspended = True
         self.request_analysis()
+        self.start_reader(path)
+
+    def start_reader(self, path, *, reference=False):
         self.notify('Reading document…', error=False)
         self.ui.setEnabled(False)
-        self.reader = DocumentReader(Path(path), self.data_dir / 'piece-theme.npz')
+        self.reader = DocumentReader(Path(path), self.data_dir / 'piece-theme.npz', reference=reference)
         self.reader.finished.connect(self.document_ready)
         self.reader.start()
 
@@ -373,6 +379,16 @@ class StudyWindow(QMainWindow):
         self.notify(None)
         if reader.error is not None:
             self.notify(Message('Could not open the file: {}', reader.error))
+            return
+        if reader.reference:
+            from piece_templates import save_reference
+
+            try:
+                if reader.reference_bank is not None:
+                    save_reference(reader.profile, reader.reference_bank)
+                    self.notify('Piece reference saved. Open an image to use it.', error=False)
+            except ValueError as error:
+                self.notify(message_value(error))
             return
         if reader.study is not None:
             replaced = self.adopt(reader.study, approved=True)

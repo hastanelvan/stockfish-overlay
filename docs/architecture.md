@@ -124,6 +124,20 @@ the last verified position, and requires revalidation. No legal match or tied
 sequences keep suggestions suspended. Explicit corrections create a history boundary.
 A theme or orientation change alone never resets the move stack.
 
+Matching opening occupancy and repeated silhouettes only suggest a new theme.
+Both sides can exchange their rooks and knights while leaving
+every pawn in its original location. Tracking waits for a separate,
+explicitly selected starting image. Offline Study offers a provisional preview
+with a verification box that resets on edits. Neither path promotes inferred
+or legacy caches. Supply a fresh standard reference in Settings → Images or
+the tracking recovery panel. Both use the same bounded array format. The ZIP
+comment records how the profile was created and provides no tamper protection.
+An imported reference is checked against built-in pieces and the previous
+explicit profile before replacing it atomically. When no independent reference
+matches, a user can still mislabel a set by supplying the wrong board. Only
+select a known standard opening. A saved profile contains small per-piece
+features. It excludes the original image and its path.
+
 The locator sees only the selected source. Its short-lived image and cached digest
 remain in process memory. It writes no capture file. Full scans are asynchronous,
 so the status is sampled and a changed source may take a polling interval to detect.

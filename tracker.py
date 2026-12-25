@@ -16,6 +16,11 @@ from i18n import Message
 from positions import game_outcome, valid_castling, valid_diagram
 
 
+# This distinguishes a deliberate reference import from older inferred
+# profiles. It is metadata, not authentication of a user-writable file.
+REFERENCE_MARK = b'Stockfish Overlay: user-supplied standard reference v1'
+
+
 class CalibrationError(ValueError):
     pass
 
@@ -32,6 +37,12 @@ class Recognition:
 
 
 class BoardTracker:
+    """Track one board. With remember_theme=False, use only explicit references.
+
+    The low-level calibration API can retain inferred templates for callers
+    with a known opening. Both application entry points disable that cache.
+    """
+
     def __init__(self, image: np.ndarray, black_bottom: bool | None = False, *, turn=None,
                  castling=None, templates=None, profile_path=None, trust_highlights=True, remember_theme=True):
         self.auto_orientation = black_bottom is None
@@ -48,7 +59,7 @@ class BoardTracker:
         self.last_position_matches = False
         features = self.features(image)
         from piece_templates import template_sets
-        saved = self.load_profile(profile_path)
+        saved = self.load_profile(profile_path, reference_only=not remember_theme)
         banks = (templates,) if templates is not None else template_sets(self.features)
         if saved:
             banks = (saved, *banks)
@@ -110,7 +121,7 @@ class BoardTracker:
             learned = True
         self._adopt(placement, image, turn, castling)
         self.learned_start = learned
-        if learned and remember_theme:
+        if learned and remember_theme and saved is None:
             try:
                 self.save_profile(profile_path, bank)
             except OSError:
@@ -127,7 +138,7 @@ class BoardTracker:
         self.interrupt()
 
     @staticmethod
-    def load_profile(path):
+    def load_profile(path, *, reference_only=False):
         if path is None:
             return None
         try:
@@ -136,6 +147,8 @@ class BoardTracker:
             # Validate dimensions before allocating an array from an untrusted header.
             # The writer produces only small C-contiguous float32 NPY v1 records.
             with zipfile.ZipFile(path) as data:
+                if reference_only and data.comment != REFERENCE_MARK:
+                    return None
                 symbols = 'pnbrqkPNBRQK'
                 if sorted(data.namelist()) != sorted(s + '.npy' for s in symbols):
                     return None
@@ -161,7 +174,7 @@ class BoardTracker:
         return None
 
     @staticmethod
-    def save_profile(path, bank):
+    def save_profile(path, bank, *, reference=False):
         if path is None:
             return
         path = Path(path)
@@ -172,15 +185,33 @@ class BoardTracker:
                 temporary = Path(f.name)
                 np.savez_compressed(f, **{s: np.asarray(items, dtype=np.float32)
                                          for s, items in bank.items()})
+                if reference:
+                    with zipfile.ZipFile(f, 'a') as saved:
+                        saved.comment = REFERENCE_MARK
             temporary.replace(path)
         finally:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
 
     @classmethod
-    def learn_reference(cls, image, black_bottom=False):
+    def learn_reference(cls, image, black_bottom=False, *, profile_path=None):
         """Learn a custom theme from an explicitly supplied starting-board image."""
-        bank = cls._learn_start(cls.features(image), black_bottom, explicit=True)
+        # An independently recognized opening is stronger evidence than
+        # comparing brightness across unlike pieces. Conversely a recognizable
+        # midgame must never be relabelled as a new set of opening pieces.
+        try:
+            known = cls(image, black_bottom, profile_path=profile_path,
+                        trust_highlights=False, remember_theme=False)
+        except CalibrationError:
+            known = None
+        if known is None:
+            features = cls.features(image)
+            orientations = (True, False) if black_bottom is None else (black_bottom,)
+            banks = [found for side in orientations
+                     if (found := cls._learn_start(features, side, explicit=True)) is not None]
+            bank = banks[0] if len(banks) == 1 else None
+        else:
+            bank = known.templates if known.board.board_fen() == chess.STARTING_BOARD_FEN else None
         if bank is None:
             raise CalibrationError('The reference pieces do not match the selected orientation and starting position.')
         return bank

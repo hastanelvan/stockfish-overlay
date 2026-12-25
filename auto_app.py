@@ -218,6 +218,10 @@ class AutoWindow(QMainWindow):
         self.retry_engine.clicked.connect(self.search_changed)
         self.retry_engine.hide()
         live_card.addWidget(self.retry_engine)
+        self.reference_needed = self.language.widget(QPushButton, 'Choose a piece theme image…')
+        self.reference_needed.clicked.connect(self.choose_reference)
+        self.reference_needed.hide()
+        live_card.addWidget(self.reference_needed)
         history_header = QHBoxLayout()
         history_header.addWidget(label('Game history', 'section'), 1)
         open_folder = self.language.widget(QPushButton, 'Open history folder')
@@ -268,7 +272,9 @@ class AutoWindow(QMainWindow):
         scroll.setWidget(w)
         self.setCentralWidget(scroll)
 
-    def set_state(self, state):
+    def set_state(self, state, *, needs_reference=False):
+        # Showing an already visible button preserves focus across repeated scans.
+        self.reference_needed.setVisible(needs_reference)
         if self.state != state:
             self.state = state
             self.language.bind(self.state_label.setText, state.value)
@@ -387,9 +393,24 @@ class AutoWindow(QMainWindow):
                 tracker = None
         if tracker is None:
             orientation = None if self.auto_orientation.isChecked() else self.black_bottom.isChecked()
-            self.tracker = BoardTracker(image, black_bottom=orientation,
-                                        turn=turn, castling=rights, profile_path=self.profile_path,
-                                        trust_highlights=self.trust_highlights.isChecked())
+            candidate = BoardTracker(image, black_bottom=orientation, turn=turn, castling=rights,
+                                     profile_path=self.profile_path, remember_theme=False,
+                                     trust_highlights=self.trust_highlights.isChecked())
+            if candidate.learned_start:
+                # Symmetric exchanges can have exactly the opening occupancy.
+                # Never let these guesses replace a game or calibrate a later read.
+                if self.tracker is not None:
+                    self.tracker.interrupt()
+                    self.resync_retry = True
+                self.last_capture_ok = False
+                if self.reference_needed.isHidden():
+                    self.invalidate_analysis()
+                self.set_state(State.CONFIRM, needs_reference=True)
+                self.language.bind(self.turn_label.setText, '')
+                self.language.bind(self.status.setText,
+                                   'Unknown pieces. Choose a separate image of this set in the standard starting position.')
+                return
+            self.tracker = candidate
         if self.resync_retry or not self.history.matches_position(self.tracker.board):
             # Even a section with no moves can interrupt the preceding game.
             self.history.last_position = None
@@ -432,22 +453,21 @@ class AutoWindow(QMainWindow):
             self.settings.setValue('engine', path)
 
     def choose_reference(self):
-        path, _ = QFileDialog.getOpenFileName(self, self.language.text('Piece theme reference image'), '',
+        path, _ = QFileDialog.getOpenFileName(self, self.language.text('Choose a standard starting position'), '',
                                               self.language.text('Images (*.png *.jpg *.jpeg *.bmp *.webp *.gif)'))
         if not path:
             return
         try:
-            # Accept reference boards in either orientation, independently of the live game.
-            try:
-                bank = import_reference_image(path, self.black_bottom.isChecked(), self.profile_path)
-            except CalibrationError:
-                bank = import_reference_image(path, not self.black_bottom.isChecked(), self.profile_path)
+            # The reference may face either direction independently of the practice board.
+            bank = import_reference_image(path, None, self.profile_path)
         except CalibrationError as exc:
             self.language.bind(self.status.setText, exc)
             return
         if self.tracker:
             self.tracker.change_templates(bank)
             self.revalidating = 2
+        self.reference_needed.hide()
+        if self.running:
             self.set_state(State.VALIDATING)
         self.update_position_labels()
         self.last_capture_ok = False

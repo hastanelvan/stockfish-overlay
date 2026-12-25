@@ -321,6 +321,89 @@ class StudyUiTests(unittest.TestCase):
         self.assertIsNone(other.binary)
         self.assertIn('Defaults', other.ui.notice.text())
 
+    def select_reference(self, path, *, apply=True):
+        window = self.window
+        dialog = SettingsDialog(window, window.options, window.binary, window.bundled)
+        with patch('study_widgets.QFileDialog.getOpenFileName', return_value=(str(path), '')):
+            dialog.reference_button.click()
+        self.assertEqual(dialog.reference, path)
+        self.assertEqual(dialog.reference_name.text(), path.name)
+        choice = QDialog.DialogCode.Accepted if apply else QDialog.DialogCode.Rejected
+        with (
+            patch('study_app.SettingsDialog', return_value=dialog),
+            patch.object(dialog, 'exec', return_value=choice),
+        ):
+            window.settings()
+
+    def test_reference_settings_are_offline_transactional_and_preserve_analysis(self):
+        window = self.window
+        window.play('d4')
+        before = window.study.session()
+        serial = window.engine.serial
+        profile = self.home / 'piece-theme.npz'
+        path = self.home / 'açılış.png'
+        for flipped in (True, False):
+            pixels = render(chess.Board(), flipped)
+            path.write_bytes(cv2.imencode('.png', cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR))[1].tobytes())
+            self.select_reference(path, apply=False)
+            self.assertIsNone(window.reader)
+            if flipped:
+                self.assertFalse(profile.exists())
+            self.select_reference(path)
+            self.assertIsNotNone(window.reader)
+            self.wait(lambda: window.reader is None)
+            self.assertTrue(profile.exists())
+            self.assertNotIn(path.name, window.settings_path.read_text(encoding='utf-8'))
+            self.assertEqual(window.study.session(), before)
+            self.assertTrue(window.study.dirty)
+            self.assertEqual(window.engine.serial, serial)
+            doc = DocumentReader(path, profile)
+            doc.run()
+            self.assertIsNone(doc.error)
+            self.assertEqual(doc.study.fen, chess.STARTING_FEN)
+            self.assertEqual(doc.study.flipped, flipped)
+        saved = profile.read_bytes()
+        pixels = render(window.study.board)
+        path.write_bytes(cv2.imencode('.png', cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR))[1].tobytes())
+        self.select_reference(path)
+        self.wait(lambda: window.reader is None)
+        self.assertEqual(profile.read_bytes(), saved)
+        self.assertIn('reference', self.ui.notice.text().lower())
+        self.assertEqual(window.study.session(), before)
+        self.assertEqual(window.engine.serial, serial)
+        self.assertFalse(window.suspended)
+        self.assertTrue(self.ui.isEnabled())
+
+    def test_reference_save_failure_does_not_replace_a_document(self):
+        window = self.window
+        window.play('e4')
+        before = window.study.session()
+        path = self.home / 'start.png'
+        path.write_bytes(
+            cv2.imencode('.png', cv2.cvtColor(render(chess.Board()), cv2.COLOR_RGB2BGR))[1].tobytes()
+        )
+        with patch('tracker.BoardTracker.save_profile', side_effect=PermissionError('read-only profile')):
+            self.select_reference(path)
+            self.wait(lambda: window.reader is None)
+        self.assertIn('read-only profile', self.ui.notice.text())
+        self.assertEqual(window.study.session(), before)
+        self.assertFalse((self.home / 'piece-theme.npz').exists())
+        self.assertFalse(window.suspended)
+        self.assertTrue(self.ui.isEnabled())
+
+    def test_close_while_reading_reference_discards_uncommitted_samples(self):
+        window = self.window
+        with patch.object(DocumentReader, 'start'), patch('tracker.BoardTracker.save_profile') as persist:
+            self.select_reference(self.home / 'start.png')
+            reader = window.reader
+            self.assertFalse(window.close())
+            reader.reference_bank = {'test': []}
+            reader.finished.emit()
+            self.app.processEvents()
+            persist.assert_not_called()
+            self.assertIsNone(window.reader)
+            self.assertFalse(window.isVisible())
+
     def test_labels_settings_and_small_window(self):
         window = self.window
         ui = self.ui
@@ -335,6 +418,7 @@ class StudyUiTests(unittest.TestCase):
         dialog = MagicMock()
         dialog.exec.return_value = QDialog.DialogCode.Accepted
         dialog.binary = None
+        dialog.reference = None
         dialog.values.return_value = replace(window.options, bar_right=True, dark=False)
         with patch('study_app.SettingsDialog', return_value=dialog):
             ui.settings.click()

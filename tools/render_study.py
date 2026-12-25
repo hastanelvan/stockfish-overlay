@@ -11,10 +11,12 @@ import time
 from dataclasses import asdict, replace
 from pathlib import Path
 
+import chess
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QTabWidget
 
 from engine import EngineBinary
 from preferences import Options
@@ -92,11 +94,19 @@ def run(engine, output):
         grab(window, 'short-tr')
         dialog = SettingsDialog(window, window.options, binary, binary)
         grab(dialog, 'preferences')
+        tabs = dialog.findChild(QTabWidget)
+        tabs.setCurrentIndex(tabs.count() - 1)
+        grab(dialog, 'reference')
         dialog.close()
         editor = PositionDialog(
             window, window.options, [PositionChoice(study.board, True, True)], from_image=True
         )
         grab(editor, 'position')
+        editor.close()
+        editor = PositionDialog(
+            window, window.options, [PositionChoice(chess.Board(), True, learned_start=True)], from_image=True
+        )
+        grab(editor, 'unfamiliar')
         editor.close()
         window.language.toggle_button.click()
         window.resize(960, 680)

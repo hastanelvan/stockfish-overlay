@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import chess
 from PySide6.QtCore import QRectF, QSignalBlocker, Qt
@@ -195,6 +196,7 @@ class SettingsDialog(QDialog):
         self.options = options
         self.binary = binary
         self.bundled = bundled
+        self.reference: Path | None = None
         self.controls = {}
         tr = self.tr_text
         self.setWindowTitle(tr('Study settings'))
@@ -288,6 +290,31 @@ class SettingsDialog(QDialog):
                 True,
             )
         )
+        images = page('Images')
+        images.addRow(label(tr('Piece theme reference image'), 'title'))
+        images.addRow(
+            label(
+                tr(
+                    'For unfamiliar pieces, choose a separate picture of the standard starting position. Either side may face you.'
+                ),
+                'muted',
+                True,
+            )
+        )
+        self.reference_button = QPushButton(tr('Choose a piece theme image…'))
+        self.reference_button.clicked.connect(self.choose_reference)
+        images.addRow(self.reference_button)
+        self.reference_name = label('', 'muted', True)
+        images.addRow(self.reference_name)
+        images.addRow(
+            label(
+                tr(
+                    'Apply replaces the shared piece reference for study and tracking. Check every starting square first. The image is not saved.'
+                ),
+                'muted',
+                True,
+            )
+        )
         buttons, _ = dialog_buttons(self, tr, 'Apply')
         layout.addWidget(buttons)
         self.resize(512, min(520, max(336, self.screen().availableGeometry().height() - 56)))
@@ -308,6 +335,18 @@ class SettingsDialog(QDialog):
     def use_bundled(self):
         self.binary = self.bundled
         self.update_engine()
+
+    def choose_reference(self):
+        tr = self.tr_text
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            tr('Choose a standard starting position'),
+            '',
+            tr('Images (*.png *.jpg *.jpeg *.bmp *.webp *.gif)'),
+        )
+        if path:
+            self.reference = Path(path)
+            self.reference_name.setText(self.reference.name)
 
     def values(self):
         changes = {}
@@ -361,6 +400,16 @@ class PositionDialog(QDialog):
                     True,
                 )
             )
+        self.verified = QCheckBox(tr('I checked the position against the image.'))
+        self.verified.toggled.connect(self.validate)
+        self.assumption = label(
+            tr(
+                'Unfamiliar pieces. The preview assumes a standard opening. Verify every piece or correct the FEN.'
+            ),
+            'warning',
+            True,
+        )
+        form.addWidget(self.assumption)
         self.orientation = QComboBox()
         self.orientation.setAccessibleName(tr('Orientation'))
         for choice in choices:
@@ -381,8 +430,9 @@ class PositionDialog(QDialog):
         self.fen.setAccessibleName(tr('Complete FEN'))
         self.fen.setTabChangesFocus(True)
         self.fen.setFixedHeight(92)
-        self.fen.textChanged.connect(self.validate)
+        self.fen.textChanged.connect(self.position_changed)
         form.addWidget(self.fen)
+        form.addWidget(self.verified)
         self.warning = label('', 'warning', True)
         form.addWidget(self.warning)
         form.addStretch()
@@ -401,12 +451,19 @@ class PositionDialog(QDialog):
 
     def load_choice(self, index):
         choice = self.choices[index]
+        self.verified.setVisible(choice.learned_start)
+        self.assumption.setVisible(choice.learned_start)
         fields = choice.board.fen(en_passant='fen').split()
         if choice.unknown_turn:
             fields[1] = '?'
         self.flipped = choice.flipped
         self.preview.set_position(choice.board, self.flipped)
         self.fen.setPlainText(' '.join(fields))
+        self.position_changed()
+
+    def position_changed(self):
+        with QSignalBlocker(self.verified):
+            self.verified.setChecked(False)
         self.validate()
 
     def set_turn(self, index):
@@ -434,4 +491,6 @@ class PositionDialog(QDialog):
         else:
             self.preview.set_position(self.result_board, self.flipped)
             self.warning.clear()
+            if self.choices[self.orientation.currentIndex()].learned_start and not self.verified.isChecked():
+                self.result_board = None
         self.ok.setEnabled(self.result_board is not None)

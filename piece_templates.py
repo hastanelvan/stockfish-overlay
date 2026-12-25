@@ -48,8 +48,8 @@ def template_sets(extractor):
     return (references,)
 
 
-def import_reference_image(filename, black_bottom=False, profile_path=None):
-    """Learn a piece set from a separate picture of its standard starting board."""
+def read_reference_image(filename, black_bottom=None, *, profile_path=None):
+    """Decode a single reference, without changing the previous profile."""
     from recognition import load_image, locate_image
     from tracker import BoardTracker, CalibrationError
 
@@ -59,13 +59,25 @@ def import_reference_image(filename, black_bottom=False, profile_path=None):
     bank = None
     if width == height and min(width, height) >= 160:
         try:
-            bank = BoardTracker.learn_reference(pixels, black_bottom)
+            bank = BoardTracker.learn_reference(pixels, black_bottom, profile_path=profile_path)
         except CalibrationError:
             pass  # A square screenshot can still contain a border or surrounding UI.
     if bank is None:
-        bank = BoardTracker.learn_reference(locate_image(pixels).pixels, black_bottom)
+        bank = BoardTracker.learn_reference(locate_image(pixels).pixels, black_bottom, profile_path=profile_path)
+    return bank
+
+
+def save_reference(profile_path, bank):
+    from tracker import BoardTracker, CalibrationError
+
     try:
-        BoardTracker.save_profile(profile_path, bank)
+        BoardTracker.save_profile(profile_path, bank, reference=True)
     except OSError as exc:
         raise CalibrationError(Message('Could not save piece theme: {}', exc)) from exc
+
+
+def import_reference_image(filename, black_bottom=False, profile_path=None):
+    """Learn a piece set from a separate picture of its standard starting board."""
+    bank = read_reference_image(filename, black_bottom, profile_path=profile_path)
+    save_reference(profile_path, bank)
     return bank

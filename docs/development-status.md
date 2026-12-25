@@ -407,3 +407,30 @@ coverage across five vision modules (`vision-confirm1.log`,
 reviewer's JPEG and badge regressions are covered. A separate false
 opening learned from symmetric rook and knight exchanges can contaminate
 future imports. Isolate provisional profiles before accepting the UI.
+
+### Reference integrity and offline calibration
+
+`4177fba` contains the two-observation visibility check. On that revision,
+a legal 24-ply sequence with both pairs of rooks and knights exchanged
+silently became a new game, including castling rights. Tracking now holds
+unfamiliar pieces for a deliberate reference. Study requires checking the
+image after any edit. Both applications ignore inferred caches, keep previous
+history and can import an explicit starting image in either orientation.
+The Images settings page works without capture. Both entry points check the
+previous profile before replacing it. An unrecognized set still depends on
+an accurate user-supplied opening.
+
+The independent audit reproduced the problem and verified both orientations,
+cache isolation, cancellation, JPEG quality 83 and a four-ply resumption with
+en passant (`vision-trust-review-6625f5`). It also identified a second explicit
+import that overwrote a correct profile. The regression failed in both
+orientations (`reference-override-red.log`). After correction, 105 checks
+passed with 90% branch-inclusive coverage of nine modules
+(`theme-override-final1.log`). The follow-up focus test and 55 overlapping
+checks passed after repeated scans stopped hiding the active button
+(`focus-theme-red1.log`, `theme-focus-final2.log`). The first combined command
+also misspelled the language test module. Corrected runs include `test_language`.
+The calibration controls were rendered offscreen at four scales from 100%
+through 200% (`ui-calibration*`). Native interaction remains pending.
+Investigate dark notifications that resemble the underlying ink and compact
+labels covering part of a bishop in the 960 × 458 study view.

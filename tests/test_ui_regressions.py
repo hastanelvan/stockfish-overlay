@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 
 from app import Analyzer, MainWindow
 from auto_app import AutoWindow
-from tracker import CalibrationError
+from tracker import BoardTracker, CalibrationError
 from test_tracker import render
 
 
@@ -84,6 +84,7 @@ class UiRegressionTests(unittest.TestCase):
         window.profile_path = Path(directory.name) / 'theme.npz'
         window.running = window.board_visible = True
         initial = render(chess.Board())
+        BoardTracker.save_profile(window.profile_path, BoardTracker.learn_reference(initial), reference=True)
         window.read_position(initial)
         window.last_capture_ok = True
         with patch.object(Analyzer, 'start'):
@@ -129,6 +130,8 @@ class UiRegressionTests(unittest.TestCase):
                 try:
                     window.profile_path = Path(directory) / 'theme.npz'
                     window.running = window.board_visible = True
+                    bank = BoardTracker.learn_reference(render(chess.Board()))
+                    BoardTracker.save_profile(window.profile_path, bank, reference=True)
                     window.read_position(render(chess.Board()))
                     board = window.tracker.board
                     board.push_san('Nf3')

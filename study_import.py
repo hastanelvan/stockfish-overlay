@@ -49,10 +49,12 @@ def recognize_file(path: Path, profile: Path) -> list[PositionChoice]:
 class DocumentReader(QThread):
     """The GUI adopts an entire validated result after finished, or leaves its study intact."""
 
-    def __init__(self, path: Path, profile: Path):
+    def __init__(self, path: Path, profile: Path, *, reference=False):
         super().__init__()
         self.path = path
         self.profile = profile
+        self.reference = reference
+        self.reference_bank = None
         self.error = None
         self.study: Study | None = None
         self.choices: list[PositionChoice] = []
@@ -61,7 +63,13 @@ class DocumentReader(QThread):
         try:
             if self.isInterruptionRequested():
                 return
-            if self.path.suffix.lower() in IMAGE_TYPES:
+            if self.reference:
+                from board_locator import configure_vision
+                from piece_templates import read_reference_image
+
+                configure_vision()
+                self.reference_bank = read_reference_image(self.path, profile_path=self.profile)
+            elif self.path.suffix.lower() in IMAGE_TYPES:
                 self.choices = recognize_file(self.path, self.profile)
                 if (
                     len(self.choices) == 1
