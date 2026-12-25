@@ -1,0 +1,129 @@
+import unittest
+
+import chess
+import chess.engine
+
+from analysis import Evaluation, Iteration, Snapshot
+from engine import resource_options
+from positions import legal_move, parse_fen
+
+
+class EvaluationTests(unittest.TestCase):
+    def test_white_perspective_for_both_turns(self):
+        for pov, score, label in (
+            (False, chess.engine.Cp(20), '-0.2'),
+            (True, chess.engine.Cp(140), '+1.4'),
+            (False, chess.engine.Cp(-3), '+0.03'),
+            (True, chess.engine.Cp(0), '0.0'),
+            (True, chess.engine.Mate(3), 'M3'),
+            (False, chess.engine.Mate(5), '-M5'),
+            (True, chess.engine.Mate(0), '0-1'),
+            (True, chess.engine.MateGiven, '1-0'),
+        ):
+            with self.subTest(label=label):
+                result = Evaluation.from_score(chess.engine.PovScore(score, pov))
+                self.assertEqual(result.text, label)
+
+    def test_scale_is_symmetric_monotone_and_bounded(self):
+        values = [Evaluation(cp=cp).white_fraction for cp in (-32000, -200, 0, 200, 32000)]
+        self.assertEqual(values, sorted(set(values)))
+        self.assertGreater(values[0], 0)
+        self.assertLess(values[-1], 1)
+        self.assertAlmostEqual(values[1] + values[-2], 1)
+        self.assertEqual(values[2], 0.5)
+        self.assertEqual(Evaluation(mate=3).white_fraction, 1)
+        self.assertEqual(Evaluation(mate=-3).white_fraction, 0)
+        for fields in ({}, {'cp': 0, 'mate': 1}, {'result': '*'}):
+            with self.assertRaises(ValueError):
+                Evaluation(**fields)
+
+    def test_terminal_outcomes_and_claimable_draw(self):
+        for fen, outcome, fraction in (
+            ('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1', '1-0', 1),
+            ('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1', '1/2-1/2', 0.5),
+            ('7k/8/8/8/8/8/8/K7 w - - 0 1', '1/2-1/2', 0.5),
+            ('8/8/8/8/8/1k6/1q6/K7 w - - 0 1', '0-1', 0),
+            ('7k/8/8/8/8/8/R7/K7 w - - 150 79', '1/2-1/2', 0.5),
+        ):
+            with self.subTest(fen=fen):
+                board = parse_fen(fen)
+                snapshot = Snapshot.terminal(board)
+                self.assertEqual(snapshot.evaluation.text, outcome)
+                self.assertEqual(snapshot.evaluation.white_fraction, fraction)
+                self.assertEqual(snapshot.lines, ())
+                with self.assertRaises(ValueError):
+                    legal_move(board, 'a2b2')
+        board = chess.Board()
+        for cycle in range(4):
+            for san in ('Nf3', 'Nf6', 'Ng1', 'Ng8'):
+                board.push(legal_move(board, san))
+            if cycle == 1:
+                self.assertTrue(board.can_claim_draw())
+                self.assertIsNone(Snapshot.terminal(board))
+        self.assertEqual(Snapshot.terminal(board).outcome.termination, chess.Termination.FIVEFOLD_REPETITION)
+
+    def test_rank_is_side_relative_independent_of_training_choice(self):
+        board = chess.Board()
+        board.push_san('e4')
+        iteration = Iteration(board, 4)
+        for rank, move, score in (
+            (1, 'e5', chess.engine.Cp(20)),
+            (2, 'd5', chess.engine.Cp(-20)),
+            (3, 'c5', chess.engine.Mate(-4)),
+            (4, 'Nc6', chess.engine.Mate(1)),
+        ):
+            iteration.add(dict(multipv=rank, depth=9, pv=[board.parse_san(move)],
+                               score=chess.engine.PovScore(score, chess.WHITE)))
+        snapshot = iteration.snapshot(board.parse_san('Nc6'), 3)
+        self.assertEqual([line.san for line in snapshot.lines], ['c5', 'd5', 'e5'])
+        self.assertEqual(snapshot.recommended.san, 'Nc6')
+        self.assertEqual(snapshot.evaluation.text, '-M4')
+        self.assertEqual(snapshot.recommended.evaluation.text, 'M1')
+        self.assertEqual(snapshot.fen, board.fen())
+
+    def test_missing_scores_and_bad_or_duplicate_lines(self):
+        board = chess.Board()
+        iteration = Iteration(board, 3)
+        e4 = board.parse_san('e4')
+        d4 = board.parse_san('d4')
+        iteration.add({})
+        iteration.add(dict(multipv=4, depth=22, pv=[d4]))
+        iteration.add(dict(pv=[chess.Move.null()]))
+        iteration.add(dict(depth=9, pv=[e4, chess.Move.from_uci('e7e5'), chess.Move.null()],
+                           lowerbound=True, score=chess.engine.PovScore(chess.engine.Cp(70), True)))
+        iteration.add(dict(depth=8, pv=[d4]))
+        iteration.add(dict(depth=9, multipv=2, pv=[e4]))
+        result = iteration.snapshot(e4, 3)
+        self.assertIsNone(result.evaluation)
+        self.assertEqual(len(result.lines), 1)
+        self.assertEqual(result.lines[0].pv, ('e4', 'e5'))
+        self.assertEqual(board.fen(), chess.STARTING_FEN)
+        with self.assertRaises(ValueError):
+            iteration.snapshot(chess.Move.null(), 1)
+        self.assertIsNone(Iteration(board, 3).snapshot(e4, 3).evaluation)
+
+    def test_stockfish_incomplete_sweep_retains_last_coherent_depth(self):
+        board = chess.Board()
+        iteration = Iteration(board, 3)
+        for rank, san in enumerate(('e4', 'd4', 'Nf3'), 1):
+            iteration.add(dict(multipv=rank, depth=13, pv=[board.parse_san(san)],
+                               score=chess.engine.PovScore(chess.engine.Cp(30-rank), True)))
+        choice = board.parse_san('d4')
+        iteration.add(dict(depth=14, pv=[choice], upperbound=True,
+                           score=chess.engine.PovScore(chess.engine.Cp(6), True)))
+        iteration.add(dict(depth=13, multipv=2, pv=[choice]))
+        iteration.finish(choice)
+        result = iteration.snapshot(choice, 3)
+        self.assertEqual([line.depth for line in result.lines], [13, 13, 13])
+        self.assertEqual(result.recommended.evaluation.cp, 28)
+
+    def test_resource_caps(self):
+        class TestEngine:
+            options = {
+                'Threads': chess.engine.Option('Threads', 'spin', 1, 1, 32, None),
+                'Hash': chess.engine.Option('Hash', 'spin', 16, 8, 1024, None),
+            }
+        self.assertEqual(resource_options(TestEngine, 2, 64), {'Threads': 2, 'Hash': 64})
+        for threads, memory in ((0, 8), (17, 128), (1, 4), (2, 513)):
+            with self.assertRaises(ValueError):
+                resource_options(TestEngine, threads, memory)

@@ -20,7 +20,7 @@ class GuiSmokeTests(unittest.TestCase):
     def test_close_during_analysis_reaps_engine_and_ignores_queued_results(self):
         app = QApplication.instance() or QApplication([])
         engine_path = os.environ['STOCKFISH_TEST_ENGINE']
-        popen = chess.engine.SimpleEngine.popen_uci
+        popen = chess.engine.SimpleEngine.popen
         engines = []
 
         def open_engine(*args, **kwargs):
@@ -31,7 +31,7 @@ class GuiSmokeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             settings = QSettings(str(Path(folder) / 'ui.ini'), QSettings.Format.IniFormat)
             with patch('app.QSettings', return_value=settings), patch('auto_app.QSettings', return_value=settings), \
-                    patch('chess.engine.SimpleEngine.popen_uci', side_effect=open_engine):
+                    patch('chess.engine.SimpleEngine.popen', side_effect=open_engine):
                 for kind in (MainWindow, AutoWindow):
                     with self.subTest(mode=kind.__name__):
                         window = kind()

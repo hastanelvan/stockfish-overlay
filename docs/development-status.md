@@ -1,0 +1,78 @@
+# Engineering checkpoint
+
+## Phase 0 · 2026-12-25
+
+Local branch `feature/v0.2.0-quality` started at `a38983f` (v0.1.0-beta.3). Commit
+`9c77c7f` preserves the owner's 14 tracked changes and previously untracked roadmap.
+No prior staged changes or stashes were present. The owner backup in
+`%LOCALAPPDATA%\StockfishOverlay\checkpoints\20261225-094217` matched the base, status,
+binary diff and roadmap. SHA-256 of the diff starts with `d88643271db6ece1` and the
+roadmap with `cf950997e9ed30fe`. A reverse check succeeded without applying anything.
+All 29 source and asset files were also copied and hashed separately.
+
+Raw local evidence is under `%LOCALAPPDATA%\Temp\sfo-v1-944164b8` for this run. This is a
+temporary location. The checkout is under OneDrive. Output, build environments and fixtures
+use separate folders to reduce lock contention. A sync client can still deny a rename on
+an open file. Preserve the old file and report the failure. Never operate on a different
+project's environment or a live desktop for testing.
+
+| Windows x64 CPython 3.15.2 · Qt offscreen · Stockfish 19 | Passed | Failed | Skipped | Seconds | Evidence |
+| --- | ---: | ---: | ---: | ---: | --- |
+| beta.3 from Git archive | 51 | 0 | 0 | 44.934 | `beta3-tests.log` |
+| Preserved working tree | 65 | 0 | 1 | 51.587 | `owner-tests.log` |
+
+The directory-symlink test requires a Windows privilege unavailable here. Junctions, including
+a dangling target and a parent alias, ran. Stockfish archive SHA-256 matched the CI pin and
+the upstream release metadata. Only the named engine member was extracted for testing.
+The existing environment has chess 1.11.2, NumPy 2.5.5, opencv-python-headless 4.14.0.94,
+PySide6 Essentials and shiboken6 6.12.1. These results cover synthetic fixtures and offscreen
+event delivery. No interactive use, clean system install or hosted run is implied.
+
+The preserved snapshot already fixes section boundaries for changed rights and hidden
+corrections, tied promotion sequences, failed initial capture, detector close waits, manual
+quit fallback and several environment alias cases. See the [original evidence](../ROADMAP.md#phase-1-validation).
+
+### Audit register at intake
+
+| Severity and category | Reproduction or inspection | Acceptance |
+| --- | --- | --- |
+| High · confirmed chess defect | Partial FEN, duplicate rights and zero fullmove normalized silently. A missing king reached fake UCI. | Standard six-field import, structurally valid board and bounded counters before analysis. |
+| High · confirmed engine defect | A later PV without a score inherited the previous move's +0.90. A bound hid a subsequent exact score. | Scores and moves come from the same record. Keep depth, side, terminal state and practice choice explicit. |
+| High · confirmed lifecycle defect | New engine path or failed search left the old manual result. Late suggestions replaced a hidden-board warning. Stop retained a child engine. | Invalidate stale success and failure, cancel work and prove process exit. |
+| High · confirmed vision defect | Covering e2 for six ticks erased a pawn. Flipping after a double push lost legal en passant. Flipping after fivefold repetition lost the draw. | Suspend on obstruction. Preserve the full position over visual changes. |
+| High · confirmed recognition defect | Two boards returned an arbitrary location. A flipped start was legal backwards. A covered king was learned as a new piece. | Reject competing boards and unknown direction. Protect theme integrity. |
+| Medium · confirmed recovery defect | A four-pixel shift left the old crop at confidence 1. A truncated theme archive raised BadZipFile. | Refit drift and tolerate corrupt caches. |
+| High · potential installer/security defect | Discovery can probe a linked environment before the later install check. Dependency ranges permit unaudited versions. | Exercise checks before probing and verify inputs through installation and recovery. |
+| Medium · architectural weakness | UI owns parsing, engine policy, presentation and capture timing. | Unit-test independent state, engine, and recognition contracts. |
+| Medium · performance risk | Repeated color masks, grid fitting and square features process large images. | Profile comparable workloads before optimization. |
+| High · licensing gap | MIT project sources import GPL chess. Qt binaries and piece artwork add obligations. | Verify license texts, attribution and corresponding source for actual contents before publishing. |
+| High · missing features | No internal playable study board, PGN workflow, evaluation bar, scored rank markers or self-contained delivery. | Gates 8–13 in the roadmap. |
+| Medium · documentation | Historical checks cover older artifacts. | Publish precise current scope, verification and unresolved risks locally. |
+
+Independent reproductions are in `vision-audit-bb51b5` and `lifecycle-audit-cd2512`.
+Next work starts with state validation and engine lifecycle, followed by recognition recovery
+and the study board. Native desktop, clean Windows, hosted CI and full-duration soak remain open.
+
+## Phase 1 · Chess and UCI
+
+The first program checkpoint after `9c77c7f` adds standard FEN validation, legal move
+input, a separate UCI worker, per-record analysis, deadlines, cancellation, stale-result
+guards and retry. The last complete search depth is retained when it includes the selected
+move. The practice recommendation and objective ranks are distinct. A first regression
+run reproduced 17 assertion failures. Recorded UCI cases exposed score inheritance,
+mixed depths, missing cancellation and delayed quit. Incomplete engine sweeps caused a
+real Stockfish test failure during coverage. After the fix 90 searches at three strengths
+and three time limits each returned three legal choices at one depth and the child exited 0.
+
+The Windows 3.15.2 coverage rerun passed 84 tests with one privilege skip (64.894 s,
+85% branch-inclusive across the measured modules). A startup timeout also produced a
+ResourceWarning. The handshake now waits for child termination before closing the loop.
+The repeated seven-process trace showed no remaining children or ResourceWarning and
+all 41 targeted tests passed in 27.734 s. Python 3.15 still warns about two deprecated
+asyncio APIs inside chess 1.11.2. Python 3.16 is outside the supported matrix.
+
+Evidence includes `repro2-position.log`, `repro-uci.log`, `real-uci-sweeps.log`,
+`engine-sweeps2.log`, `phase1-engine2.log`, `resources-1.log`, `resources-2.log`,
+`engine-confirm.log` and `bench-owner.json`. The independent installer review confirmed
+pre-check probing of linked environment and Scripts entries, and duplicated aliases
+(`installer-review-83574439`). Those fixes and packaging input verification are next.

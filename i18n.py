@@ -5,6 +5,15 @@ from PySide6.QtWidgets import QPushButton
 
 
 TURKISH = {
+    'Retry engine': 'Motoru yeniden dene',
+    'Analysis paused.': 'Analiz duraklatıldı.',
+    'Validating board…': 'Tahta doğrulanıyor…',
+    'Engine response timed out.': 'Motor yanıtı zaman aşımına uğradı.',
+    'Engine shutdown error: {}': 'Motor kapatılırken hata oluştu: {}',
+    'Invalid search limits.': 'Geçersiz arama sınırları.',
+    'Unsupported engine setting: {}': 'Desteklenmeyen motor ayarı: {}',
+    'Enter a complete six-field FEN.': 'Altı alanın tamamını içeren bir FEN gir.',
+    'Analysis settings changed. Analyze again.': 'Analiz ayarları değişti. Yeniden analiz et.',
     'Full strength': 'Tam güç',
     '3500 Elo (full strength if unsupported)': '3500 Elo (desteklenmezse tam güç)',
     'This engine supports {}–{} Elo.': 'Bu motor {}–{} Elo aralığını destekliyor.',

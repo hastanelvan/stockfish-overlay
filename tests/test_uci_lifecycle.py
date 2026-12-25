@@ -1,0 +1,114 @@
+"""Exercise actual child pipes and cleanup, without a desktop or external engine."""
+import gc
+import sys
+import tempfile
+import time
+import unittest
+import warnings
+from pathlib import Path
+
+import chess
+from PySide6.QtWidgets import QApplication
+
+from app import Analyzer, EngineSession
+
+
+class UciLifecycleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def launch(self, mode, **options):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        signal_path = Path(folder.name) / 'ready'
+        command = [sys.executable, '-I', '-B', str(Path(__file__).with_name('uci_fixture.py')),
+                   mode, str(signal_path)]
+        session = EngineSession()
+        self.addCleanup(session.close)
+        worker = Analyzer(chess.Board(), command, 0.1, session, multipv=3, **options)
+        results, errors = [], []
+        worker.variations.connect(results.append)
+        worker.failure.connect(errors.append)
+        return session, worker, results, errors, signal_path
+
+    def test_scores_belong_to_the_same_record_as_the_pv(self):
+        for mode, score in (('partial', 'No evaluation'), ('bound', '+0.10')):
+            with self.subTest(mode=mode):
+                session, worker, results, errors, _ = self.launch(mode)
+                worker.run()
+                self.assertFalse(errors)
+                self.assertEqual(results[0][0]['uci'], 'd2d4')
+                self.assertEqual(results[0][0]['score'], score)
+                child = session.engine
+                session.close()
+                self.assertEqual(child.returncode.result(timeout=3), 0)
+
+    def test_mixed_depth_never_combines_two_iterations(self):
+        _, worker, results, errors, _ = self.launch('mixed')
+        worker.run()
+        self.assertFalse(errors)
+        self.assertEqual(results[0][0]['uci'], 'g1f3')
+        self.assertTrue(all(r['score'] not in ('+0.60', '+0.40') for r in results[0]))
+
+    def test_crash_is_reported_without_suggestions_and_session_recovers(self):
+        session, worker, results, errors, _ = self.launch('crash')
+        worker.run()
+        self.assertEqual(len(errors), 1)
+        self.assertFalse(results)
+        next_command = [*worker.executable[:-2], 'normal', '']
+        retry = Analyzer(chess.Board(), next_command, 0.1, session)
+        retry.variations.connect(results.append)
+        retry.run()
+        self.assertEqual(results[0][0]['uci'], 'e2e4')
+
+    def test_handshake_and_bestmove_timeouts(self):
+        for mode in ('startup_stall', 'stall'):
+            with self.subTest(mode=mode):
+                session, worker, results, errors, _ = self.launch(mode)
+                session.timeout = 1
+                start = time.monotonic()
+                with warnings.catch_warnings(record=True) as captured:
+                    warnings.simplefilter('always', ResourceWarning)
+                    worker.run()
+                    gc.collect()
+                self.assertFalse([w for w in captured if issubclass(w.category, ResourceWarning)])
+                self.assertLess(time.monotonic() - start, 6)
+                self.assertEqual(errors, ['Engine response timed out.'])
+                self.assertFalse(results)
+                self.assertIsNone(session.engine)
+
+    def test_quit_fallback_reaps_process(self):
+        session, worker, results, errors, _ = self.launch('quit_stall')
+        worker.run()
+        self.assertFalse(errors)
+        child = session.engine
+        started = time.monotonic()
+        session.close()
+        self.assertIsNotNone(child.returncode.result(timeout=3))
+        self.assertLess(time.monotonic() - started, 3)
+        self.assertIsNone(session.engine)
+        session.close()
+
+    def test_cancel_stops_search_and_drops_delayed_success(self):
+        for mode in ('stop', 'stall'):
+            with self.subTest(mode=mode):
+                session, worker, results, errors, path = self.launch(mode)
+                worker.start()
+                try:
+                    deadline = time.monotonic() + 6
+                    while not path.exists() and time.monotonic() < deadline:
+                        time.sleep(0.01)
+                    self.assertTrue(path.exists())
+                    child = session.engine
+                    worker.requestInterruption()
+                    self.assertTrue(worker.wait(3000))
+                    self.app.processEvents()
+                    self.assertFalse(results)
+                    self.assertFalse(errors)
+                    session.close()
+                    self.assertIsNotNone(child.returncode.result(timeout=3))
+                finally:
+                    if worker.isRunning():
+                        session.engine.close()
+                        self.assertTrue(worker.wait(12000))

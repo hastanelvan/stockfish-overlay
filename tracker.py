@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 
 from i18n import Message
+from positions import valid_castling
 import chess
 import numpy as np
 import cv2
@@ -386,6 +387,8 @@ class BoardTracker:
         standard = board.board_fen() == chess.STARTING_BOARD_FEN
         if castling is None:
             castling = 'KQkq' if standard else '-'
+        if not valid_castling(castling):
+            raise CalibrationError('Castling rights must use KQkq or -.')
         board.ep_square = None
         try:
             board.set_castling_fen(castling)
@@ -428,6 +431,11 @@ class BoardTracker:
         """Rebuild from visible pieces and any available last-move evidence."""
         board, _ = self._read_placement(self.features(image))
         return self._adopt(board, image, turn, castling)
+
+    def interrupt(self):
+        self._confirmed_frame = self.last_candidate = None
+        self.streak = self.missed = 0
+        self.last_position_matches = False
 
     def observe(self, image: np.ndarray) -> Recognition | None:
         """Return Recognition only when a *new* stable legal position is observed.

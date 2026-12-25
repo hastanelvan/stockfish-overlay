@@ -23,7 +23,7 @@ class StrengthTests(unittest.TestCase):
         worker = Analyzer(chess.Board(), 'engine', .1)
         errors = []
         worker.failure.connect(errors.append)
-        with patch('chess.engine.SimpleEngine.popen_uci', return_value=self.engine):
+        with patch('chess.engine.SimpleEngine.popen', return_value=self.engine):
             worker.run()
         self.assertEqual(errors, ['search failed'])
         self.engine.quit.assert_called_once()

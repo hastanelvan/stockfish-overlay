@@ -21,10 +21,11 @@ from PySide6.QtWidgets import (
 
 from i18n import InterfaceLanguage, Message
 from game_history import GameHistory
-from app import EngineSession, Analyzer, Overlay, RegionPicker, StrengthChooser, last_capture
+from app import Overlay, StrengthChooser
+from engine import Analyzer, EngineSession, last_capture
 from piece_templates import import_reference_image
 from tracker import BoardTracker, CalibrationError
-from board_locator import BoardLocator, BoardRegion, DetectionWorker
+from board_locator import BoardLocator, DetectionWorker
 
 
 class AutoWindow(QMainWindow):
@@ -155,6 +156,8 @@ class AutoWindow(QMainWindow):
         self.seconds.setRange(.1, 3.)
         self.seconds.setValue(.35)
         self.seconds.setSingleStep(.05)
+        self.seconds.valueChanged.connect(self.search_changed)
+        self.engine.textChanged.connect(self.search_changed)
         self.language.bind(self.seconds.setSuffix, ' s')
         row.addWidget(self.seconds)
         engine_card.addLayout(row)
@@ -178,9 +181,14 @@ class AutoWindow(QMainWindow):
         self.turn_label = label('')
         live_card.addWidget(self.turn_label)
         self.status = self.language.widget(QLabel, 'Ready. Open a board and start automatic tracking.')
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
         self.status.setMinimumHeight(56)
         live_card.addWidget(self.status)
+        self.retry_engine = self.language.widget(QPushButton, 'Retry engine')
+        self.retry_engine.clicked.connect(self.search_changed)
+        self.retry_engine.hide()
+        live_card.addWidget(self.retry_engine)
         history_header = QHBoxLayout()
         history_header.addWidget(label('Game history', 'section'), 1)
         open_folder = self.language.widget(QPushButton, 'Open history folder')
@@ -234,10 +242,16 @@ class AutoWindow(QMainWindow):
     def strength_changed(self):
         self.settings.setValue('elo', self.strength.currentData() or 0)
         self.settings.setValue('human_like', self.human_like.isChecked())
+        self.search_changed()
+
+    def search_changed(self):
         self.invalidate_analysis()
         self.request_analysis()
 
     def invalidate_analysis(self):
+        if self.worker and self.worker.isRunning():
+            self.worker.requestInterruption()
+        self.retry_engine.hide()
         self.generation += 1
         self.last_analyzed_fen = None
         self.pending_analysis = self.running
@@ -423,9 +437,17 @@ class AutoWindow(QMainWindow):
 
     def detection_failed(self, error, generation):
         if generation == self.locator_generation:
-            self.board_visible = False
-            self.overlay.hide()
+            self.suspend_tracking()
             self.language.bind(self.status.setText, Message('Board detection error: {}', error))
+
+    def suspend_tracking(self):
+        """Keep the verified chess state, discard transient visual and engine evidence."""
+        self.board_visible = self.last_capture_ok = False
+        self.candidate_region = None
+        self.candidate_count = 0
+        self.invalidate_analysis()
+        if self.tracker:
+            self.tracker.interrupt()
 
     def detection_finished(self):
         self.detect_worker = None
@@ -434,10 +456,7 @@ class AutoWindow(QMainWindow):
         if generation != self.locator_generation or not self.running:
             return
         if region is None:
-            self.candidate_region = None
-            self.candidate_count = 0
-            self.board_visible = False
-            self.overlay.hide()
+            self.suspend_tracking()
             self.language.bind(self.status.setText, 'Board hidden. Waiting for it to reappear.')
             return
         old = self.candidate_region
@@ -446,7 +465,11 @@ class AutoWindow(QMainWindow):
         self.candidate_region = region
         if self.candidate_count < 2:
             self.board_visible = False
-            self.overlay.hide()
+            self.last_capture_ok = False
+            self.invalidate_analysis()
+            if self.tracker:
+                self.tracker.interrupt()
+            self.language.bind(self.status.setText, 'Validating board…')
             return
         geometry, width, height = self.detect_geometry
         sx, sy = geometry.width()/width, geometry.height()/height
@@ -454,7 +477,8 @@ class AutoWindow(QMainWindow):
                      round(region.size*sx), round(region.size*sy))
         moved = self.overlay.board_area != rect
         if moved:
-            self.overlay.hide()
+            self.last_capture_ok = False
+            self.invalidate_analysis()
         self.region = region
         self.overlay.setGeometry(geometry)
         self.overlay.set_board(rect)
@@ -462,17 +486,16 @@ class AutoWindow(QMainWindow):
         try:
             image = self._screenshot()
             if BoardLocator.confidence(image) < .88:
-                self.board_visible = False
-                self.overlay.hide()
+                self.suspend_tracking()
                 return
             if self.tracker is None:
                 self.read_position(image)
             elif moved:
                 self.language.bind(self.status.setText, 'Board found at its new location. Tracking continues.')
-            # A hidden/moved board can have advanced. Observe before restoring arrows.
-            self.last_capture_ok = False
+            # An unchanged periodic locator result must not invalidate an in-flight
+            # search. The tracker checks piece changes on each capture tick.
         except (CalibrationError, ValueError) as exc:
-            self.overlay.hide()
+            self.suspend_tracking()
             self.language.bind(self.status.setText, Message('Reading position: {} If the piece theme differs, choose a reference image below.', exc))
 
     def _screenshot(self):
@@ -513,9 +536,12 @@ class AutoWindow(QMainWindow):
 
     def stop_tracking(self):
         self.timer.stop()
-        self.generation += 1
         self.locator_generation += 1
         self.running = False
+        self.invalidate_analysis()
+        self.last_capture_ok = False
+        if self.worker is None or not self.worker.isRunning():
+            self.engine_session.close()
         self.resync_retry = False
         self.board_visible = False
         self.region = None
@@ -530,6 +556,7 @@ class AutoWindow(QMainWindow):
         self.stop_button.setEnabled(False)
         self.pending_analysis = False
         self.last_analyzed_fen = None
+        self.language.bind(self.status.setText, 'Analysis paused.')
 
     def current_player_is_bottom(self):
         if not self.tracker:
@@ -538,11 +565,8 @@ class AutoWindow(QMainWindow):
         return self.tracker.board.turn == bottom_color
 
     def sync_arrow_turn(self):
-        if self.only_bottom.isChecked() and not self.current_player_is_bottom():
-            self.overlay.hide()
-        elif self.tracker:
-            self.last_analyzed_fen = None
-            self.pending_analysis = True
+        if self.tracker:
+            self.invalidate_analysis()
             self.request_analysis()
 
     def tick(self):
@@ -556,9 +580,7 @@ class AutoWindow(QMainWindow):
                 return
             image = self._screenshot()
             if BoardLocator.confidence(image) < .88:
-                self.board_visible = False
-                self.last_capture_ok = False
-                self.overlay.hide()
+                self.suspend_tracking()
                 self.language.bind(self.status.setText, 'The board moved or closed. Searching again.')
                 return
             if self.resync_retry:
@@ -567,9 +589,11 @@ class AutoWindow(QMainWindow):
                     self.resync_position()
                 return
             seen = self.tracker.observe(image)
+            was_ok = self.last_capture_ok
             self.last_capture_ok = self.tracker.last_position_matches
-            if not self.last_capture_ok:
-                self.overlay.hide()
+            if was_ok and not self.last_capture_ok:
+                self.invalidate_analysis()
+                self.language.bind(self.status.setText, 'Validating board…')
             if seen is not None:
                 if seen.moves:
                     self.record_moves(len(seen.moves))
@@ -587,8 +611,7 @@ class AutoWindow(QMainWindow):
                 if not self.only_bottom.isChecked() or self.current_player_is_bottom():
                     self.overlay.show()
         except (ValueError, CalibrationError) as exc:
-            self.last_capture_ok = False
-            self.overlay.hide()
+            self.suspend_tracking()
             self.language.bind(self.status.setText, Message('Image error: {}', exc))
         finally:
             self.busy_capture = False
@@ -607,6 +630,7 @@ class AutoWindow(QMainWindow):
         if self.only_bottom.isChecked() and not self.current_player_is_bottom():
             self.pending_analysis = False
             self.overlay.hide()
+            self.language.bind(self.status.setText, 'Analysis paused.')
             return
         fen = board.fen()
         if fen == self.last_analyzed_fen:
@@ -616,14 +640,32 @@ class AutoWindow(QMainWindow):
                                self.engine_session, multipv=3, elo=self.strength.currentData(),
                                human_like=self.human_like.isChecked(),
                                last_move=last_capture(board))
-        self.worker.variations.connect(lambda results, expected=fen, generation=self.generation: self.analysis_done(expected, results) if generation == self.generation else None)
-        self.worker.failure.connect(lambda error, gen=self.generation: self.language.bind(self.status.setText, Message('Engine error: {}', error)) if gen == self.generation else None)
+        self.worker.generation = self.generation
+        self.worker.variations.connect(self.variations_ready)
+        self.worker.failure.connect(self.engine_failed)
         self.worker.finished.connect(self.worker_finished)
         self.pending_analysis = False
+        self.language.bind(self.status.setText, 'Stockfish is analyzing…')
         self.worker.start()
 
+    def current_worker(self):
+        return (self.sender() is self.worker and self.worker is not None
+                and self.worker.generation == self.generation and self.running)
+
+    def variations_ready(self, results):
+        if self.current_worker():
+            self.analysis_done(self.worker.position.fen(), results)
+
+    def engine_failed(self, error):
+        if self.current_worker():
+            self.invalidate_analysis()
+            self.pending_analysis = False
+            self.retry_engine.show()
+            self.language.bind(self.status.setText, Message('Engine error: {}', error))
+
     def analysis_done(self, analyzed_fen, results):
-        if not self.tracker or self.tracker.board.fen() != analyzed_fen:
+        if (not self.running or not self.board_visible or not self.last_capture_ok
+                or not self.tracker or self.tracker.board.fen() != analyzed_fen):
             return  # Stale engine result from an earlier position.
         self.last_analyzed_fen = analyzed_fen
         if self.only_bottom.isChecked() and not self.current_player_is_bottom():
@@ -638,7 +680,11 @@ class AutoWindow(QMainWindow):
         self.language.bind(self.status.setText, Message('{} · {}', strength, suggestions) if strength else suggestions)
 
     def worker_finished(self):
-        if self.tracker and self.pending_analysis:
+        if self.sender() is not self.worker:
+            return
+        if not self.running:
+            self.engine_session.close()
+        elif self.tracker and self.pending_analysis:
             QTimer.singleShot(0, self.request_analysis)
 
     def closeEvent(self, event):
@@ -646,14 +692,14 @@ class AutoWindow(QMainWindow):
             event.ignore()
             return
         self.running = False
-        self.generation += 1
+        self.invalidate_analysis()
         self.locator_generation += 1
         self.timer.stop()
         self.overlay.close()
         if self.picker:
             self.picker.close()
         if self.worker and self.worker.isRunning():
-            self.worker.wait(11000)
+            self.worker.wait(1800)
         if self.worker and self.worker.isRunning():
             event.ignore()
             self.language.bind(self.status.setText, 'The engine is shutting down. Try closing again in a few seconds.')

@@ -1,4 +1,35 @@
-# Stockfish Overlay v0.2.0 engineering quality update
+# Stockfish Overlay · v1.0.0 development program
+
+The release target is a local Windows x64 chess study application. Its own board, recorded games,
+saved positions, screenshots and explicitly authorized practice sources are in scope. Never use
+an engine in a game that prohibits assistance. Publication, signing and hosted tests that require a
+push need a separate owner decision. [Current evidence and blockers](docs/development-status.md)
+determine release readiness.
+
+| Phase | Acceptance gate |
+| --- | --- |
+| 0 · Recovery | Check the owner's snapshot against independent recovery data. Run the tag and the snapshot in isolation. Record defects and retain the original work. |
+| 1 · Reliability | Validate complete standard FEN, legal moves, rights, outcomes and history. Reject stale engine results. Exercise cancellation, stalls, failures, shutdown and installer rollback. |
+| 2 · Recognition | Measure location and piece accuracy on labeled offline boards. Start when an authorized source is selected. Keep manual input available. |
+| 3 · Orientation | Use independent orientation evidence or legal continuity. Preserve the board and move stack across flips, DPI changes and resizing. Expose unresolved state. |
+| 4 · Recovery | Test displacement, occlusion, ambiguity and source changes. Clear indicators on the first uncertain frame and resume after validation. |
+| 5 · Performance | Keep reproducible raw workload data and machine metadata. Compare latency and resource use separately from the UCI process. |
+| 6 · Architecture | Compare Python, hybrid and full Rust desktop paths against measurements, testability, Windows integration and licensing. Record the decision before migrating. |
+| 7 · Boundaries | Separate state, persistence, vision, engine output, presentation and installation. Add focused static and coverage checks. |
+| 8 · Desktop | Review English and Turkish, scaling, keyboard navigation, contrast, errors, themes and first use. Distinguish offscreen evidence from native desktop checks. |
+| 9 · Evaluation | Use one White-perspective engine snapshot, signed scores, mate and terminal states. Test orientation, placement, sizing, visibility and invalidation. |
+| 10 · Candidates | Show up to three legal ranked lines with green, orange and red indicators, ranks, scores and accessible controls. Keep practice preferences separate. |
+| 11 · Study | Import and export FEN and PGN, replay saved history, navigate, explore legal moves, inspect variations and adjust resources offline. |
+| 12 · Security and licenses | Review inputs, dependency records, third-party notices, source obligations, temporary files, workflows and provenance. Block distribution on unresolved obligations. |
+| 13 · Windows delivery | Build and verify local portable and installer artifacts. Exercise clean install, upgrade, interruption, reinstall and uninstall in a disposable Windows environment. |
+| 14 · QA | Repeat the supported interpreter matrix, negative fixtures, engine integration, visual checks and independent review. Target 90% critical logic coverage and a full 24-hour isolated soak. |
+| 15 · Release | Reconcile documentation with artifacts, checksums, measurements and open risks. Prepare local commits only. Report each unverified gate. |
+
+Measurements precede optimization. Study and presentation depend on the state and engine contracts.
+Security review and independent testing run throughout. The following notes preserve the earlier
+quality work and describe its historical scope.
+
+## v0.2.0 engineering quality update
 
 ## Baseline
 
@@ -18,7 +49,7 @@ On Windows x64 CPython 3.15.2, `install.bat` installed the requirements and a se
 | Shutdown and errors | Exercise close with active workers, late results, engine failures and engine cleanup in both modes. Confirm that completed sessions release their engine. |
 | Verification | Reproduce each defect before editing production code. Add targeted regressions, rerun discovery with Stockfish and native Qt smoke, and report interpreter coverage, skips and residual risks. Preserve the required five-version Windows CI matrix. |
 
-**Owner-review checkpoint.** Review the working-tree diff, regression evidence and limits of local validation before authorizing Phase 2.
+**Owner-review checkpoint.** The master program authorizes ongoing local development and verification.
 
 ### Phase 1 validation
 
@@ -34,10 +65,10 @@ On Windows x64 CPython 3.15.2, `install.bat` installed the requirements and a se
 
 **Evidence limits.** The tests use rendered boards on one Windows machine. Castling and legal en-passant rights affect continuity. Move counters and an en-passant target with no legal capture do not distinguish positions for this purpose. Two different games can still present the same position or a plausible legal continuation while the board is hidden. An explicit new tracking session establishes a file boundary. An independent midgame read cannot recover repetition history.
 
-## Phase 2 · Broaden validation (proposed)
+## Earlier proposal · Broaden validation
 
 Replay owner-approved board samples across themes, scaling, interruptions and game changes. Record expected and observed moves, ambiguous frames and recovery outcomes. Acceptance requires reproducible inputs, per-case results and a disposition for every mismatch.
 
-## Phase 3 · Compatibility and release review (proposed)
+## Earlier proposal · Compatibility and release review
 
 Review all five required Windows CI jobs, installer recovery evidence, engine integration and native UI checks. Reconcile documentation against those results. Acceptance requires a recorded owner decision on outstanding risks and release readiness.
