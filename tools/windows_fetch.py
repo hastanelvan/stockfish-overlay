@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import shutil
+import os
 import sys
 import tempfile
 import urllib.request
@@ -29,23 +29,34 @@ def fetch(item: Input, cache: Path, opener):
         with item.open(cache):
             return 'verified'
     request = urllib.request.Request(item.url, headers={'User-Agent': 'Stockfish-Overlay-build/1.0'})
-    with tempfile.TemporaryFile(dir=cache) as scratch:
-        digest = hashlib.sha256()
-        size = 0
-        with opener.open(request, timeout=60) as response:
-            if response.status != 200 or urlsplit(response.geturl()).scheme != 'https':
-                raise ValueError('Expected a complete HTTPS response.')
-            while block := response.read(MIB):
-                size += len(block)
-                if size > 300 * MIB:
-                    raise ValueError(f'Oversized input {item.filename}')
-                digest.update(block)
-                scratch.write(block)
-        if digest.hexdigest() != item.sha256:
-            raise ValueError(f'Digest mismatch for {item.filename}.')
-        scratch.seek(0)
-        with target.open('xb') as output:
-            shutil.copyfileobj(scratch, output, MIB)
+    pending = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=cache, suffix='.partial', delete=False) as scratch:
+            pending = Path(scratch.name)
+            size = 0
+            with opener.open(request, timeout=60) as response:
+                if response.status != 200 or urlsplit(response.geturl()).scheme != 'https':
+                    raise ValueError('Expected a complete HTTPS response.')
+                while block := response.read(MIB):
+                    size += len(block)
+                    if size > 300 * MIB:
+                        raise ValueError(f'Oversized input {item.filename}')
+                    scratch.write(block)
+            scratch.flush()
+            os.fsync(scratch.fileno())
+            scratch.seek(0)
+            if hashlib.file_digest(scratch, 'sha256').hexdigest() != item.sha256:
+                raise ValueError(f'Digest mismatch for {item.filename}.')
+        # Windows rename is atomic within the volume and fails if a competing
+        # writer has already claimed the final name. Never replace their file.
+        if os.name == 'nt':
+            pending.rename(target)
+            pending = None
+        else:
+            os.link(pending, target)
+    finally:
+        if pending is not None:
+            pending.unlink(missing_ok=True)
     with item.open(cache):
         return 'downloaded'
 

@@ -41,6 +41,7 @@ REQUIRED = {
     'windows/direct-link.cmake',
     'tools/stockfish_archive.py',
     'tools/windows_bundle.py',
+    'tools/windows_dependencies.py',
     'tools/windows_sources.py',
     'tools/windows_runtime.py',
     'tools/windows_vision.py',

@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from tools import stockfish_archive
+from tools.msvc import REDIST, redistributables
 from tools.package_inputs import ROOT, Destination, Input, clean_name, digest, manifest, reparse
 from tools.windows_launcher import EXE
 from tools.windows_vision import SOURCE
@@ -18,14 +19,13 @@ PTH = 'python315.zip\n.\nLib\\site-packages\n..\\app\n'
 EMBED = set(
     """
     python.exe pythonw.exe python315.dll python3.dll python315.zip
-    vcruntime140.dll vcruntime140_1.dll LICENSE.txt
+    LICENSE.txt
     pyexpat.pyd select.pyd unicodedata.pyd _asyncio.pyd _bz2.pyd _ctypes.pyd _decimal.pyd
     _elementtree.pyd _hashlib.pyd _lzma.pyd _multiprocessing.pyd _overlapped.pyd _queue.pyd
     _socket.pyd _ssl.pyd _uuid.pyd _wmi.pyd _zoneinfo.pyd _zstd.pyd
-    libcrypto-3.dll libffi-8.dll libssl-3.dll libtommath.dll
+    libcrypto-3.dll libffi-8.dll libssl-3.dll
 """.split()
 )
-RUNTIME_CRT = {'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_2.dll'}
 QT = {
     'PySide6/' + name
     for name in """
@@ -87,8 +87,6 @@ def member(name: str, item: Input) -> str | None:
     if file.startswith('pyside6_'):
         if name in QT:
             return SITE + name
-        if name.startswith('PySide6/') and name.split('/', 1)[1] in RUNTIME_CRT:
-            return 'runtime/' + name.split('/', 1)[1]
         return None
     if file.startswith('shiboken6-') and name in SHIBOKEN:
         return SITE + name
@@ -122,7 +120,9 @@ def runtime(output: Destination, cache: Path):
             output.archive(item, cache, lambda path, item=item: member(path, item))
     text_file(output, 'runtime/python315._pth', PTH)
     text_file(output, 'runtime/qt.conf', '[Paths]\nPrefix = Lib/site-packages/PySide6\nPlugins = plugins\n')
-    required = {'runtime/' + name for name in EMBED | RUNTIME_CRT}
+    for name, checksum in REDIST.items():
+        copy_file(output, 'runtime/' + name, redistributables() / name, checksum)
+    required = {'runtime/' + name for name in EMBED | REDIST.keys()}
     required.update(SITE + name for name in QT | SHIBOKEN)
     required.update(
         (

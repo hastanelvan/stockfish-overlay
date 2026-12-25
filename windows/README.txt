@@ -1,8 +1,8 @@
 Stockfish Overlay  |  Windows x64  |  Local review build
 
 For offline study, training and explicitly permitted analysis only.
-Engine assistance in restricted games is prohibited. This unsigned build is
-under review. Do not publish or redistribute it. Keep Windows protections on.
+Engine assistance in restricted games is prohibited. Publication of this
+unsigned build is on hold. License rights are unchanged. Keep Windows protections on.
 
 1. Check the archive SHA-256 against a trusted copy of the checksum file.
 2. Extract the entire ZIP to a new, short, local folder with write access.
@@ -42,7 +42,8 @@ Türkçe  |  Windows x64  |  Yerel inceleme sürümü
 
 Yalnızca çevrimdışı çalışma, eğitim ve açıkça izin verilen analiz için
 kullanın. Motor desteğinin yasak olduğu oyunlarda kullanmayın. Bu sürüm
-imzasızdır. Yayımlamayın veya dağıtmayın. Windows korumalarını açık tutun.
+imzasızdır. Dağıtım incelemesi sürüyor. Lisans hakları saklıdır.
+Windows korumalarını açık tutun.
 
 Arşivin SHA-256 değerini güvenilir bir kopyayla karşılaştırın. ZIP'in tamamını
 yeni ve kısa bir yerel klasöre çıkarın. Stockfish Overlay.exe dosyasını açın.

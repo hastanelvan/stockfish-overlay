@@ -8,7 +8,9 @@ protection enabled and stop. Check the supplier and artifact independently.
 An adjacent checksum detects damage. A malicious replacement could also
 replace its checksum.
 
-Extract the whole portable ZIP into a new, short, local folder. Launch
+Target a serviced Windows 10 or 11 x64 desktop with the inbox
+[ICU library](https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-)
+required by Qt. Extract the whole portable ZIP into a new, short, local folder. Launch
 **Stockfish Overlay.exe** for offline study. It includes Stockfish 19,
 a private CPython 3.15.3 runtime, Qt and the application. There is no Python,
 Rust, account or network prerequisite for study. See
@@ -46,17 +48,19 @@ locations in [tools/msvc.py](../tools/msvc.py). It uses the locked CMake
 4.5.2 x64 archive in a private build directory. No global hooks or persistent
 PATH changes are required.
 
-The following PowerShell example uses a checkout with its own prepared
-`.venv`. For an unpacked companion set `$python` to a separate matching
-environment before running the commands from its `project` directory.
+The following PowerShell example defaults to a checkout with its own prepared
+`.venv`. For an unpacked companion first set `$buildPython` to a matching
+external environment's `python.exe`, then run the commands from `project`.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$python = (Resolve-Path -LiteralPath '.venv\Scripts\python.exe').Path
+if (-not (Get-Variable -Name buildPython -ErrorAction SilentlyContinue)) {
+    $buildPython = '.venv\Scripts\python.exe'
+}
+$python = (Resolve-Path -LiteralPath $buildPython).Path
 $work = Join-Path ([IO.Path]::GetTempPath()) ('sfo-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 $cache = Join-Path $work 'cache'
-$env:QT_QPA_PLATFORM = 'offscreen'
 & $python -I -B tools/windows_fetch.py --cache $cache
 if ($LASTEXITCODE) { throw 'Verify downloads and pins' }
 & $python -I -B tools/windows_vision.py --cache $cache --work "$work\cv"
@@ -90,6 +94,14 @@ and build tool archives must be supplied separately.
   path. A [Windows process job](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
   contains the interpreter and its children. Study uses the same Stockfish
   process for the evaluation bar, candidates and principal variations.
+* The builder stages six hash-locked VC145.CRT files from the installed
+  Visual Studio redistributable directory. The [app-local deployment](https://learn.microsoft.com/en-us/cpp/windows/choosing-a-deployment-method)
+  avoids a machine-wide prerequisite and makes the distributor responsible
+  for servicing these DLLs. Recheck the [supported toolset versions](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+  before each release. The build uses MSVC DUMPBIN to check ordinary and
+  delayed imports against packaged files and an explicit Windows list.
+  The embedded diagnostic checks actual load locations for all six DLLs.
+  These checks cannot establish coverage of every dynamic import at runtime.
 * The builder checks the staged files before and after two successful
   offscreen entries and one rejected argument. It exports the official
   network, verifies its own digest, then writes and rereads portable and

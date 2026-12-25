@@ -26,7 +26,15 @@ OPENCV = {
 }
 QT_MODULES = {'qtbase', 'qtimageformats', 'qtsvg', 'pyside-setup'}
 PYTHON_TEXTS = {
-    'Python-3.15.3.tar.xz': {'LICENSE', 'Doc/license.rst', 'Doc/copyright.rst', 'Modules/expat/COPYING'},
+    'Python-3.15.3.tar.xz': {
+        'LICENSE',
+        'Doc/license.rst',
+        'Doc/copyright.rst',
+        'Modules/expat/COPYING',
+        'Modules/_hacl/Hacl_Hash_MD5.c',
+        'Modules/_hacl/include/krml/FStar_UInt128_Verified.h',
+        'Lib/ctypes/macholib/README.ctypes',
+    },
     'expat-2.11.0.tar.gz': {'COPYING', 'AUTHORS'},
     'bzip2-1.0.8.tar.gz': {'LICENSE'},
     'libffi-3.4.4.tar.gz': {'LICENSE'},
@@ -144,6 +152,16 @@ def python_notices(output: Destination, cache: Path, inputs: dict[str, Input]):
         content = collect(item, cache, expected.__contains__)
         if set(content) != expected:
             raise ValueError(f'Incomplete notices for {name}.')
+        for path in content:
+            if path.startswith('Modules/_hacl/'):
+                notice, closing, _ = content[path].partition('*/')
+                if not closing or not notice.startswith('/*') or 'Copyright' not in notice:
+                    raise ValueError(f'Check upstream notice {path}.')
+                content[path] = notice + closing + '\n'
+        if name.startswith('Python-'):
+            for required in ('HACL* Contributors', 'Permission is hereby granted', 'Bob Ippolito'):
+                if not any(required in notice for notice in content.values()):
+                    raise ValueError(f'Incomplete CPython credit: {required}.')
         title = name.removesuffix('.tar.gz').removesuffix('.tar.xz')
         text_file(output, 'licenses/python/' + title + '.txt', combine(item, content))
 

@@ -9,6 +9,22 @@ from pathlib import Path
 TOOLSET = '14.52.37025'
 SDK = '10.0.26100.0'
 
+# Signed x64 files in the VS 2026 redistributable directory (14.52.37029.0).
+# Keep these in step with the compiler and review updates before changing pins.
+REDIST = {
+    'concrt140.dll': '8efda0374a4b4df975feeefbea3d86cafdd36802a0144c3d261295bd268071c7',
+    'msvcp140_1.dll': '1c6522f4d005539109aa040f063659704bfda94a224142f50942573cfbcf7ec9',
+    'msvcp140_2.dll': '56318c983acc3914f8523be61f6b1f1c91e6c1ae4b6c531169882aa59baaec6b',
+    'msvcp140.dll': '59d325227321d52b9a523ea401ce6787a5d59f78229a0ff3a6f124e5d3445685',
+    'vcruntime140_1.dll': 'a14b4a42a2c6df04d6d53a8340816023d953406f7f3d94996c7cab30c414ff63',
+    'vcruntime140.dll': 'eb1ee979bf02324712346e5bdbfc59c785388bc50d18cc2688aae4b0734915a0',
+}
+
+
+def redistributables() -> Path:
+    base = Path(os.environ['ProgramFiles(x86)'])
+    return base / 'Microsoft Visual Studio/18/BuildTools/VC/Redist/MSVC' / TOOLSET / 'x64/Microsoft.VC145.CRT'
+
 
 def environment(temp: Path) -> dict[str, str]:
     if sys.platform != 'win32':

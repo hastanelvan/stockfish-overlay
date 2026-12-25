@@ -259,3 +259,24 @@ Two offscreen stability runs remain in progress in separate private copies.
 22 h 30 min. `study-soak-ee74f63/measurements.jsonl` covers the embedded
 study sample for a planned 20 h 30 min. Neither constitutes a 24-hour test
 or a test of any later revision.
+
+## Phase 13 · Independent review of the first standalone sample
+
+At `bdd9e00`, a clean checkout build and a separate rebuild from its source
+companion produced identical ZIP checksums (`bdd9e00-01/review.json` and the
+Unicode-path sibling). **Superseded sample**. Review found an undeclared
+dependency on the host's Concurrency Runtime, a partial cache file on disk
+failure and missing CPython notices. See `portable-review-0e9d3a7b`,
+`dep-red1.log` and `msvc-redist-1.log`.
+
+The repaired build selects a matched hash-pinned VC145 runtime family from
+the installed build tools and drops Tcl's unused libtommath. All six DLLs
+had valid Authenticode signatures here. The embedded workload confirmed
+all six load from the package itself. DUMPBIN found no unresolved ordinary
+or delayed dependencies across 71 native files (`stage5/checks/imports.json`,
+`stage5/checks/embedded.log`). CPython HACL* and macholib notices were
+verified. Cache publication is exclusive and follows synchronization and
+verification. Thirty tests passed in 0.313 s (`windows-stage-test4.log`).
+The independent reviewer reran the six cache tests and confirmed the previous
+payload fails the new import check. Clean-host, signing, Qt source match
+and distribution rights remain open.

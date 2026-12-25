@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from release_info import ENGINE_DIGEST, VERSION
 from tools import stockfish_archive
 from tools.package_inputs import MIB, ROOT, Destination, digest, manifest, new_folder
+from tools.windows_dependencies import inspect
 from tools.windows_integrity import archive, inventory, seal, verify_tree
 from tools.windows_launcher import EXE, build
 from tools.windows_notices import notices
@@ -77,6 +78,7 @@ def diagnostic(directory: Path, scratch: Path):
         image='black-bottom',
         game='italian-game.pgn',
         child_exit=0,
+        app_local_crt=6,
     )
     if not required.items() <= details.items() or not 1 <= details['depth'] <= 10:
         raise ValueError('Unexpected offline diagnostic result.')
@@ -117,6 +119,7 @@ def bundle(cache: Path, cv: Path, work: Path):
     output = new_folder(work / 'artifacts')
     portable = Destination(work / 'portable')
     initial = stage(portable, cache, native, cv, scratch, revision)
+    binaries = inspect(portable.base, initial, scratch)
     result = diagnostic(portable.base, scratch)
     if verify_tree(portable.base) != initial:
         raise ValueError('The diagnostic modified the portable payload.')
@@ -134,6 +137,7 @@ def bundle(cache: Path, cv: Path, work: Path):
     with (output / 'SHA256SUMS').open('xb') as listing:
         listing.write(inventory(files))
     report = dict(
+        images=binaries,
         revision=revision,
         files=files,
         diagnostic=result,

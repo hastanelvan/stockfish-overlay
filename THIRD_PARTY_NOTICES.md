@@ -82,7 +82,8 @@ The JPEG plugin uses libjpeg-turbo. See its [license summary](https://libjpeg-tu
   See `runtime/LICENSE.txt` and `licenses/python`. The build selects files,
   restricts the module path and disables user site initialization. It includes
   third-party libraries such as OpenSSL, libffi, Expat, xz, zlib-ng, zstd and
-  bzip2. The PSF inventory describes the full upstream distribution. The file
+  bzip2. Credits for HACL* and the Python copy of macholib are included.
+  The PSF inventory describes the full upstream distribution. The file
   inventory at the package root identifies the selected files.
   See [Python license and history](https://docs.python.org/3.15/license.html).
 * **NumPy 2.5.5** is distributed under BSD terms with separate notices for its
@@ -97,9 +98,11 @@ The JPEG plugin uses libjpeg-turbo. See its [license summary](https://libjpeg-tu
   SoftFloat, DLPack and zlib notices. Project scripts block unpinned downloads,
   remove the forced debug path, set build options and normalize generated
   build paths. The upstream archive is preserved in full.
-* **Microsoft runtimes** include the CPython VCRuntime files, Qt's MSVCP140
-  files, a renamed MSVCP140 binary required by NumPy and the native launcher's
-  linked runtime. Review the [redistribution conditions](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files),
+* **Microsoft runtimes** include six app-local VC145.CRT files from the
+  Visual Studio 2026 x64 redistributable directory, a private MSVCP140 binary
+  under the name used by NumPy and the native launcher's linked runtime.
+  We exclude the ordinary runtime copies from the Qt and Python archives.
+  Review the [redistribution conditions](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files),
   [VS 2022 list](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution)
   and [VS 2026 list](https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution)
   for the exact payload and distributor. Verify the right to distribute the
@@ -107,7 +110,8 @@ The JPEG plugin uses libjpeg-turbo. See its [license summary](https://libjpeg-tu
 
 ## Release review
 
-Check the pinned inputs in `windows/inputs.json` and both archive inventories.
+Check the pinned inputs in `windows/inputs.json` (also packaged as
+`licenses/input-lock.json`) and both archive inventories.
 Keep all relevant notices with the binaries. Verify the final sources,
 rights to distribute, recipient rights and durable source access before
 publishing. Treat the licensing analysis as a release gate requiring qualified

@@ -5,7 +5,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from urllib.request import Request
 
 from tools.package_inputs import Input
@@ -61,3 +61,23 @@ class CacheTests(unittest.TestCase):
                 redirect.redirect_request(request, None, 302, '', {}, target)
         secure = 'https://mirror.example.org/locked.zip'
         self.assertEqual(redirect.redirect_request(request, None, 302, '', {}, secure).full_url, secure)
+
+    def test_interruption_keeps_the_final_name_available_for_retry(self):
+        self.opener.open.side_effect = [Response(self.data), Response(self.data)]
+        with patch('tools.windows_fetch.os.fsync', side_effect=OSError('Interrupted')):
+            with self.assertRaisesRegex(OSError, 'Interrupted'):
+                fetch(self.item, self.cache, self.opener)
+        self.assertEqual(list(self.cache.iterdir()), [])
+        self.assertEqual(fetch(self.item, self.cache, self.opener), 'downloaded')
+        self.assertEqual(self.target.read_bytes(), self.data)
+
+    def test_racing_writer_keeps_its_file(self):
+        def concurrent(*args, **kwargs):
+            self.target.write_bytes(b'other writer')
+            return Response(self.data)
+
+        self.opener.open.side_effect = concurrent
+        with self.assertRaises(FileExistsError):
+            fetch(self.item, self.cache, self.opener)
+        self.assertEqual(self.target.read_bytes(), b'other writer')
+        self.assertEqual(list(self.cache.iterdir()), [self.target])

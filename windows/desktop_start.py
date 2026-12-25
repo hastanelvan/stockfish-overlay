@@ -28,6 +28,35 @@ def initialize(diagnostic: bool):
     QCoreApplication.setLibraryPaths([str(QT / 'plugins')])
 
 
+def check_loaded_libraries():
+    """Query the loader after the diagnostic workload, without loading missing DLLs."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL('kernel32')
+    module_for = kernel.GetModuleHandleW
+    module_for.argtypes = (wintypes.LPCWSTR,)
+    module_for.restype = wintypes.HMODULE
+    filename = kernel.GetModuleFileNameW
+    filename.argtypes = (wintypes.HMODULE, wintypes.LPWSTR, wintypes.DWORD)
+    filename.restype = wintypes.DWORD
+    names = (
+        'concrt140.dll',
+        'msvcp140.dll',
+        'msvcp140_1.dll',
+        'msvcp140_2.dll',
+        'vcruntime140.dll',
+        'vcruntime140_1.dll',
+    )
+    for name in names:
+        module = module_for(name)
+        path = ctypes.create_unicode_buffer(32768)
+        count = filename(module, path, len(path)) if module else 0
+        if not 0 < count < len(path) or Path(path.value).resolve() != RUNTIME / name:
+            raise RuntimeError(f'Expected an app-local runtime library: {name}')
+    return len(names)
+
+
 def self_test():
     """Use only private temp data, software rendering and the included recording."""
     import json
@@ -121,6 +150,7 @@ def self_test():
         result['child_exit'] = child.returncode.result(timeout=3)
         if result['child_exit'] != 0:
             raise RuntimeError('Engine shutdown failed.')
+        result['app_local_crt'] = check_loaded_libraries()
         if sys.stdout is not None:
             print(json.dumps(result, sort_keys=True))
     return 0
