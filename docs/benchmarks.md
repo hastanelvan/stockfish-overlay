@@ -158,6 +158,27 @@ guarantee against unseen shapes or an obstruction that resembles valid
 artwork. A 271 px sage diagram encoded as quality-83 JPEG can still be
 rejected. Prefer a larger lossless image or import the FEN.
 
+### Similar custom pieces
+
+A reviewer placed a small light dot near the edge of a geometric bishop.
+The tracker committed a rook promotion and analyzed a position that was
+actually drawn by insufficient material. This is a different condition
+from a central obstruction. A [second comparison](evidence/edge-marks-before.json)
+at `7a288c5` covers 176 scenarios on the geometric set with a separate,
+oppositely oriented reference. Each uses four dot sizes, scaled from
+radii of 3–6 px on a 480 px board. The test varies both orientations,
+both sides, all promotion pieces and eleven sizes from 240 to 1,039 px.
+The first confirmed move ends the trial. Of 148 premature confirmations,
+64 chose the wrong piece. An import made the same mistakes.
+
+For two close matches the tracker now compares the observed outline
+with the reference range over each 2 × 2 neighborhood of the 24 × 24
+samples. The [retest](evidence/edge-marks-checked.json) rejected every
+marked image and recovered the right move in all 176 scenarios. These
+are development cases. A subtle difference that looks exactly like a
+valid piece can still escape detection. Small, compressed custom sets
+may need a clearer image.
+
 ### Cost of the visibility checks
 
 Two consecutive runs of the original 16-sample harness used the same
@@ -306,6 +327,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
 & $py -B tools/visibility_matrix.py --badges --output "$out/badges.json"
 & $py -B tools/promotion_matrix.py --output "$out/promotions.json"
+& $py -B tools/promotion_matrix.py --edge-marks --output "$out/edge-marks.json"
 & $py -B tools/study_matrix.py --output "$out/study-images.json"
 & $py -B tools/label_matrix.py --output "$out/labels.json"
 & $py -B tools/label_matrix.py --wide --output "$out/labels-wide.json"

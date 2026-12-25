@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import chess
+import cv2
 import numpy as np
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QImage
@@ -143,6 +144,77 @@ class ThemeTrustTests(unittest.TestCase):
         self.assertFalse(choice.learned_start)
         self.assertTrue(choice.unknown_turn)
         self.assertEqual(choice.board.board_fen(), self.board.board_fen())
+
+    def test_disguised_custom_promotions_are_neither_offered_nor_recorded(self):
+        root = chess.Board('8/6P1/8/1k6/8/8/8/5K2 w - - 0 1')
+        for flipped in (False, True):
+            reference = self.png('opening.png', render(chess.Board(), not flipped))
+            import_reference_image(reference, None, self.cache, choose_side=lambda _, side=not flipped: side)
+            for before in (root, root.mirror()):
+                for suffix, offset in (('n', -7), ('b', -4), ('r', -1)):
+                    with self.subTest(flipped=flipped, white=before.turn, piece=suffix):
+                        after = before.copy()
+                        after.push_uci(('g7g8' if before.turn else 'g2g1') + suffix)
+                        clean = render(after, flipped)
+                        x, y = 90 if flipped else 390, 30 if flipped != before.turn else 450
+                        dirty = clean.copy()
+                        color = (236, 238, 240) if before.turn else (13, 14, 15)
+                        cv2.circle(dirty, (x - 13, y + offset), 5, color, -1, cv2.LINE_AA)
+                        tracker = BoardTracker(render(before, flipped), flipped, turn=before.turn,
+                                               profile_path=self.cache, remember_theme=False)
+                        for _ in range(3):
+                            tracker.observe(dirty)
+                            self.assertFalse(tracker.last_position_matches)
+                            self.assertEqual(tracker.board.fen(), before.fen())
+                        reader = DocumentReader(self.png('marked.png', dirty), self.cache)
+                        reader.run()
+                        self.assertTrue(reader.error)
+                        self.assertFalse(reader.choices)
+                        self.assertIsNone(reader.study)
+                        self.assertIsNone(tracker.observe(clean))
+                        self.assertEqual(tracker.observe(clean).moves, [after.peek().uci()])
+                        self.assertEqual(tracker.board.fen(), after.fen())
+                        original = DocumentReader(self.png('clear.png', clean), self.cache)
+                        original.run()
+                        self.assertIsNone(original.error)
+                        choices = [c.board.board_fen() for c in original.choices if c.flipped == flipped]
+                        self.assertEqual(choices, [after.board_fen()])
+
+    def test_a_dot_cannot_change_a_draw_to_an_analyzed_rook_ending(self):
+        reference = self.png('reference.png', render(chess.Board(), True))
+        import_reference_image(reference, None, self.cache, choose_side=lambda _: True)
+        window = self.window
+        window.auto_orientation.setChecked(False)
+        window.resync_turn.setCurrentIndex(1)
+        board = chess.Board('8/6P1/8/1k6/8/8/8/5K2 w - - 0 1')
+        start = render(board)
+        window.read_position(start)
+        with patch.object(window, '_screenshot', return_value=start):
+            window.tick()
+            window.tick()
+        self.assertTrue(window.last_capture_ok)
+        requests = self.start.call_count
+        board.push_uci('g7g8b')
+        clean = render(board)
+        dirty = clean.copy()
+        cv2.circle(dirty, (377, 26), 5, (236, 238, 240), -1, cv2.LINE_AA)
+        with patch.object(window, '_screenshot', return_value=dirty):
+            for _ in range(4):
+                window.tick()
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.overlay.moves)
+        self.assertFalse(window.history.text)
+        self.assertIsNone(window.history.path)
+        self.assertEqual(window.tracker.board.fen(), board.root().fen())
+        with patch.object(window, '_screenshot', return_value=clean):
+            window.tick()
+            self.assertFalse(window.history.text)
+            window.tick()
+        self.assertEqual(window.tracker.board.fen(), board.fen())
+        self.assertTrue(window.tracker.board.is_insufficient_material())
+        self.assertTrue(window.history.text.endswith('1. g8=B'))
+        self.assertNotIn('g8=R', window.history.path.read_text(encoding='utf-8'))
+        self.assertEqual(self.start.call_count, requests)
 
     def test_dark_white_reference_must_not_invert_the_game(self):
         for flipped in (False, True):

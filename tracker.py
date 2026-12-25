@@ -19,6 +19,10 @@ from positions import game_outcome, valid_castling, valid_diagram
 # profiles. It is metadata, not authentication of a user-writable file.
 REFERENCE_MARK = b'Stockfish Overlay: orientation-checked standard reference v2'
 
+# In the weighted 24x24 feature distance, gaps smaller than this require
+# additional evidence. A same-color match can use the detailed outline.
+_SMALL_GAP = .012
+
 
 class CalibrationError(ValueError):
     pass
@@ -305,9 +309,13 @@ class BoardTracker:
             self._template_vectors=(templates*np.sqrt([.6,.25])).reshape(len(pairs),-1).astype(np.float32)
             self._template_brightness=np.array([self.brightness(t) for t in templates],dtype=np.float32)
             self._ink_limits = {}
+            self._outline_limits = {}
             for symbol, samples in self.templates.items():
-                ink = self._central_ink(np.asarray(samples, dtype=np.float32))
+                bank = np.asarray(samples, dtype=np.float32)
+                ink = self._central_ink(bank)
                 self._ink_limits[symbol] = (ink.min(axis=0), ink.max(axis=0))
+                outline = bank[..., 0]
+                self._outline_limits[symbol] = (outline.min(axis=0), outline.max(axis=0))
         data=np.stack(features).astype(np.float32)
         vectors=(data*np.sqrt([.6,.25])).reshape(len(data),-1).astype(np.float32)
         matrix=(np.sum(vectors*vectors,axis=1)[:,None]+np.sum(self._template_vectors**2,axis=1)[None,:]
@@ -508,13 +516,23 @@ class BoardTracker:
         center = features[..., 6:18, 6:18, :]
         return center[..., 0] - center[..., 1]
 
-    def _detail_obscured(self, feature, symbol):
+    def _detail_obscured(self, feature, symbol, gap):
         # A badge can use the piece's own color. Measure unexplained ink
         # outside the per-pixel range seen across the reference scales.
         low, high = self._ink_limits[symbol]
         ink = self._central_ink(feature)
         residual = np.maximum(0, np.maximum(low - ink, ink - high))
-        return np.mean(residual**2) > .02
+        if np.mean(residual**2) > .02:
+            return True
+        if gap >= _SMALL_GAP:
+            return False
+        # Very similar pieces may differ only at their edges. A small dot
+        # can change the nearest symbol without matching its full outline.
+        # Require agreement in every 2x2 neighborhood for these close calls.
+        low, high = self._outline_limits[symbol]
+        mask = feature[:, :, 0]
+        residual = np.maximum(0, np.maximum(low - mask, mask - high))
+        return cv2.blur(residual**2, (2, 2)).max() > .08
 
     def _classify(self, features):
         occupancy = self.occupancy(features)
@@ -539,12 +557,12 @@ class BoardTracker:
             deviation = min(abs(ink - v) for kind, v in zip(
                 self._template_symbols, self._template_brightness, strict=True
             ) if kind == symbol)
-            if opposite - best < .012 or deviation > (.18 if own_color else .09):
+            if opposite - best < _SMALL_GAP or deviation > (.18 if own_color else .09):
                 raise CalibrationError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
             # A legal promotion does not resolve which piece was drawn.
             # Require separation even when both candidates are poor matches.
             if (best > (.04 if own_color else .03) or runner_up - best < .0015
-                    or best > .68 * runner_up or self._detail_obscured(features[i], symbol)):
+                    or best > .68 * runner_up or self._detail_obscured(features[i], symbol, runner_up - best)):
                 raise CalibrationError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
             symbols.append(symbol)
             errors.append(best)

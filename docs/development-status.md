@@ -586,3 +586,13 @@ focused checks passed (`brief-frames-red2.log`, `brief-frames-green1.log`).
 A jump that looks exactly like a legal single move with no conflicting
 observation can remain indistinguishable. Next check marks near the edge
 of very similar custom pieces. See `vision-recheck-8dba-488e1334`.
+
+### Fine details on custom pieces
+
+The geometric promotion dot changed a draw to a rook ending and wrote
+the wrong move to disk. The two added tests reproduced 13 failures
+(`custom-dot-red1.log`). Close symbol scores now require local outline
+agreement. All 144 focused tests passed (`custom-dot-cross1.log`).
+The [edge test](benchmarks.md#similar-custom-pieces) went from 28 to
+176 correct recovery scenarios, including 64 previously incorrect
+promotion identities. The full cross-version and packaging runs remain.
