@@ -570,3 +570,19 @@ Raw logs include `piece-identity-red1.log`, `promotion-white-red2.log`,
 `piece-identity-cross3.log` and `promotions-identity3.json`.
 Review the final tracker independently and repeat the release checks
 against the selected source and embedded runtime.
+
+### Rapid backward navigation
+
+On `8dbae60` the Windows 3.15.2 offscreen run recorded 319 passes, a
+directory-symlink privilege skip and 92.95% combined branch and statement
+coverage over 28 runtime modules (`all-8dba.log`). The reviewer verified
+the earlier fixes but reproduced a spurious `2...Nb8` during rapid
+backward steps. The tracker discarded one-frame votes and forgot that
+they showed earlier positions. It now records a possible rewind across
+interruption, obstruction, a replacement vote and a single returning
+frame. The last verified board still needs two clear samples. Five red
+subcases and a normal short forward sequence were exercised. All 98
+focused checks passed (`brief-frames-red2.log`, `brief-frames-green1.log`).
+A jump that looks exactly like a legal single move with no conflicting
+observation can remain indistinguishable. Next check marks near the edge
+of very similar custom pieces. See `vision-recheck-8dba-488e1334`.

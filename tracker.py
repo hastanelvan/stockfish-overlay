@@ -698,17 +698,26 @@ class BoardTracker:
             board, _ = self._read_placement(features)
         return self._adopt(board, image, turn, castling)
 
-    def interrupt(self):
+    def _abandon_candidate(self):
+        """Keep evidence of backward navigation even after one short-lived frame."""
         self._interrupted = True
-        self._confirmed_frame = self._rejected_frame = self.last_candidate = None
-        self.streak = self.missed = 0
+        if self.last_candidate is not None and not self._possible_rewind:
+            sides = (False, True) if self.auto_orientation else (self.black_bottom,)
+            self._possible_rewind = self._earlier_layout(self.last_candidate, sides)
+        self.last_candidate = None
+        self.streak = 0
+
+    def interrupt(self):
+        self._abandon_candidate()
+        self._confirmed_frame = self._rejected_frame = None
+        self.missed = 0
         self.last_position_matches = False
 
     def set_orientation(self, black_bottom, *, automatic=False):
         """Rotate only the image mapping. Never reconstruct known chess state."""
+        self.interrupt()
         self.black_bottom = black_bottom
         self.auto_orientation = automatic
-        self.interrupt()
         self.last_observed = self.expected(self.board)
 
     @classmethod
@@ -760,9 +769,7 @@ class BoardTracker:
             symbols, _ = self._classify(features)
         except CalibrationError:
             self.last_position_matches = False
-            self._interrupted = True
-            self.last_candidate = None
-            self.streak = 0
+            self._abandon_candidate()
             self.missed += 1
             if self.missed < 2:
                 return None
@@ -771,6 +778,8 @@ class BoardTracker:
         observed = tuple(s is not None for s in symbols)
         self.last_observed = observed
 
+        if self.last_candidate is not None and symbols != self.last_candidate:
+            self._abandon_candidate()
         matched_before = self.last_position_matches
         self.last_position_matches = self._matches(self.board, symbols, self.black_bottom)
         if self.last_position_matches:

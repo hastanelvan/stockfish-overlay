@@ -15,6 +15,7 @@ from test_tracker import render, render_svg
 from auto_app import AutoWindow
 from board_locator import BoardLocator, BoardRegion
 from engine import Analyzer
+from game_history import GameHistory
 from recognition import State
 from study_import import DocumentReader
 from tools.vision_matrix import tile_board
@@ -591,6 +592,72 @@ class RecoveryTests(unittest.TestCase):
         self.assertTrue(window.last_capture_ok)
         self.assertEqual(window.history.path.read_bytes(), saved)
         self.assertIsNone(window.history.last_position)
+
+    def test_brief_backward_frames_must_not_record_a_legal_looking_return(self):
+        board = chess.Board()
+        frames = [render_svg(board)]
+        for san in ('Nc3', 'Nc6', 'Nb1'):
+            board.push_san(san)
+            frames.append(render_svg(board, lastmove=board.peek()))
+            self.feed(frames[-1], 2)
+        window = self.window
+        saved = window.history.path.read_bytes()
+        for _ in range(4):
+            starts = self.start.call_count
+            self.feed(frames[2])
+            self.feed(frames[1])
+            self.feed(frames[0], 3)
+            self.assertFalse(window.last_capture_ok)
+            self.assertFalse(window.overlay.moves)
+            self.assertEqual(window.state, State.CONFIRM)
+            self.assertEqual(self.start.call_count, starts)
+            self.assertEqual(window.history.text, '1. Nc3 Nc6 2. Nb1')
+            self.assertEqual(window.history.path.read_bytes(), saved)
+            self.assertEqual(window.tracker.board.move_stack, board.move_stack)
+            self.assertIsNone(window.tracker.board.outcome())
+            self.feed(frames[3])
+            self.assertFalse(window.last_capture_ok)
+            self.feed(frames[3])
+            self.assertTrue(window.last_capture_ok)
+        board.push_san('Nb8')
+        self.feed(render_svg(board, lastmove=board.peek()), 2)
+        self.assertEqual(window.tracker.board.move_stack, board.move_stack)
+        self.assertEqual(window.history.text, '1. Nc3 Nc6 2. Nb1 Nb8')
+
+    def test_discarded_earlier_frame_conflicts_with_an_unseen_continuation(self):
+        for gap in ('none', 'covered', 'interrupted', 'one current'):
+            with self.subTest(gap=gap):
+                self.window.read_position(render_svg(chess.Board()))
+                self.window.history = GameHistory()
+                verified, (_, first, second) = self.knight_opening()
+                later = verified.copy()
+                later.push_san('g3')
+                later.push_san('d5')
+                self.feed(first)
+                if gap == 'covered':
+                    dirty = second.copy()
+                    dirty[180:300, 180:300] = 40
+                    self.feed(dirty)
+                    self.window.board_visible = True
+                elif gap == 'interrupted':
+                    self.window.suspend_tracking()
+                    self.window.board_visible = True
+                elif gap == 'one current':
+                    self.feed(second)
+                self.feed(render_svg(later), 3)
+                self.assertEqual(self.window.tracker.board.move_stack, verified.move_stack)
+                self.assertEqual(self.window.state, State.CONFIRM)
+                self.assertFalse(self.window.last_capture_ok)
+                self.feed(second, 2)
+                self.assertTrue(self.window.last_capture_ok)
+
+    def test_brief_forward_intermediate_frame_can_still_catch_up(self):
+        board = chess.Board()
+        for san in ('c4', 'e5', 'Nc3', 'Nf6'):
+            board.push_san(san)
+            self.feed(render_svg(board), 1 if board.turn == chess.BLACK else 2)
+        self.assertEqual(self.window.tracker.board.move_stack, board.move_stack)
+        self.assertEqual(self.window.history.text, '1. c4 e5 2. Nc3 Nf6')
 
     def test_earlier_intermediate_position_conflicts_with_new_two_ply_path(self):
         verified, (_, first, second) = self.knight_opening()
