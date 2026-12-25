@@ -6,13 +6,13 @@ import cProfile
 import importlib.metadata
 import json
 import os
-from pathlib import Path
 import platform
 import statistics
 import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 from unittest.mock import patch
 
 
@@ -107,13 +107,15 @@ with patch.object(auto_app,'QSettings',return_value=QSettings(sys.argv[1],QSetti
     import numpy as np
     from PySide6.QtCore import QEventLoop, QSettings, QTimer
     from PySide6.QtWidgets import QApplication
+
+    import board_locator
     from app import Analyzer, EngineSession
     from auto_app import AutoWindow
-    import board_locator
     if hasattr(board_locator, 'configure_vision'):
         board_locator.configure_vision()
-    from board_locator import BoardLocator
     from test_tracker import render_svg
+
+    from board_locator import BoardLocator
     from tracker import BoardTracker
 
     app = QApplication.instance() or QApplication([])

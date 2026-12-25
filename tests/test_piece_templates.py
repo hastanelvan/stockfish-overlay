@@ -5,10 +5,10 @@ from pathlib import Path
 import chess
 import numpy as np
 from PySide6.QtGui import QImage
+from test_tracker import render
 
 from piece_templates import import_reference_image
 from tracker import BoardTracker, CalibrationError
-from test_tracker import render
 
 
 class ThemeImportTests(unittest.TestCase):

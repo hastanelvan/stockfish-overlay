@@ -1,19 +1,20 @@
 """Invalid positions and stale searches must never reach the current display."""
 import tempfile
-import unittest
 import threading
+import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import chess
 from PySide6.QtCore import QRect, QSettings
 from PySide6.QtWidgets import QApplication
+from test_tracker import render
 
 from app import Analyzer, MainWindow
+from auto_app import AutoWindow
 from board_locator import BoardRegion
 from recognition import State
-from auto_app import AutoWindow
-from test_tracker import render
+from tracker import BoardTracker
 
 
 class PositionSafetyTests(unittest.TestCase):
@@ -35,6 +36,20 @@ class PositionSafetyTests(unittest.TestCase):
         window.engine_path.setText(__file__)
         window.overlay.set_board(QRect(0, 0, 400, 400))
         self.enterContext(patch.object(Analyzer, 'start'))
+        return window
+
+    def automatic(self):
+        window = AutoWindow()
+        self.addCleanup(window.close)
+        self.enterContext(patch.object(window, '_capture', side_effect=AssertionError('No display capture')))
+        window.profile_path = self.path / 'theme.npz'
+        reference = BoardTracker.learn_reference(render(chess.Board(), flipped=True), black_bottom=True)
+        BoardTracker.save_profile(window.profile_path, reference, reference=True)
+        window.running = window.board_visible = True
+        window.read_position(render(chess.Board()))
+        self.assertIsNotNone(window.tracker)
+        self.assertFalse(window.tracker.learned_start)
+        self.assertEqual(window.tracker.board.fen(), chess.STARTING_FEN)
         return window
 
     def test_fen_requires_complete_standard_fields(self):
@@ -70,12 +85,8 @@ class PositionSafetyTests(unittest.TestCase):
         session.get.assert_not_called()
 
     def test_cancelled_startup_cannot_outlive_restarted_tracking(self):
-        window = AutoWindow()
-        self.addCleanup(window.close)
-        window.profile_path = self.path / 'theme.npz'
+        window = self.automatic()
         window.engine.setText(__file__)
-        window.running = window.board_visible = True
-        window.read_position(render(chess.Board()))
         window.last_capture_ok = True
         entered = threading.Event()
         release = threading.Event()
@@ -92,6 +103,7 @@ class PositionSafetyTests(unittest.TestCase):
         with patch.object(window, 'begin_detection'), patch.object(session, 'get', side_effect=open_engine):
             window.request_analysis()
             worker = window.worker
+            self.assertIsNotNone(worker)
             try:
                 self.assertTrue(entered.wait(3))
                 window.stop_tracking()
@@ -107,11 +119,7 @@ class PositionSafetyTests(unittest.TestCase):
             self.assertIsNone(window.tracker)
 
     def test_shutdown_timeout_retains_handle_and_stop_is_retryable(self):
-        window = AutoWindow()
-        self.addCleanup(window.close)
-        window.profile_path = self.path / 'theme.npz'
-        window.running = window.board_visible = True
-        window.read_position(render(chess.Board()))
+        window = self.automatic()
         window.start_button.setEnabled(False)
         session = window.engine_session
         session.engine = engine = MagicMock()
@@ -170,11 +178,7 @@ class PositionSafetyTests(unittest.TestCase):
                 self.assertEqual(status, window.status_label.text())
 
     def test_hidden_board_rejects_delayed_status_and_moves(self):
-        window = AutoWindow()
-        self.addCleanup(window.close)
-        window.profile_path = self.path / 'theme.npz'
-        window.running = window.board_visible = True
-        window.read_position(render(chess.Board()))
+        window = self.automatic()
         window.last_capture_ok = True
         with patch.object(Analyzer, 'start'):
             window.request_analysis()
@@ -189,11 +193,7 @@ class PositionSafetyTests(unittest.TestCase):
         self.assertTrue(window.pending_analysis)
 
     def test_failure_allows_deliberate_retry_and_stop_releases_session(self):
-        window = AutoWindow()
-        self.addCleanup(window.close)
-        window.profile_path = self.path / 'theme.npz'
-        window.running = window.board_visible = True
-        window.read_position(render(chess.Board()))
+        window = self.automatic()
         window.last_capture_ok = True
         with patch.object(Analyzer, 'start'):
             window.request_analysis()

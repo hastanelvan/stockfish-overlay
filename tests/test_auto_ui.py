@@ -4,14 +4,16 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-import numpy as np
-import cv2
+
 import chess
-from PySide6.QtWidgets import QApplication
+import cv2
+import numpy as np
 from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication
+from test_tracker import render, render_svg
+
 from auto_app import AutoWindow
 from recognition import State
-from test_tracker import render, render_svg
 
 
 class ScreenWindow(AutoWindow):

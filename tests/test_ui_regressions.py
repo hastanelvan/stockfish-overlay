@@ -8,17 +8,20 @@ import chess
 from PySide6.QtCore import QEvent, QPoint, QRect, QSettings, Qt, QThread, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+from test_tracker import render
 
 from app import Analyzer, MainWindow
 from auto_app import AutoWindow
 from tracker import BoardTracker, CalibrationError
-from test_tracker import render
 
 
 class UiRegressionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.enterContext(patch('app.QSettings', return_value=None))
 
     def test_manual_position_edits_clear_arrows_and_ignore_old_results(self):
         window = MainWindow()

@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import chess
 import chess.engine
+
 from app import Analyzer, EngineSession, human_move, last_capture, strength_options
 
 
@@ -123,7 +124,8 @@ class EngineTests(unittest.TestCase):
             initial=chess.Board()
             board=chess.Board('8/8/8/8/8/r1k5/8/K7 w - - 0 1')
             for position,count,elo,human in [(initial,3,2500,False),(board,1,3500,True)]:
-                results=[];errors=[]
+                results = []
+                errors = []
                 worker=Analyzer(position.fen(),os.environ['STOCKFISH_TEST_ENGINE'],.25,session,
                                 multipv=3,elo=elo,human_like=human)
                 worker.variations.connect(results.append)

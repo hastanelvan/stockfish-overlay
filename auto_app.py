@@ -11,25 +11,40 @@ from pathlib import Path
 
 import chess
 import numpy as np
-from PySide6.QtCore import QTimer, Qt, QRect, QSettings, QSignalBlocker, QStandardPaths, QUrl
+from PySide6.QtCore import QRect, QSettings, QSignalBlocker, QStandardPaths, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QImage
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QDoubleSpinBox, QFileDialog, QFormLayout,
-    QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QVBoxLayout,
-    QWidget, QLineEdit, QComboBox, QFrame, QGroupBox, QScrollArea, QPlainTextEdit,
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QFileDialog,
+    QFormLayout,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
 )
 
-from i18n import InterfaceLanguage, Message
-from game_history import GameHistory
 from app import Overlay, StrengthChooser
+from board_locator import BoardLocator, DetectionWorker, configure_vision
 from desktop import confirm_reference_side
 from engine import Analyzer, EngineSession, last_capture
+from game_history import GameHistory
+from i18n import InterfaceLanguage, Message
 from piece_templates import import_reference_image
 from positions import game_outcome
 from recognition import State, logical_board
 from release_info import bundled_engine, selected_engine
 from tracker import BoardTracker, CalibrationError, OrientationError
-from board_locator import BoardLocator, DetectionWorker, configure_vision
 
 
 class AutoWindow(QMainWindow):

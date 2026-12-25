@@ -1,11 +1,11 @@
 import hashlib
-from io import BytesIO
-from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
 import warnings
 import zipfile
+from io import BytesIO
+from pathlib import Path
+from unittest.mock import patch
 
 from tools import stockfish_archive as sf
 

@@ -2,18 +2,17 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import patch
 
-os.environ['QT_QPA_PLATFORM'] = 'offscreen'
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import chess
 import cv2
@@ -21,10 +20,10 @@ import numpy as np
 import psutil
 from PySide6.QtCore import QEventLoop, QSettings, QTimer
 from PySide6.QtWidgets import QApplication
+from test_tracker import render_svg
 
 from auto_app import AutoWindow
 from board_locator import configure_vision
-from test_tracker import render_svg
 from tools.benchmark import machine, resources
 
 
@@ -99,6 +98,7 @@ def play(window, index):
 
 
 def run(args):
+    os.environ['QT_QPA_PLATFORM'] = 'offscreen'
     configure_vision()
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)
@@ -109,7 +109,7 @@ def run(args):
     start = time.monotonic()
 
     def record(action, **fields):
-        item = dict(action=action, utc=datetime.now(timezone.utc).isoformat(),
+        item = dict(action=action, utc=datetime.now(UTC).isoformat(),
                     elapsed=round(time.monotonic() - start, 3), host=resources(),
                     parent_cpu_s=round(time.process_time(), 4), **fields)
         print(json.dumps(item), file=log, flush=True)

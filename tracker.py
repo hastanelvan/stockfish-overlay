@@ -15,7 +15,6 @@ from board_visibility import EMPTY_LIMIT, unobscured
 from i18n import Message
 from positions import game_outcome, valid_castling, valid_diagram
 
-
 # This distinguishes a deliberate reference import from older inferred
 # profiles. It is metadata, not authentication of a user-writable file.
 REFERENCE_MARK = b'Stockfish Overlay: orientation-checked standard reference v2'

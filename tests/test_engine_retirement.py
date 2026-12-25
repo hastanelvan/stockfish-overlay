@@ -20,6 +20,7 @@ class ManualRetirementTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
+        self.enterContext(patch('app.QSettings', return_value=None))
         self.child = MagicMock()
         self.child.options = {}
         self.child.analysis.side_effect = chess.engine.EngineError('failed search')

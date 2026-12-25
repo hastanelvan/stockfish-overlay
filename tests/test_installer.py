@@ -1,17 +1,16 @@
 """Exercise Windows entry points in disposable projects without network access."""
 import os
-from pathlib import Path
 import shutil
 import stat
 import subprocess
 import sys
+import unittest
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
 
 import install
-
 
 ROOT = Path(__file__).resolve().parents[1]
 

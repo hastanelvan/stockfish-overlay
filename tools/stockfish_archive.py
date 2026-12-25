@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-from pathlib import Path
 import shutil
 import stat
 import tempfile
 import zipfile
+from pathlib import Path
 
 RELEASE = 'https://github.com/official-stockfish/Stockfish/releases/download/sf_19/'
 ARCHIVE = 'stockfish-windows-x86-64-universal.zip'

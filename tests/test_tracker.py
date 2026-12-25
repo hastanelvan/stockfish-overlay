@@ -1,14 +1,16 @@
 import unittest
-from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import numpy as np
+from unittest.mock import patch
+from xml.etree import ElementTree as ET
+
 import chess
 import chess.svg
-from xml.etree import ElementTree as ET
+import numpy as np
 from PySide6.QtCore import QByteArray
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
+
 from tracker import BoardTracker, CalibrationError
 
 
@@ -91,30 +93,34 @@ class TrackerTests(unittest.TestCase):
 
     def test_capture_sequence_both_orientations(self):
         for flipped in (False,True):
-            board=chess.Board(); tracker=BoardTracker(render(board,flipped),flipped)
-            for move in ['e2e4','d7d5','e4d5','d8d5','b1c3','d5e5','f1e2']:
-                self.advance(tracker,board,move,flipped)
+            board = chess.Board()
+            tracker = BoardTracker(render(board, flipped), flipped)
+            for move in ['e2e4', 'd7d5', 'e4d5', 'd8d5', 'b1c3', 'd5e5', 'f1e2']:
+                self.advance(tracker, board, move, flipped)
 
     def test_ambiguous_capture_source(self):
-        initial=chess.Board(); tracker=BoardTracker(render(initial))
-        board=chess.Board('7k/8/2n1r3/3Q4/8/8/8/K7 w - - 0 1')
-        tracker.board=board.copy();tracker.transition_cache.clear()
-        self.advance(tracker,board,'d5c6')
+        initial = chess.Board()
+        tracker = BoardTracker(render(initial))
+        board = chess.Board('7k/8/2n1r3/3Q4/8/8/8/K7 w - - 0 1')
+        tracker.board = board.copy()
+        tracker.transition_cache.clear()
+        self.advance(tracker, board, 'd5c6')
 
     def test_midgame_resync(self):
-        tracker=BoardTracker(render(chess.Board()))
-        board=chess.Board()
-        for move in ['e2e4','d7d5','e4d5','d8d5']:
+        tracker = BoardTracker(render(chess.Board()))
+        board = chess.Board()
+        for move in ['e2e4', 'd7d5', 'e4d5', 'd8d5']:
             board.push_uci(move)
-        result=tracker.resync(render(board), board.turn, 'KQkq')
-        self.assertEqual(result.board_fen(),board.board_fen())
-        self.advance(tracker,result,'b1c3')
+        result = tracker.resync(render(board), board.turn, 'KQkq')
+        self.assertEqual(result.board_fen(), board.board_fen())
+        self.advance(tracker, result, 'b1c3')
 
     def test_underpromotion(self):
-        tracker=BoardTracker(render(chess.Board()))
-        board=chess.Board('7k/P7/8/8/8/8/8/7K w - - 0 1')
-        tracker.board=board.copy();tracker.transition_cache.clear()
-        self.advance(tracker,board,'a7a8n')
+        tracker = BoardTracker(render(chess.Board()))
+        board = chess.Board('7k/P7/8/8/8/8/8/7K w - - 0 1')
+        tracker.board = board.copy()
+        tracker.transition_cache.clear()
+        self.advance(tracker, board, 'a7a8n')
 
     def test_promotion_waits_for_two_matching_piece_choices(self):
         tracker = BoardTracker(render(chess.Board()))
@@ -133,17 +139,24 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(tracker.board.fen(), board.fen())
 
     def test_castling_and_en_passant(self):
-        for fen,move in [('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1','e1g1'),
-                         ('7k/8/8/3pP3/8/8/8/7K w - d6 0 1','e5d6')]:
-            tracker=BoardTracker(render(chess.Board()));board=chess.Board(fen)
-            tracker.board=board.copy();tracker.transition_cache.clear()
-            self.advance(tracker,board,move)
+        for fen, move in [
+            ('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'e1g1'),
+            ('7k/8/8/3pP3/8/8/8/7K w - d6 0 1', 'e5d6'),
+        ]:
+            tracker = BoardTracker(render(chess.Board()))
+            board = chess.Board(fen)
+            tracker.board = board.copy()
+            tracker.transition_cache.clear()
+            self.advance(tracker, board, move)
 
     def test_two_ply_catchup(self):
-        board=chess.Board();tracker=BoardTracker(render(board))
-        board.push_uci('e2e4');board.push_uci('e7e5')
-        tracker.observe(render(board));result=tracker.observe(render(board))
-        self.assertEqual(result.moves,['e2e4','e7e5'])
+        board = chess.Board()
+        tracker = BoardTracker(render(board))
+        board.push_uci('e2e4')
+        board.push_uci('e7e5')
+        tracker.observe(render(board))
+        result = tracker.observe(render(board))
+        self.assertEqual(result.moves, ['e2e4', 'e7e5'])
 
     def test_catchup_cannot_identify_a_captured_promotion(self):
         board = chess.Board('1r5k/P7/8/8/8/8/8/7K w - - 0 1')
@@ -165,8 +178,12 @@ class TrackerTests(unittest.TestCase):
         ):
             with self.subTest(moves=moves):
                 board = chess.Board(fen)
-                tracker = BoardTracker(render_svg(board, flipped=True), black_bottom=True,
-                                       turn=board.turn, castling=board.castling_xfen())
+                tracker = BoardTracker(
+                    render_svg(board, flipped=True),
+                    black_bottom=True,
+                    turn=board.turn,
+                    castling=board.castling_xfen(),
+                )
                 for uci in moves:
                     board.push_uci(uci)
                     image = render_svg(board, flipped=True)
@@ -175,38 +192,45 @@ class TrackerTests(unittest.TestCase):
                     self.assertEqual(tracker.board.fen(), board.fen())
 
     def test_highlight_and_animation(self):
-        board=chess.Board();tracker=BoardTracker(render(board))
-        self.assertIsNone(tracker.observe(render(board,highlighted=(chess.E2,chess.E4))))
-        transient=render(board);transient[360:420,240:300]=100
+        board = chess.Board()
+        tracker = BoardTracker(render(board))
+        self.assertIsNone(tracker.observe(render(board, highlighted=(chess.E2, chess.E4))))
+        transient = render(board)
+        transient[360:420, 240:300] = 100
         tracker.observe(transient)
         self.assertIsNone(tracker.observe(render(board)))
-        self.assertEqual(tracker.board.fen(),board.fen())
+        self.assertEqual(tracker.board.fen(), board.fen())
 
 
 class RobustnessTests(unittest.TestCase):
     def test_color_mismatch_retried_without_occupancy_change(self):
-        board=chess.Board();tracker=BoardTracker(render(board))
+        board = chess.Board()
+        tracker = BoardTracker(render(board))
         board.push_uci('e2e4')
-        wrong=board.copy();wrong.set_piece_at(chess.E4,chess.Piece(chess.PAWN,chess.BLACK))
+        wrong = board.copy()
+        wrong.set_piece_at(chess.E4, chess.Piece(chess.PAWN, chess.BLACK))
         tracker.observe(render(wrong))
-        result=tracker.observe(render(wrong))
+        result = tracker.observe(render(wrong))
         self.assertFalse(result.moves)
-        self.assertEqual(tracker.board.turn,chess.WHITE)
+        self.assertEqual(tracker.board.turn, chess.WHITE)
         # Correct image has exactly the same occupied squares: must retry anyway.
         for _ in range(6):
-            result=tracker.observe(render(board))
-            if result and result.moves: break
-        self.assertEqual(tracker.board.fen(),board.fen())
+            result = tracker.observe(render(board))
+            if result and result.moves:
+                break
+        self.assertEqual(tracker.board.fen(), board.fen())
 
     def test_resync_both_piece_colors_after_movement(self):
-        board=chess.Board();tracker=BoardTracker(render(board))
-        for move in ['e2e4','e7e5','g1f3','b8c6','f1c4','f8c5']:
+        board = chess.Board()
+        tracker = BoardTracker(render(board))
+        for move in ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5']:
             board.push_uci(move)
-        result=tracker.resync(render(board,highlighted=(chess.F8,chess.C5)),board.turn,'KQkq')
-        self.assertEqual(result.board_fen(),board.board_fen())
+        result = tracker.resync(render(board, highlighted=(chess.F8, chess.C5)), board.turn, 'KQkq')
+        self.assertEqual(result.board_fen(), board.board_fen())
 
     def test_small_dot_on_empty_square(self):
-        board=chess.Board();tracker=BoardTracker(render(board))
+        board = chess.Board()
+        tracker = BoardTracker(render(board))
         image=render(board)
         image[267:273,267:273]=25
         self.assertEqual(tracker.read(image),tracker.expected(board))
@@ -222,7 +246,7 @@ def render_svg(board, flipped=False, lastmove=None, lichess_marks=()):
         # Chessground's check gradient reaches the farthest corner of the square.
         gradient = svg.find(f".//{ns}radialGradient[@id='check_gradient']")
         gradient.set('r', '70.71%')
-        for stop, offset in zip(gradient, ('0%', '25%', '89%')):
+        for stop, offset in zip(gradient, ('0%', '25%', '89%'), strict=True):
             stop.set('offset', offset)
         for square in lichess_marks:
             square_rect = next(r for r in svg.findall(ns+'rect')
@@ -336,4 +360,5 @@ class ColdStartTests(unittest.TestCase):
         with self.assertRaises(CalibrationError):
             BoardTracker(render_svg(board))
 
-if __name__=='__main__': unittest.main()
+if __name__ == '__main__':
+    unittest.main()

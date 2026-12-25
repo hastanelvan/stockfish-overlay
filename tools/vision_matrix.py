@@ -2,24 +2,24 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from collections import Counter
+from pathlib import Path
 
 import chess
 import cv2
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from test_tracker import render, render_svg
 
 from board_locator import BoardLocator, configure_vision
-from test_tracker import render, render_svg
 from tracker import BoardTracker, CalibrationError
-
 
 # Locations and pitches are deliberately separate from the application's search grid.
 GEOMETRY = [
@@ -42,7 +42,7 @@ def tile_board(board, kind, flipped, theme, side):
     """Two renderers, three palettes. Color replacement uses the original empty corners."""
     original = (render_svg if kind == 'cburnett' else render)(board, flipped)
     result = original.copy()
-    for before, after in zip((original[0, 0], original[0, 60]), PALETTES[theme]):
+    for before, after in zip((original[0, 0], original[0, 60]), PALETTES[theme], strict=True):
         result[np.all(original == before, axis=2)] = after
     return cv2.resize(result, (side, side), interpolation=cv2.INTER_AREA if side < 480 else cv2.INTER_LINEAR)
 
@@ -123,7 +123,8 @@ def main():
     from PySide6.QtWidgets import QApplication
     configure_vision()
     app = QApplication([])
-    assert app.platformName() == 'offscreen'
+    if app.platformName() != 'offscreen':
+        raise RuntimeError('Offscreen rendering required.')
     cases = [run_case(kind, theme, flip, geometry) for kind in ('cburnett', 'geometric')
              for theme in PALETTES for flip in (False, True) for geometry in GEOMETRY]
     negative = list(negative_cases())

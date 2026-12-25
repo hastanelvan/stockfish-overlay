@@ -54,6 +54,32 @@ followed by `python -m coverage report -m`. Set COVERAGE_FILE under the output d
 A subprocess launched with isolated Python does not inherit coverage through PYTHONPATH.
 The source install and application require none of these tools.
 
+For a repeatable local run on x64 CPython 3.15, use the optional
+[QA pins](../requirements-qa.txt) in a disposable directory. The temporary
+module path applies only inside this PowerShell block and its children.
+
+```powershell
+$qa = Join-Path $out.FullName 'qa'
+& $py -I -B -m venv $qa
+if ($LASTEXITCODE) { throw 'Could not create QA environment' }
+& "$qa/Scripts/python.exe" -I -B -m pip --isolated install --no-cache-dir --no-deps --only-binary=:all: --require-hashes -r requirements-qa.txt
+if ($LASTEXITCODE) { throw 'QA dependency verification failed' }
+& "$qa/Scripts/ruff.exe" check --no-cache .
+if ($LASTEXITCODE) { throw 'Lint failed' }
+$priorPath = $env:PYTHONPATH
+$priorCoverage = $env:COVERAGE_FILE
+try {
+    $env:PYTHONPATH = "$qa/Lib/site-packages"
+    $env:COVERAGE_FILE = "$out/.coverage"
+    & $py -B -m coverage run --branch --source=analysis,engine,positions,tracker,board_locator,board_visibility,game_history,study,study_files,notation -m unittest discover -s tests -v *> "$out/covered.log"
+    if ($LASTEXITCODE) { throw 'Check covered.log' }
+    & $py -B -m coverage report -m
+} finally {
+    $env:PYTHONPATH = $priorPath
+    $env:COVERAGE_FILE = $priorCoverage
+}
+```
+
 ## Manual checks
 
 Use a clean, isolated Windows desktop. Test both languages and keyboard-only operation

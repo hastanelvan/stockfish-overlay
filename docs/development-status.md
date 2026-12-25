@@ -516,3 +516,16 @@ shutdown paths still require a joined worker, a child exit code of
 zero and no stale overlay. All 95 checks in the expanded run passed
 (`smoke-trust-red1.log`, `short-dialogs-all2.log`). Independent review
 uses the immutable `3849e29` runtime snapshot in `acceptance-3849`.
+
+### Static checks and lifecycle fixtures
+
+Ruff reported 68 findings. Local import order, adjacent-coordinate iteration,
+test formatting and the explicit offscreen guard now pass without exclusions.
+`quality-ast1.log` compares the syntax before and after cleanup. The three
+optional Windows QA wheels passed an offline pip hash check. Of 89 checks,
+85 passed, one required symlink privilege and three used uncalibrated
+synthetic pieces. An explicitly tagged opposite-side reference now exercises
+the intended worker states. All 24 focused checks passed on retry
+(`quality-regress1.log`, `quality-regress2.log`). A full matrix remains.
+Independent review confirmed the root validation fix and identified incomplete
+score ordering, false rewinds and obstructed underpromotions for correction.

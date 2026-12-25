@@ -9,11 +9,11 @@ import cv2
 import numpy as np
 from PySide6.QtCore import QRect, QSettings
 from PySide6.QtWidgets import QApplication
+from test_tracker import render, render_svg
 
 from auto_app import AutoWindow
 from board_locator import BoardLocator, BoardRegion
 from recognition import State, load_image, locate_image, logical_board
-from test_tracker import render, render_svg
 from tracker import BoardTracker, CalibrationError
 
 
