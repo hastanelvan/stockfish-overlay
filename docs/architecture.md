@@ -76,8 +76,13 @@ Require independent review and parity of the regression suite before replacing c
   rejects competing candidates. `recognition.py` bounds recorded inputs and maps
   physical pixels to logical display coordinates. `board_visibility.py`
   tests checker colors, paired highlights, flat panels and unusual patches
-  of color inside pieces. `tracker.py` and
-  `piece_templates.py` own calibration, legal transitions and orientation.
+  of color inside pieces. `tracker.py` and `piece_templates.py` own
+  calibration, legal transitions and orientation. The tracker compares
+  silhouettes and brightness, checks the distance to the next symbol and
+  measures unexplained dark strokes against the references in the central
+  half of each tile. These empirical thresholds can reject an unfamiliar
+  theme. Repeating a damaged frame cannot add votes after rejection.
+  A legal move alone cannot identify a promotion piece.
 * `auto_app.py` selects an authorized display and orchestrates recognition. It owns
   the short-lived worker for each full scan. It rejects late generations and each
   crop must still belong to the selected display. `app.py` retains explicit manual

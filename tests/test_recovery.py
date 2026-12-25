@@ -16,7 +16,25 @@ from auto_app import AutoWindow
 from board_locator import BoardLocator, BoardRegion
 from engine import Analyzer
 from recognition import State
+from study_import import DocumentReader
+from tools.vision_matrix import tile_board
 from tracker import BoardTracker, CalibrationError
+
+
+def badge(image, x, y, radius, color):
+    marked = image.copy()
+    cv2.circle(marked, (x, y), radius, color, -1, cv2.LINE_AA)
+    cv2.line(marked, (x-8, y-6), (x+5, y+7), (223, 216, 205), 2, cv2.LINE_AA)
+    return marked
+
+
+def bishop_promotion(flipped, radius=18):
+    before = chess.Board('7k/8/8/8/8/3P4/1p6/4K3 b - - 0 1')
+    after = before.copy()
+    after.push_uci('b2b1b')
+    clean = render_svg(after, flipped)
+    x, y = (388, 32) if flipped else (88, 452)
+    return before, after, clean, badge(clean, x, y, radius, (0, 0, 0))
 
 
 def canvas(board, x, y, width=1100, height=560):
@@ -101,6 +119,107 @@ class GeometryTests(unittest.TestCase):
 
 
 class ProfileTests(unittest.TestCase):
+    def test_repeated_or_compressed_badges_do_not_vote_for_a_move(self):
+        for double, compressed in ((False, True), (True, False), (True, True)):
+            with self.subTest(double=double, compressed=compressed):
+                board = chess.Board()
+                view = BoardTracker(render_svg(board), None, remember_theme=False)
+                for san in (None, 'Nf3'):
+                    if san:
+                        board.push_san(san)
+                    image = render_svg(board)
+                    for x in ([88, 388] if double else [88]):
+                        image = badge(image, x, 32, 15, (30, 40, 48))
+                    if compressed:
+                        ok, data = cv2.imencode('.jpg', cv2.cvtColor(image, cv2.COLOR_RGB2BGR),
+                                                [cv2.IMWRITE_JPEG_QUALITY, 83])
+                        self.assertTrue(ok)
+                        image = cv2.cvtColor(cv2.imdecode(data, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+                    for _ in range(3):
+                        view.observe(image)
+                        self.assertFalse(view.last_position_matches)
+                        self.assertFalse(view.board.move_stack)
+                    with self.assertRaises(CalibrationError):
+                        BoardTracker(image, None, remember_theme=False)
+                clean = render_svg(board)
+                self.assertIsNone(view.observe(clean))
+                self.assertEqual(view.observe(clean).moves, ['g1f3'])
+
+    def test_obscured_bishop_cannot_be_imported_as_a_knight(self):
+        for flipped in (False, True):
+            for radius in (18, 20, 22):
+                with self.subTest(flipped=flipped, radius=radius), tempfile.TemporaryDirectory() as directory:
+                    _, after, clean, dirty = bishop_promotion(flipped, radius)
+                    image = Path(directory) / 'position.png'
+                    for frame in (clean, dirty):
+                        ok, data = cv2.imencode('.png', cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+                        self.assertTrue(ok)
+                        image.write_bytes(data.tobytes())
+                        reader = DocumentReader(image, image.with_suffix('.npz'))
+                        reader.run()
+                        if frame is clean:
+                            self.assertIsNone(reader.error)
+                            choices = [c.board.board_fen() for c in reader.choices if c.flipped == flipped]
+                            self.assertEqual(choices, [after.board_fen()])
+                        else:
+                            self.assertFalse(reader.choices)
+                            self.assertIsNone(reader.study)
+                            self.assertTrue(reader.error)
+                            with self.assertRaises(CalibrationError):
+                                BoardTracker(frame, flipped, turn=after.turn, remember_theme=False)
+
+    def test_flat_center_of_a_single_rook_is_part_of_the_piece(self):
+        for size, palette in ((240, 'walnut'), (271, 'sage'), (512, 'slate'), (625, 'sage'), (779, 'slate')):
+            for flipped in (False, True):
+                with self.subTest(size=size, flipped=flipped):
+                    board = chess.Board('7k/8/8/8/8/3P4/1p6/4K3 b - - 0 1')
+                    start = tile_board(board, 'cburnett', flipped, palette, size)
+                    view = BoardTracker(start, flipped, turn=board.turn, remember_theme=False)
+                    board.push_uci('b2b1r')
+                    image = tile_board(board, 'cburnett', flipped, palette, size)
+                    self.assertIsNone(view.observe(image))
+                    self.assertEqual(view.observe(image).moves, ['b2b1r'])
+                    self.assertEqual(view.board.fen(), board.fen())
+                    diagram = BoardTracker(image, flipped, turn=board.turn, remember_theme=False)
+                    self.assertEqual(diagram.board.board_fen(), board.board_fen())
+
+    def test_white_badge_inside_a_promoted_rook_is_not_an_intact_piece(self):
+        before = chess.Board('7k/8/8/8/8/3P4/1p6/R3K3 b - - 0 1').mirror()
+        after = before.copy()
+        after.push_uci('b7a8r')
+        for flipped in (False, True):
+            with self.subTest(flipped=flipped):
+                start = tile_board(before, 'cburnett', flipped, 'walnut', 480)
+                clean = tile_board(after, 'cburnett', flipped, 'walnut', 480)
+                center = 450 if flipped else 30
+                dirty = clean.copy()
+                cv2.circle(dirty, (center-2, center+2), 15, (255, 255, 255), -1, cv2.LINE_AA)
+                cv2.line(dirty, (center-10, center-4), (center+3, center+9), (34, 41, 54), 2, cv2.LINE_AA)
+                view = BoardTracker(start, flipped, turn=before.turn, remember_theme=False)
+                for _ in range(3):
+                    view.observe(dirty)
+                    self.assertFalse(view.last_position_matches)
+                    self.assertFalse(view.board.move_stack)
+                with self.assertRaises(CalibrationError):
+                    BoardTracker(dirty, flipped, turn=after.turn, remember_theme=False)
+                self.assertIsNone(view.observe(clean))
+                self.assertEqual(view.observe(clean).moves, ['b7a8r'])
+                self.assertEqual(view.board.fen(), after.fen())
+
+    def test_jpeg_shades_in_the_same_sparse_piece_are_consistent(self):
+        board = chess.Board('7k/8/8/8/8/3P4/1p6/4K3 b - - 0 1').mirror()
+        board.push_uci('b7b8q')
+        for side, theme in ((779, 'slate'), (951, 'walnut')):
+            for flipped in (False, True):
+                with self.subTest(side=side, flipped=flipped):
+                    image = tile_board(board, 'cburnett', flipped, theme, side)
+                    ok, data = cv2.imencode('.jpg', cv2.cvtColor(image, cv2.COLOR_RGB2BGR),
+                                            [cv2.IMWRITE_JPEG_QUALITY, 83])
+                    self.assertTrue(ok)
+                    decoded = cv2.cvtColor(cv2.imdecode(data, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+                    view = BoardTracker(decoded, flipped, turn=board.turn, remember_theme=False)
+                    self.assertEqual(view.board.board_fen(), board.board_fen())
+
     def test_batched_medians_match_each_square_without_crossing_grid_lines(self):
         rng = np.random.default_rng(437)
         for h, w in ((20, 20), (60, 60), (61, 63), (64, 64)):
@@ -400,6 +519,36 @@ class RecoveryTests(unittest.TestCase):
             self.feed(frames[-1], 2)
         self.assertEqual(self.window.history.text, '1. Nf3 Nf6')
         return board, frames
+
+    def test_obstruction_cannot_record_or_analyze_a_different_underpromotion(self):
+        window = self.window
+        window.auto_orientation.setChecked(False)
+        for flipped in (False, True):
+            with self.subTest(flipped=flipped):
+                before, after, clean, dirty = bishop_promotion(flipped)
+                window.black_bottom.setChecked(flipped)
+                window.resync_turn.setCurrentIndex(2)
+                window.read_position(render_svg(before, flipped))
+                self.feed(render_svg(before, flipped), 2)
+                self.assertEqual(window.tracker.board.fen(), before.fen())
+                old = window.history.text
+                requests = self.start.call_count
+                self.feed(dirty, 4)
+                self.assertFalse(window.last_capture_ok)
+                self.assertFalse(window.overlay.moves)
+                self.assertEqual(window.tracker.board.fen(), before.fen())
+                self.assertEqual(window.history.text, old)
+                self.assertEqual(self.start.call_count, requests)
+                self.feed(clean)
+                self.assertFalse(window.last_capture_ok)
+                self.assertEqual(window.history.text, old)
+                self.feed(clean)
+                self.assertEqual(window.tracker.board.fen(), after.fen())
+                self.assertEqual(window.tracker.board.move_stack, after.move_stack)
+                self.assertTrue(window.history.text.endswith('1...b1=B'))
+                saved = window.history.path.read_text(encoding='utf-8')
+                self.assertIn('1...b1=B', saved)
+                self.assertNotIn('b1=N', saved)
 
     def test_rewinding_a_recording_cannot_create_a_fivefold_draw(self):
         verified, (opening, first, second) = self.knight_opening()

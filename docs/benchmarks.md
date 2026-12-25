@@ -130,6 +130,34 @@ only remaining piece of its color. The revised check tolerates two solid
 ink colors even if one is unique. A two-color obstruction may escape this
 check. These synthetic tests cannot estimate its prevalence in practice.
 
+### Promotions under cover
+
+An independent review found a black bishop promotion that was saved as a
+knight under a circular mark. The wrong move remained after the frame cleared.
+Two legal moves can differ only in the chosen piece. The
+[comparison at `1c16a8c`](evidence/promotions-before.json) uses the same
+fixture driver as the [retest](evidence/promotions-checked.json). Each of
+320 scenarios combines a push or capture, a promotion to queen, rook,
+bishop or knight, either color, either orientation, two sets and five sizes
+from 240 to 779 px. The custom set uses a separate reference opening. The
+turn and orientation are supplied. This measures cropped diagrams and
+legal tracking, excluding location and automatic orientation.
+
+Each scenario first obscures the new piece with a badge in its own fill
+color, including a contrasting stroke. Two radii cover 24.5% and 33.5%
+of a square's width from the badge center. An obscured import, a
+confirmation while covered or an incorrect recovery counts as a failure.
+On the first confirmed move the scenario stops, since the previous
+position has already been lost. Of 155 original failures, 17 confirmed a
+different piece and 138 confirmed the expected move under cover. The first
+revision still accepted 22 covered white pieces. The revised tracker
+requires the central pattern of dark strokes to agree with the reference.
+All 320 scenarios now reject both obstructions and recover the exact move
+on the second clean frame. These cases informed tuning. They provide no
+guarantee against unseen shapes or an obstruction that resembles valid
+artwork. A 271 px sage diagram encoded as quality-83 JPEG can still be
+rejected. Prefer a larger lossless image or import the FEN.
+
 ### Cost of the visibility checks
 
 Two consecutive runs of the original 16-sample harness used the same
@@ -277,6 +305,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
 & $py -B tools/visibility_matrix.py --badges --output "$out/badges.json"
+& $py -B tools/promotion_matrix.py --output "$out/promotions.json"
 & $py -B tools/study_matrix.py --output "$out/study-images.json"
 & $py -B tools/label_matrix.py --output "$out/labels.json"
 & $py -B tools/label_matrix.py --wide --output "$out/labels-wide.json"

@@ -30,6 +30,20 @@ def _paired_highlights(backgrounds, bases, changed, features):
     return False
 
 
+def _matching_ink(rgb, color, *, exclude=None):
+    """Locate matching paint, optionally excluding the square being checked."""
+    mask = cv2.inRange(rgb, tuple(c - 5 for c in color), tuple(c + 5 for c in color))
+    if exclude is None:
+        return mask
+    row, col = exclude
+    height, width = mask.shape
+    mask[
+        round(row * height / 8) : round((row + 1) * height / 8),
+        round(col * width / 8) : round((col + 1) * width / 8),
+    ] = 0
+    return mask
+
+
 def _has_panel(rgb, pitch, bases):
     """Find near-solid rectangles including ones covering the interior of a dark piece."""
     # Use both extrema. A genuinely flat region stays flat across a whole
@@ -70,13 +84,21 @@ def _has_panel(rgb, pitch, bases):
             # Rooks and blocky themes can contain small solid rectangles.
             # Look for corroborating flat paint elsewhere before rejecting.
             color = tuple(map(int, rgb[cy, cx]))
+            minimum = max(2, 0.003 * pitch * pitch)
             if color not in ink:
                 if len(ink) >= 32:
                     return True
-                same = cv2.inRange(rgb, tuple(c - 5 for c in color), tuple(c + 5 for c in color))
+                same = _matching_ink(rgb, color)
                 ink[color] = cv2.countNonZero(cv2.bitwise_and(same, flat))
-            if ink[color] - area >= max(2, 0.003 * pitch * pitch):
+            if ink[color] - area >= minimum:
                 continue
+            # A lone rook's body can be the only flat rectangle. The
+            # other pieces may have thinner strokes in the same ink.
+            if max(dx, dy) < 0.46:
+                same = _matching_ink(rgb, color, exclude=(row, col))
+                thin = cv2.erode(same, np.ones((3, 3), np.uint8))
+                if cv2.countNonZero(thin) >= 0.01 * pitch**2:
+                    continue
         return True
     return False
 
@@ -112,7 +134,9 @@ def _has_foreign_ink(rgb, pitch, backgrounds, features):
         if np.max(np.abs(value - backgrounds[cell])) < 12:
             continue
         color = tuple(map(int, value))
-        if color in seen:
+        # JPEG compression can split the same solid ink into adjacent
+        # shades. Use the same tolerance as the flatness test above.
+        if color in seen or any(max(abs(a - b) for a, b in zip(color, key, strict=True)) <= 3 for key in seen):
             continue
         if len(seen) >= 32:
             return True
@@ -122,11 +146,7 @@ def _has_foreign_ink(rgb, pitch, backgrounds, features):
     if len(seen) <= 2:
         return False
     for color, (row, col) in seen.items():
-        same = cv2.inRange(rgb, tuple(c - 5 for c in color), tuple(c + 5 for c in color))
-        same[
-            round(row * height / 8) : round((row + 1) * height / 8),
-            round(col * width / 8) : round((col + 1) * width / 8),
-        ] = 0
+        same = _matching_ink(rgb, color, exclude=(row, col))
         if cv2.countNonZero(cv2.bitwise_and(same, flat)) < 0.01 * pitch**2:
             return True
     return False

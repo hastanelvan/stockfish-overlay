@@ -304,6 +304,10 @@ class BoardTracker:
             templates=np.stack([t for _,t in pairs]).astype(np.float32)
             self._template_vectors=(templates*np.sqrt([.6,.25])).reshape(len(pairs),-1).astype(np.float32)
             self._template_brightness=np.array([self.brightness(t) for t in templates],dtype=np.float32)
+            self._ink_limits = {}
+            for symbol, samples in self.templates.items():
+                ink = self._central_ink(np.asarray(samples, dtype=np.float32))
+                self._ink_limits[symbol] = (ink.min(axis=0), ink.max(axis=0))
         data=np.stack(features).astype(np.float32)
         vectors=(data*np.sqrt([.6,.25])).reshape(len(data),-1).astype(np.float32)
         matrix=(np.sum(vectors*vectors,axis=1)[:,None]+np.sum(self._template_vectors**2,axis=1)[None,:]
@@ -496,6 +500,22 @@ class BoardTracker:
             result.append((moves, board))
         return result
 
+    @staticmethod
+    def _central_ink(features):
+        """Foreground coverage times darkness, in the central half of a 24x24 tile."""
+        # A pale interior can blend into the square. Its dark lines are
+        # more stable across backgrounds, even when the silhouette is lost.
+        center = features[..., 6:18, 6:18, :]
+        return center[..., 0] - center[..., 1]
+
+    def _detail_obscured(self, feature, symbol):
+        # A badge can use the piece's own color. Measure unexplained ink
+        # outside the per-pixel range seen across the reference scales.
+        low, high = self._ink_limits[symbol]
+        ink = self._central_ink(feature)
+        residual = np.maximum(0, np.maximum(low - ink, ink - high))
+        return np.mean(residual**2) > .02
+
     def _classify(self, features):
         occupancy = self.occupancy(features)
         costs = self.costs(features)
@@ -508,21 +528,26 @@ class BoardTracker:
                 symbols.append(None)
                 continue
             ranked = sorted((values[i], symbol) for symbol, values in costs.items())
-            own_color = ranked[0][1].isupper()
-            opposite = min(error for error,symbol in ranked if symbol.isupper() != own_color)
+            best, symbol = ranked[0]
+            runner_up = ranked[1][0]
+            own_color = symbol.isupper()
+            opposite = min(error for error, other in ranked if other.isupper() != own_color)
             # A round badge may preserve the silhouette and nearest symbol
             # while replacing the piece's ink. Light artwork picks up more
             # background color at its antialiased edges than dark artwork.
             ink = self._brightness[i]
-            deviation = min(abs(ink - v) for symbol, v in zip(
+            deviation = min(abs(ink - v) for kind, v in zip(
                 self._template_symbols, self._template_brightness, strict=True
-            ) if symbol == ranked[0][1])
-            if opposite - ranked[0][0] < .012 or deviation > (.18 if own_color else .125):
+            ) if kind == symbol)
+            if opposite - best < .012 or deviation > (.18 if own_color else .09):
                 raise CalibrationError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
-            if ranked[0][0] > .07 or ranked[1][0] - ranked[0][0] < .0015:
+            # A legal promotion does not resolve which piece was drawn.
+            # Require separation even when both candidates are poor matches.
+            if (best > (.04 if own_color else .03) or runner_up - best < .0015
+                    or best > .68 * runner_up or self._detail_obscured(features[i], symbol)):
                 raise CalibrationError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
-            symbols.append(ranked[0][1])
-            errors.append(ranked[0][0])
+            symbols.append(symbol)
+            errors.append(best)
         return tuple(symbols), errors
 
     def _read_placement(self, features):

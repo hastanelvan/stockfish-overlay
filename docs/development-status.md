@@ -553,3 +553,20 @@ passed, including genuine single-ply repetitions, flipped rewinds, stored
 history and ordinary two-ply catch-up (`navigation-red1.log`,
 `resume-red1.log`, `navigation-green2.log`). Check obstructed piece identities
 next. Original evidence is in `vision-check-3849-09158378`.
+
+### Obstructed promotions and clean rooks
+
+An independent capture-free test produced a saved `1...b1=N` for a bishop.
+The new tests reproduced 21 failing subcases across import, history, two
+orientations, compressed or repeated icons and unobstructed rooks. Thin
+matching strokes on a different square can now corroborate a rook's flat
+interior. The classifier checks the separation of competing scores and
+the central pattern of dark strokes. Trial one still confirmed 22 covered
+white pieces. Both directions of the added white-rook regression failed
+before the final adjustment. All 139 focused checks and all 320
+[promotion scenarios](benchmarks.md#promotions-under-cover) passed.
+The 271 px compressed sage example still needs a better source image.
+Raw logs include `piece-identity-red1.log`, `promotion-white-red2.log`,
+`piece-identity-cross3.log` and `promotions-identity3.json`.
+Review the final tracker independently and repeat the release checks
+against the selected source and embedded runtime.
