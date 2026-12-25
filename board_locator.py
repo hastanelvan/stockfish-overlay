@@ -54,6 +54,11 @@ class BoardLocator:
         # Even four cells may be a window hiding the centre of the board.
         # Unlike two move highlights, a covered 2x2 block removes the grid.
         bad = errors >= 24
+        # A one-file shift can look 94% correct when the surrounding UI
+        # matches one square colour. Every rank and file must itself alternate,
+        # with room for two move highlights and a checked king.
+        if np.any(bad.sum(axis=0) > 3) or np.any(bad.sum(axis=1) > 3):
+            return 0.
         if np.any(bad[1:, 1:] & bad[1:, :-1] & bad[:-1, 1:] & bad[:-1, :-1]):
             return 0.
         return float(np.mean(errors<24))

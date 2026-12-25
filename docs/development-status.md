@@ -154,3 +154,38 @@ False SAN captures and engine continuations beyond a forced outcome are rejected
 44 focused tests passed in 0.930 s with 96% branch-inclusive coverage over seven
 domain and persistence modules (`study-cov3.log`, `study-cov3-report.txt`).
 The offscreen board, native verification, packaging and release gates remain open.
+
+## Phases 8–11 · Local study board
+
+Commit `85cf94f` is the document model baseline. The new `run_study.bat` window
+adds a legal board, English and Turkish controls, keyboard and pointer input,
+two themes, FEN, history and game files, reference examples, an optional
+evaluation bar, ranked candidates and a read-only principal variation viewer.
+One engine produces the complete White-perspective display. A custom engine
+selection lasts only for the current study process. The existing practice
+launchers remain available.
+
+Independent review evidence is in `study-qt-cd2512-0822` and
+`study-review-35b0ec`. Saving while reopening the same document previously
+loaded stale bytes. Close during a read could prompt twice or adopt cancelled
+content. An obsolete cleanup error could replace a checkmate result. Those
+interleavings have regression tests. Escaped header tooltips and scrollable
+plain annotations keep PGN text out of rich UI markup and within the sidebar.
+Review also exposed an exchanged back rank mistaken for a new theme and
+overlapping promotion indicators. Automatic learning now requires matching
+opposite-color silhouettes. A newly learned set in an image requires review.
+The label placement tests protect shifted arrowheads. All 240 targeted marker
+layouts passed the independent geometry probe (`marker-check2/report.log`).
+
+The [study image retest](benchmarks.md#offscreen-study-board) recovered 40
+unique orientations and ten orientation prompts, with 30/30 negative
+rejections. The prior 72-sequence matrix again recognized 288/288 transitions
+(`vision-grid5.json`). Offscreen widget images are in `studio06`. The first
+full run exposed a missing import in the practice status message
+(`studio-all1.log`). After correction, 180 passed and one symlink-privilege test
+was skipped in 73.397 s on Windows x64 Python 3.15.2 with Stockfish 19. Overall
+branch-inclusive coverage was 90% rounded across 27 modules
+(`studio-all2.log`, `studio-all2-report.txt`). This count includes the installer
+module at 55%, with child-process execution outside the coverage sampler.
+Ruff passed on the 16 new UI, test and render files. The wider lint pass,
+dependency review, desktop packaging, five-version retest and final QA remain.

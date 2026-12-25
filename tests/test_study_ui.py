@@ -1,0 +1,499 @@
+"""Headless document and analysis flows. Qt inputs target this window only."""
+
+import os
+import tempfile
+import time
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import chess
+import cv2
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+from test_board_view import example
+from test_tracker import render, render_svg
+
+from engine import Analyzer, EngineBinary
+from preferences import Options
+from study import Study
+from study_app import StudyWindow
+from study_engine import Phase
+from study_files import open_study, save_study
+from study_import import DocumentReader
+from study_widgets import LineDialog, PositionChoice, PositionDialog, SettingsDialog
+
+EXAMPLE = Path(__file__).resolve().parents[1] / 'examples' / 'italian-game.pgn'
+
+
+class StudyUiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.window = StudyWindow(data_dir=self.home)
+        self.ui = self.window.ui
+        self.addCleanup(self.close)
+        self.window.show()
+        self.app.processEvents()
+
+    def close(self):
+        self.window.study.dirty = False
+        self.window.close()
+        self.wait(lambda: self.window.engine.idle and not self.window.isVisible())
+
+    def wait(self, predicate, timeout=12):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            self.app.processEvents()
+            if predicate():
+                return
+            time.sleep(0.01)
+        self.fail((self.window.engine.phase, self.ui.notice.text(), self.ui.analysis_hint.text()))
+
+    def test_entry_pointer_history_and_read_only_example(self):
+        window, ui = self.window, self.ui
+        self.assertEqual(window.engine.phase, Phase.MISSING)
+        self.assertTrue(ui.example.isVisible())
+        ui.example.click()
+        self.wait(lambda: window.reader is None)
+        self.assertTrue(ui.games.isVisible())
+        self.assertEqual(len(window.study.games), 2)
+        self.assertEqual(ui.movelist.rowCount(), 9)
+        ui.movelist.cellClicked.emit(3, 2)
+        self.assertEqual(window.study.cursor, 8)
+        self.assertEqual(ui.movelist.item(3, 2).text(), 'Nf6')
+        self.assertEqual(ui.movelist.item(3, 2).background().color().name(), ui.colors.action)
+        ui.previous.click()
+        ui.previous.click()
+        self.assertTrue(ui.variations.isVisible())
+        ui.variations.activated.emit(1)
+        self.assertEqual(window.study.board.peek().uci(), 'd2d3')
+        ui.first.click()
+        self.assertEqual(window.study.cursor, 0)
+        ui.last.click()
+        self.assertEqual(window.study.cursor, 12)
+        self.assertFalse(window.study.dirty)
+        ui.games.activated.emit(1)
+        self.assertEqual(window.study.index, 1)
+        self.assertEqual(window.study.cursor, 0)
+        ui.next.click()
+        self.assertEqual(window.study.board.peek().uci(), 'd2d4')
+        ui.entry.setText('d2d5')
+        ui.play.click()
+        self.assertEqual(window.study.cursor, 1)
+        self.assertIn('illegal', ui.notice.text())
+        ui.entry.setText('Nf6')
+        QTest.keyClick(ui.entry, Qt.Key.Key_Return)
+        self.assertTrue(window.study.dirty)
+        self.assertFalse(ui.notice.isVisible())
+        self.assertEqual(window.study.board.peek().uci(), 'g8f6')
+        self.assertEqual(open_study(EXAMPLE).games[1][0][0].move.uci(), 'd7d5')
+
+    def test_presentation_and_language_preserve_engine_snapshot(self):
+        window, ui, engine = self.window, self.ui, self.window.engine
+        window.binary = EngineBinary(self.home / 'test.exe')
+        with patch.object(Analyzer, 'start') as start:
+            window.request_analysis()
+            self.wait(lambda: engine.worker is not None)
+            worker = engine.worker
+            snapshot = example(window.study.board)
+            worker.snapshot.emit(snapshot)
+            worker.finished.emit()
+            self.assertIs(ui.board.snapshot, snapshot)
+            self.assertEqual(ui.value.text(), '+1.4')
+            self.assertTrue(all(c.isVisible() and c.height() >= 60 for c in ui.candidates))
+            self.assertEqual([choice.score for choice in ui.candidates], ['+1.4', '+1.1', '+0.3'])
+            self.assertEqual([choice.line for choice in ui.candidates], list(snapshot.lines))
+            ui.flip.click()
+            self.assertTrue(ui.board.flipped)
+            window.language.toggle_button.click()
+            self.assertEqual(ui.history_title.text(), 'HAMLELER')
+            self.assertIn('Beyaz', ui.board.accessibleName())
+            self.assertIn('Beyaz', ui.perspective.text())
+            self.assertIn('Derinlik', ui.status.text())
+            self.assertEqual(Options.load(window.settings_path).language, 'tr')
+            self.assertIs(ui.board.snapshot, snapshot)
+            start.assert_called_once()
+            ui.candidates[1].click()
+            self.assertEqual(window.study.board.peek().uci(), 'd2d4')
+            self.assertIsNone(ui.board.snapshot)
+            self.assertFalse(ui.board.markers)
+            self.assertEqual(ui.value.text(), '—')
+            self.assertTrue(all(c.isHidden() for c in ui.candidates))
+            ui.analyze.click()
+            self.assertEqual(engine.phase, Phase.PAUSED)
+
+    def test_no_shell_or_clipboard_side_effect_of_a_session(self):
+        window = self.window
+        self.ui.entry.setText('e4')
+        self.ui.play.click()
+        with patch.object(QApplication, 'clipboard') as clipboard:
+            self.ui.copy.click()
+            clipboard.return_value.setText.assert_called_once_with(window.study.fen)
+            self.assertIn('e3', window.study.fen)
+        record = self.home / 'deneme.sfo'
+        with patch('study_app.QFileDialog.getSaveFileName', return_value=(str(record), '')):
+            window.save_dialog()
+        self.assertTrue(record.is_file())
+        self.assertFalse(window.study.dirty)
+        self.ui.new.click()
+        self.assertEqual(window.study.cursor, 0)
+        with patch('study_app.QFileDialog.getOpenFileName', return_value=(str(record), '')):
+            self.ui.open.click()
+            self.wait(lambda: window.reader is None)
+        self.assertEqual(window.study.cursor, 1)
+        self.assertIsNone(window.binary)
+        self.assertTrue(window.engine.idle)
+
+    def test_failed_document_suspends_previous_analysis_until_resume(self):
+        window, ui = self.window, self.ui
+        window.play('d4')
+        before = window.study.session()
+        path = self.home / 'bad.pgn'
+        path.write_text('1. e4 corrupted e5 *', encoding='utf-8')
+        with patch.object(window, 'may_replace', return_value=True) as approve:
+            window.open_path(path)
+        approve.assert_called_once()
+        self.assertFalse(ui.isEnabled())
+        self.wait(lambda: window.reader is None)
+        self.assertEqual(window.study.session(), before)
+        self.assertTrue(window.study.dirty)
+        self.assertTrue(ui.isEnabled())
+        self.assertEqual(window.engine.phase, Phase.UNAVAILABLE)
+        self.assertIsNone(ui.board.snapshot)
+        self.assertTrue(ui.notice.isVisible())
+        ui.analyze.click()
+        self.assertEqual(window.engine.phase, Phase.MISSING)
+        self.assertFalse(ui.notice.isVisible())
+
+    def test_save_before_reading_same_document_and_cancel_before_read(self):
+        window = self.window
+        path = self.home / 'reopen.sfo'
+        window.play('d4')
+        save_study(window.study, path)
+        window.play('d5')
+        with patch.object(window, 'may_replace', return_value=False):
+            window.open_path(path)
+            self.assertIsNone(window.reader)
+            self.assertTrue(window.study.dirty)
+            self.assertFalse(window.suspended)
+
+        def save():
+            self.assertIsNone(window.reader)
+            save_study(window.study, path)
+            return True
+
+        with patch.object(window, 'may_replace', side_effect=save) as consent:
+            window.open_path(path)
+            self.wait(lambda: window.reader is None)
+            consent.assert_called_once()
+        self.assertEqual(window.study.cursor, 2)
+        self.assertFalse(window.study.dirty)
+        self.assertEqual(window.study.session(), open_study(path).session())
+
+    def test_close_mid_import_never_adopts_abandoned_document_or_reenters_prompt(self):
+        window = self.window
+        window.play('e4')
+        before = window.study.session()
+        with (
+            patch.object(DocumentReader, 'start'),
+            patch.object(window, 'may_replace', return_value=True) as consent,
+        ):
+            window.open_path(EXAMPLE)
+            reader = window.reader
+            self.assertFalse(window.close())
+            self.assertFalse(window.close())
+            consent.assert_called_once()
+            reader.study = open_study(EXAMPLE)
+            with patch.object(window.engine, 'shutdown', return_value=False):
+                window.engine.session.engine = MagicMock()
+                reader.finished.emit()
+                self.assertEqual(consent.call_count, 2)
+                window.engine._set_error('delayed failure')
+                window.engine.session.engine = None
+        self.assertTrue(window.isVisible())
+        self.assertFalse(window.closing)
+        self.assertEqual(window.study.session(), before)
+        self.assertEqual(window.ui.notice.text(), 'delayed failure')
+
+    def test_import_actual_offscreen_board_at_large_device_scale(self):
+        from tools.study_matrix import fixture
+
+        board = chess.Board()
+        board.push_san('e4')
+        pixel, _ = fixture(self.ui.board, board, True, (707, 671, 21, 1, 2, 'png'))
+        path = self.home / 'büyük.png'
+        self.assertTrue(pixel.save(str(path)))
+        reader = DocumentReader(path, self.home / 'theme.npz')
+        reader.run()
+        self.assertIsNone(reader.error)
+        self.assertEqual(len(reader.choices), 1)
+        choice = reader.choices[0]
+        self.assertTrue(choice.flipped)
+        self.assertTrue(choice.unknown_turn)
+        self.assertEqual(choice.board.board_fen(), board.board_fen())
+
+    def test_reference_image_and_untrusted_turn_need_no_live_capture(self):
+        window = self.window
+        path = self.home / 'başlangıç.png'
+        image = render_svg(chess.Board(), flipped=True)
+        path.write_bytes(cv2.imencode('.png', cv2.cvtColor(image, cv2.COLOR_RGB2BGR))[1].tobytes())
+        window.open_path(path)
+        self.wait(lambda: window.reader is None)
+        self.assertTrue(window.study.flipped)
+        self.assertEqual(window.study.fen, chess.STARTING_FEN)
+        self.assertFalse((self.home / 'piece-theme.npz').exists())
+        image = render(chess.Board(), flipped=True)
+        path.write_bytes(cv2.imencode('.png', cv2.cvtColor(image, cv2.COLOR_RGB2BGR))[1].tobytes())
+        with patch.object(window, 'confirm_position', return_value=False) as confirm:
+            window.open_path(path)
+            self.wait(lambda: window.reader is None)
+            proposed = confirm.call_args.args[0][0]
+            self.assertTrue(proposed.flipped)
+            self.assertTrue(proposed.learned_start)
+            self.assertEqual(proposed.board.fen(), chess.STARTING_FEN)
+        self.assertFalse((self.home / 'piece-theme.npz').exists())
+        board = chess.Board()
+        board.push_san('e4')
+        image = render_svg(board, False, board.peek())
+        path.write_bytes(cv2.imencode('.png', cv2.cvtColor(image, cv2.COLOR_RGB2BGR))[1].tobytes())
+        with patch.object(window, 'confirm_position', return_value=False) as confirm:
+            window.open_path(path)
+            self.wait(lambda: window.reader is None)
+            self.assertTrue(confirm.call_args.args[0][0].unknown_turn)
+            self.assertEqual(window.study.fen, chess.STARTING_FEN)
+            self.assertTrue(window.study.flipped)
+
+    def test_fen_dialog_requires_confirmed_side_and_orientation(self):
+        board = chess.Board('7k/7p/8/8/8/8/2R5/1K6 w - - 0 1')
+        choices = [PositionChoice(board, True, True), PositionChoice(board, False, True)]
+        dialog = PositionDialog(self.window, self.window.options, choices, from_image=True)
+        self.addCleanup(dialog.close)
+        self.assertFalse(dialog.ok.isEnabled())
+        dialog.orientation.setCurrentIndex(1)
+        self.assertFalse(dialog.ok.isEnabled())
+        dialog.side.setCurrentIndex(2)
+        self.assertTrue(dialog.ok.isEnabled())
+        self.assertFalse(dialog.result_board.turn)
+        self.assertFalse(dialog.flipped)
+        dialog.fen.setPlainText('broken')
+        self.assertFalse(dialog.ok.isEnabled())
+        self.assertIsNone(dialog.result_board)
+        dialog.fen.setPlainText(chess.STARTING_FEN)
+        self.assertTrue(dialog.ok.isEnabled())
+        self.assertEqual(dialog.side.currentIndex(), 1)
+        self.assertEqual(dialog.result_board.fen(), chess.STARTING_FEN)
+
+    def test_sparse_image_does_not_pick_one_of_two_valid_orientations(self):
+        board = chess.Board('7k/7p/8/8/8/8/2R5/1K6 w - - 0 1')
+        source = self.home / 'endgame.png'
+        frame = render_svg(board)
+        source.write_bytes(cv2.imencode('.png', cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))[1].tobytes())
+        reader = DocumentReader(source, self.home / 'none.npz')
+        reader.run()
+        self.assertIsNone(reader.error)
+        self.assertIsNone(reader.study)
+        self.assertEqual({choice.flipped for choice in reader.choices}, {True, False})
+        self.assertEqual(reader.choices[0].board.board_fen(), board.board_fen())
+        self.assertNotEqual(reader.choices[1].board.board_fen(), board.board_fen())
+        self.assertTrue(all(choice.unknown_turn for choice in reader.choices))
+
+    def test_settings_dialog_all_options_and_invalid_saved_settings(self):
+        options = self.window.options
+        bundled = EngineBinary(Path('bundled.exe'))
+        dialog = SettingsDialog(self.window, options, None, bundled)
+        self.addCleanup(dialog.close)
+        dialog.use_bundled()
+        self.assertEqual(dialog.binary, bundled)
+        dialog.controls['time_ms'].setValue(1.15)
+        dialog.controls['bar_visible'].setChecked(False)
+        dialog.controls['candidate_count'].setValue(2)
+        self.assertEqual(dialog.values(), replace(options, time_ms=1150, bar_visible=False, candidate_count=2))
+        self.window.settings_path.write_text('{"engine":"untrusted.exe"}', encoding='utf-8')
+        other = StudyWindow(data_dir=self.home)
+        self.addCleanup(other.close)
+        self.assertEqual(other.options, Options())
+        self.assertIsNone(other.binary)
+        self.assertIn('Defaults', other.ui.notice.text())
+
+    def test_labels_settings_and_small_window(self):
+        window = self.window
+        ui = self.ui
+        window.resize(770, 550)
+        self.app.processEvents()
+        self.assertTrue(ui._compact)
+        self.assertEqual(ui.save.text(), '')
+        self.assertTrue(ui.save.accessibleName())
+        self.assertTrue(ui.flip.accessibleName())
+        self.assertGreaterEqual(ui.board.layout_info.pitch, 30)
+        before = window.engine.serial
+        dialog = MagicMock()
+        dialog.exec.return_value = QDialog.DialogCode.Accepted
+        dialog.binary = None
+        dialog.values.return_value = replace(window.options, bar_right=True, dark=False)
+        with patch('study_app.SettingsDialog', return_value=dialog):
+            ui.settings.click()
+        self.assertTrue(ui.board.options.bar_right)
+        self.assertFalse(ui.board.options.dark)
+        self.assertEqual(before, window.engine.serial)
+        self.assertEqual(Options.load(window.settings_path), window.options)
+
+    def test_long_plain_annotations_and_title_do_not_expand_compact_layout(self):
+        window, ui = self.window, self.ui
+        study = Study()
+        study.game.headers['Event'] = '<b>Title</b>'
+        study.game.comment = 'a' * 4000
+        study.game.nags.update((1, 13))
+        window.resize(770, 458)
+        self.assertTrue(window.adopt(study))
+        for _ in range(2):
+            self.app.processEvents()
+            self.assertEqual(ui.game_title.textFormat(), Qt.TextFormat.PlainText)
+            self.assertNotIn('<b>', ui.game_title.toolTip())
+            self.assertIn('&lt;b&gt;', ui.game_title.toolTip())
+            self.assertLessEqual(window.height(), 458)
+            self.assertLessEqual(ui.scroll.widget().width(), ui.scroll.viewport().width())
+            self.assertEqual(ui.comment.toPlainText(), '! $13 ' + study.game.comment)
+            self.assertGreater(ui.comment.verticalScrollBar().maximum(), 0)
+            self.assertTrue(ui.analyze.isVisible())
+            window.language.toggle_button.click()
+
+    def test_accessible_selection_and_targets_follow_keyboard_and_language(self):
+        board = self.ui.board
+        initial = board.accessibleName()
+        QTest.keyClick(board, Qt.Key.Key_Space)
+        self.assertIn('Selected e2', board.accessibleName())
+        self.assertIn('e3, e4', board.accessibleName())
+        QTest.keyClick(board, Qt.Key.Key_Escape)
+        self.assertEqual(board.accessibleName(), initial)
+        self.window.language.toggle_button.click()
+        QTest.keyClick(board, Qt.Key.Key_Space)
+        self.assertIn('Seçili kare e2', board.accessibleName())
+        QTest.mouseClick(board, Qt.MouseButton.RightButton)
+        self.assertNotIn('Seçili', board.accessibleName())
+
+    def test_inspector_replays_only_the_selected_line_and_does_not_edit(self):
+        window = self.window
+        board = window.study.board
+        before = window.study.session()
+        root = example(board)
+        lines = (replace(root.lines[0], pv=('e4', 'e5', 'Nf3', 'Nc6')), *root.lines[1:])
+        viewer = LineDialog(window, window.study, window.options, lines, 0)
+        self.addCleanup(viewer.close)
+        self.assertEqual(viewer.preview.board.peek().uci(), 'e2e4')
+        viewer.moves.setCurrentRow(4)
+        self.assertEqual(viewer.preview.board.peek().uci(), 'b8c6')
+        self.assertEqual(viewer.moves.item(4).text(), '2...  Nc6')
+        viewer.moves.setCurrentRow(0)
+        self.assertEqual(viewer.preview.board.fen(), board.fen())
+        viewer.ranks.setCurrentIndex(2)
+        self.assertEqual(viewer.preview.board.peek().uci(), 'g1f3')
+        self.assertEqual(viewer.moves.count(), 2)
+        self.assertIsNone(viewer.preview.snapshot)
+        window.engine.snapshot = replace(root, lines=lines)
+        window.engine.phase = Phase.READY
+        window.analysis_changed()
+        self.app.processEvents()
+        self.assertTrue(self.ui.inspect.isVisible())
+        self.assertTrue(all(not b.grab().isNull() for b in self.ui.candidates))
+        with patch.object(LineDialog, 'exec', return_value=0) as shown:
+            self.ui.inspect.click()
+            shown.assert_called_once()
+            window.inspect_line(99)
+            shown.assert_called_once()
+        self.assertEqual(window.study.session(), before)
+        self.assertTrue(window.engine.idle)
+
+    def test_unsaved_dialog_actions_and_fen_import(self):
+        window = self.window
+        window.play('c4')
+
+        def choose(caption):
+            def click():
+                box = self.app.activeModalWidget()
+                if isinstance(box, QMessageBox):
+                    for button in box.buttons():
+                        if button.text() == caption:
+                            button.click()
+                            return
+                    box.reject()
+
+            QTimer.singleShot(0, click)
+
+        choose('Cancel')
+        self.assertFalse(window.may_replace())
+        choose('Discard')
+        self.assertTrue(window.may_replace())
+        choose('Save')
+        with patch('study_app.QFileDialog.getSaveFileName', return_value=(str(self.home / 'saved.sfo'), '')):
+            self.assertTrue(window.may_replace())
+        self.assertFalse(window.study.dirty)
+        editor = MagicMock()
+        editor.exec.return_value = QDialog.DialogCode.Accepted
+        editor.result_board = chess.Board('7k/P7/8/8/8/8/8/7K w - - 0 1')
+        editor.flipped = True
+        with patch('study_app.PositionDialog', return_value=editor):
+            self.ui.fen.click()
+        self.assertTrue(window.study.flipped)
+        self.assertTrue(window.study.dirty)
+        self.assertEqual(window.study.fen, editor.result_board.fen())
+        moves = [m for m in window.study.board.legal_moves if m.promotion]
+        with patch('study_app.QMenu') as menu:
+            menu.return_value.exec.return_value.data.return_value = 'a7a8n'
+            window.play_selection(moves)
+            self.assertEqual(menu.return_value.addAction.call_count, 4)
+        self.assertEqual(window.study.board.peek().uci(), 'a7a8n')
+        self.assertEqual(window.engine.phase, Phase.TERMINAL)
+        self.assertEqual(self.ui.value.text(), '1/2-1/2')
+        self.assertFalse(self.ui.inspect.isVisible())
+        self.assertFalse(self.ui.play.isEnabled())
+
+    def test_cancelled_replacement_and_save_as_fen_cannot_discard_changes(self):
+        window, ui = self.window, self.ui
+        window.play('e4')
+        before = window.study.session()
+        with patch.object(window, 'may_replace', return_value=False):
+            self.assertFalse(window.adopt(Study()))
+            self.assertFalse(window.close())
+            self.assertTrue(window.isVisible())
+        self.assertEqual(window.study.session(), before)
+        with patch('study_app.QFileDialog.getSaveFileName', return_value=(str(self.home / 'out.fen'), '')):
+            ui.save.click()
+        self.assertTrue(window.study.dirty)
+        self.assertIn('Save the study', ui.notice.text())
+        path = self.home / 'out.sfo'
+        path.write_text('original', encoding='utf-8')
+        with patch('study_app.QFileDialog.getSaveFileName', return_value=(str(path.with_suffix('')), '')):
+            ui.save.click()
+        self.assertEqual(path.read_text(), 'original')
+        self.assertTrue(window.study.dirty)
+
+    @unittest.skipUnless(os.environ.get('STOCKFISH_TEST_ENGINE'), 'STOCKFISH_TEST_ENGINE not set')
+    def test_visible_offscreen_window_rapid_navigation_and_child_retirement(self):
+        window, ui = self.window, self.ui
+        window.binary = EngineBinary(Path(os.environ['STOCKFISH_TEST_ENGINE']))
+        window.options = replace(window.options, time_ms=110, candidate_count=2)
+        window._appearance()
+        window.ui.example.click()
+        self.wait(lambda: window.reader is None and window.engine.phase == Phase.READY)
+        child = window.engine.session.engine
+        for ply in (4, 8, 2, 16, 12, 5, 8):
+            window.jump(ply)
+            self.assertFalse(ui.board.markers)
+            self.assertTrue(all(c.line is None for c in ui.candidates))
+        self.wait(lambda: window.engine.phase == Phase.READY)
+        self.assertIs(child, window.engine.session.engine)
+        self.assertEqual(window.study.cursor, 8)
+        self.assertEqual(ui.board.snapshot.fen, window.study.board.fen())
+        self.assertEqual(len(ui.board.markers), 2)
+        self.assertEqual(ui.board.snapshot.evaluation.text, ui.value.text())
+        self.assertEqual(ui.value.text(), ui.candidates[0].score)
+        self.assertTrue(ui.candidates[2].isHidden())
+        self.assertFalse(window.close())
+        self.wait(lambda: not window.isVisible())
+        self.assertEqual(child.returncode.result(timeout=2), 0)

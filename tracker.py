@@ -31,7 +31,7 @@ class Recognition:
 
 class BoardTracker:
     def __init__(self, image: np.ndarray, black_bottom: bool | None = False, *, turn=None,
-                 castling=None, templates=None, profile_path=None, trust_highlights=True):
+                 castling=None, templates=None, profile_path=None, trust_highlights=True, remember_theme=True):
         self.auto_orientation = black_bottom is None
         self.trust_highlights = trust_highlights
         self.black_bottom = bool(black_bottom)
@@ -107,7 +107,8 @@ class BoardTracker:
             placement = chess.Board()
             learned = True
         self._adopt(placement, image, turn, castling)
-        if learned:
+        self.learned_start = learned
+        if learned and remember_theme:
             try:
                 self.save_profile(profile_path, bank)
             except OSError:
@@ -177,13 +178,13 @@ class BoardTracker:
     @classmethod
     def learn_reference(cls, image, black_bottom=False):
         """Learn a custom theme from an explicitly supplied starting-board image."""
-        bank = cls._learn_start(cls.features(image), black_bottom)
+        bank = cls._learn_start(cls.features(image), black_bottom, explicit=True)
         if bank is None:
             raise CalibrationError('The reference pieces do not match the selected orientation and starting position.')
         return bank
 
     @classmethod
-    def _learn_start(cls, features, black_bottom):
+    def _learn_start(cls, features, black_bottom, *, explicit=False):
         # Unknown themes can be learned from an intact starting formation.
         # Require the pawn rows, repeated back-rank pieces and colors to agree.
         standard = chess.Board()
@@ -200,6 +201,19 @@ class BoardTracker:
         for symbol, samples in bank.items():
             rivals = [f for other, items in bank.items() if other != symbol for f in items]
             for n, feature in enumerate(samples):
+                if not explicit:
+                    # A full back rank can have exchanged pairs of rooks
+                    # and knights. A novel set needs independent agreement
+                    # between the corresponding white and black silhouettes.
+                    def shape_error(other, sample=feature):
+                        return float(np.mean((sample[:, :, 0] - other[:, :, 0]) ** 2))
+
+                    same = min(map(shape_error, bank[symbol.swapcase()]))
+                    other = min(shape_error(f) for key, items in bank.items()
+                                if key.isupper() != symbol.isupper() and key != symbol.swapcase()
+                                for f in items)
+                    if same + .0015 >= other:
+                        return None
                 if len(samples) == 1:
                     # Kings and queens have no second example to corroborate
                     # them. Do not learn a notification as a unique piece.
@@ -319,6 +333,12 @@ class BoardTracker:
         h, w = image.shape[:2]
         if min(h, w) < 160 or abs(w - h) > max(w, h) * .10:
             raise CalibrationError('The board image must be square and at least 160 pixels wide.')
+        # Templates use 64 px cells. Very large DPI-scaled pieces otherwise
+        # lose their pale interiors to the foreground threshold and can look
+        # like the opposite colour. Area resampling restores comparable edges.
+        if max(h, w) > 512:
+            h = w = 512
+            image = cv2.resize(image, (w, h), interpolation=cv2.INTER_AREA)
         features = []
         for row in range(8):
             for col in range(8):

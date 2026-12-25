@@ -91,7 +91,7 @@ class WindowsInstallerTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name) / 'Overlay (test) & spaces!'
         self.folder.mkdir()
-        for name in ('install.py', 'install.bat', 'run.bat', 'run_auto.bat'):
+        for name in ('install.py', 'install.bat', 'run.bat', 'run_auto.bat', 'run_study.bat'):
             shutil.copy(ROOT / name, self.folder)
         self.env = dict(os.environ, OVERLAY_NO_PAUSE='1', PIP_NO_INDEX='1',
                         PIP_CONFIG_FILE=os.devnull)
@@ -172,7 +172,7 @@ class WindowsInstallerTests(unittest.TestCase):
         (target / 'pyvenv.cfg').touch()
         (target / 'Scripts').mkdir()
         self.make_junction(self.folder / '.venv', target)
-        for name in ('install.bat', 'run.bat', 'run_auto.bat'):
+        for name in ('install.bat', 'run.bat', 'run_auto.bat', 'run_study.bat'):
             with self.subTest(name=name):
                 self.assertIn('link', self.batch(name, 1).lower())
 
@@ -232,7 +232,7 @@ class WindowsInstallerTests(unittest.TestCase):
     def test_missing_python_and_environment(self):
         self.env['PATH'] = str(self.folder.parent)
         self.assertIn('No usable Python', self.batch('install.bat', 1))
-        for script in ('run.bat', 'run_auto.bat'):
+        for script in ('run.bat', 'run_auto.bat', 'run_study.bat'):
             self.assertIn('install.bat', self.batch(script, 1))
 
     def test_path_without_launcher_and_exit_codes(self):
@@ -248,7 +248,8 @@ class WindowsInstallerTests(unittest.TestCase):
         shutil.copytree(self.folder / 'fixtures', env / 'Lib/site-packages', dirs_exist_ok=True)
         for _ in range(2):
             self.assertIn('Reusing', self.batch('install.bat', 0))
-        for script, module, status in [('run.bat', 'app.py', 17), ('run_auto.bat', 'auto_app.py', 0)]:
+        for script, module, status in [('run.bat', 'app.py', 17), ('run_auto.bat', 'auto_app.py', 0),
+                                       ('run_study.bat', 'study_app.py', 23)]:
             (self.folder / module).write_text(f'raise SystemExit({status})\n')
             self.batch(script, status)
 

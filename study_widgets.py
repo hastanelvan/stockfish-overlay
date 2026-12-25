@@ -1,0 +1,438 @@
+"""Study-specific controls and modal editors. Nothing here can start an engine."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+import chess
+from PySide6.QtCore import QRectF, QSignalBlocker, Qt
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QSpinBox,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from analysis import Line
+from board_view import BoardView, font
+from engine import EngineBinary
+from i18n import Message, translate
+from positions import parse_fen
+from preferences import LIMITS, Options
+from study_style import DARK, LIGHT
+
+
+def label(text='', kind='', wrap=False):
+    widget = QLabel()
+    widget.setTextFormat(Qt.TextFormat.PlainText)
+    widget.setObjectName(kind)
+    widget.setWordWrap(wrap)
+    if wrap:
+        widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+    widget.setText(text)
+    return widget
+
+
+def choose_engine(parent, tr):
+    path, _ = QFileDialog.getOpenFileName(
+        parent, tr('Select a trusted Stockfish executable'), '', tr('Windows executables (*.exe)')
+    )
+    if path:
+        return EngineBinary(Path(path))
+    return None
+
+
+def dialog_buttons(dialog, tr, accept):
+    buttons = QDialogButtonBox()
+    ok = buttons.addButton(tr(accept), QDialogButtonBox.ButtonRole.AcceptRole)
+    ok.setDefault(True)
+    ok.setObjectName('action')
+    buttons.addButton(tr('Cancel'), QDialogButtonBox.ButtonRole.RejectRole)
+    buttons.accepted.connect(dialog.accept)
+    buttons.rejected.connect(dialog.reject)
+    return buttons, ok
+
+
+class LineButton(QPushButton):
+    """A ranked continuation. Clicking explores just its first move."""
+
+    def __init__(self, rank):
+        super().__init__()
+        self.rank = rank
+        self.line = None
+        self.setObjectName('candidate')
+        self.setFlat(True)
+        self.setFixedHeight(63)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.hide()
+
+    def display(self, line: Line | None, options: Options, tr):
+        self.line = line
+        self.setVisible(line is not None)
+        if line is None:
+            self.setToolTip('')
+            self.setAccessibleName('')
+            return
+        self.colors = DARK if options.dark else LIGHT
+        self.rank_color = options.colors[self.rank - 1]
+        self.score = line.evaluation.text if line.evaluation else '—'
+        self.pv = '  '.join(line.pv[1:]) or tr('End of line')
+        description = tr(
+            Message('Rank {} · {} · White {} · {}', self.rank, line.san, self.score, ' '.join(line.pv))
+        )
+        self.setAccessibleName(description)
+        self.setToolTip(description + '\n' + tr('Play the first move on the study board.'))
+        self.update()
+
+    def paintEvent(self, event):
+        if self.line is None:
+            return
+        c = self.colors
+        align = Qt.AlignmentFlag
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            rect = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+            p.setPen(QPen(QColor(c.accent if self.hasFocus() else c.border), 2 if self.hasFocus() else 1))
+            p.setBrush(QColor(c.hover if self.underMouse() else c.secondary))
+            p.drawRoundedRect(rect, 10, 10)
+            p.setBrush(QColor(self.rank_color))
+            p.setPen(Qt.PenStyle.NoPen)
+            chip = QRectF(12, 10, 23, 23)
+            p.drawEllipse(chip)
+            p.setPen(QColor('#0b171b'))
+            p.setFont(font(13, weight=QFont.Weight.Bold))
+            p.drawText(chip, align.AlignCenter, str(self.rank))
+            primary = QRectF(44, 6, self.width() - 58, 28)
+            p.setPen(QColor(c.text))
+            p.setFont(font(17))
+            p.drawText(primary, align.AlignLeft | align.AlignVCenter, self.line.san)
+            p.drawText(primary, align.AlignRight | align.AlignVCenter, self.score)
+            p.setFont(font(13))
+            p.setPen(QColor(c.muted))
+            text = p.fontMetrics().elidedText(self.pv, Qt.TextElideMode.ElideRight, self.width() - 58)
+            p.drawText(QRectF(44, 33, self.width() - 58, 23), align.AlignLeft | align.AlignVCenter, text)
+
+
+class LineDialog(QDialog):
+    """Step through a single immutable search result without altering the study."""
+
+    def __init__(self, parent, study, options, lines, index):
+        super().__init__(parent)
+        self.lines = lines
+        self.root = study.board.copy()
+        self.flipped = study.flipped
+        self.language = options.language
+        self.setWindowTitle(translate('Explore lines', self.language))
+        body = QHBoxLayout(self)
+        body.setContentsMargins(18, 16, 18, 16)
+        body.setSpacing(18)
+        self.preview = BoardView(replace(options, bar_visible=False, candidates_visible=False))
+        self.preview.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.preview.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        body.addWidget(self.preview, 1)
+        controls = QVBoxLayout()
+        controls.setSpacing(9)
+        controls.addWidget(label(translate('Explore lines', self.language), 'title'))
+        self.ranks = QComboBox()
+        self.ranks.setAccessibleName(translate('Candidate moves', self.language))
+        for rank, line in enumerate(lines, 1):
+            value = line.evaluation.text if line.evaluation else '—'
+            self.ranks.addItem(f'{rank}  ·  {line.san}    {value}')
+        self.ranks.setCurrentIndex(index)
+        self.ranks.currentIndexChanged.connect(self.load_line)
+        controls.addWidget(self.ranks)
+        controls.addWidget(label(translate('From White’s perspective', self.language), 'muted'))
+        self.moves = QListWidget()
+        self.moves.setAccessibleName(translate('Principal variation', self.language))
+        self.moves.currentRowChanged.connect(self.jump)
+        self.moves.setFixedWidth(210)
+        controls.addWidget(self.moves, 1)
+        close = QPushButton(translate('Close', self.language))
+        close.clicked.connect(self.accept)
+        controls.addWidget(close)
+        body.addLayout(controls)
+        self.resize(716, 446)
+        self.load_line(index)
+        self.moves.setFocus()
+
+    def load_line(self, index):
+        board = self.root.copy()
+        self.positions = [board.copy(stack=False)]
+        self.moves.clear()
+        self.moves.addItem(translate('Current position', self.language))
+        for san in self.lines[index].pv:
+            prefix = '.' if board.turn else '...'
+            self.moves.addItem(f'{board.fullmove_number}{prefix}  {san}')
+            board.push_san(san)
+            self.positions.append(board.copy(stack=1))
+        self.moves.setCurrentRow(min(1, len(self.positions) - 1))
+
+    def jump(self, row):
+        if 0 <= row < len(self.positions):
+            self.preview.set_position(self.positions[row], self.flipped)
+            self.preview.setAccessibleName(self.positions[row].fen(en_passant='fen'))
+
+
+class SettingsDialog(QDialog):
+    def __init__(self, parent, options, binary, bundled):
+        super().__init__(parent)
+        self.options = options
+        self.binary = binary
+        self.bundled = bundled
+        self.controls = {}
+        tr = self.tr_text
+        self.setWindowTitle(tr('Study settings'))
+        self.setMinimumWidth(480)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setSpacing(14)
+        tabs = QTabWidget()
+        layout.addWidget(tabs)
+
+        def page(name):
+            widget = QWidget()
+            widget.setObjectName('preference')
+            form = QFormLayout(widget)
+            form.setContentsMargins(20, 20, 20, 20)
+            form.setVerticalSpacing(12)
+            form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setWidget(widget)
+            tabs.addTab(scroll, tr(name))
+            return form
+
+        def flag(group, key, title):
+            box = QCheckBox(tr(title))
+            box.setChecked(getattr(options, key))
+            self.controls[key] = box
+            group.addRow(box)
+
+        def number(group, key, title, suffix=''):
+            edit = QSpinBox()
+            edit.setRange(*LIMITS[key])
+            edit.setValue(getattr(options, key))
+            edit.setSuffix(suffix)
+            edit.setAccessibleName(tr(title))
+            self.controls[key] = edit
+            group.addRow(tr(title), edit)
+            return edit
+
+        appearance = page('Board')
+        flag(appearance, 'dark', 'Dark theme')
+        flag(appearance, 'bar_visible', 'Show evaluation bar')
+        flag(appearance, 'bar_right', 'Place the bar on the right')
+        number(appearance, 'bar_width', 'Bar width', ' px')
+        appearance.addRow(
+            label(tr('White is positive. Bar height is a visual scale, not a win probability.'), 'muted', True)
+        )
+        candidates = page('Candidates')
+        flag(candidates, 'candidates_visible', 'Show arrows and labels on the board')
+        flag(candidates, 'alternative_colors', 'Use blue, orange and purple ranks')
+        number(candidates, 'candidate_count', 'Candidate moves')
+        number(candidates, 'indicator_width', 'Arrow width', ' px')
+        number(candidates, 'opacity', 'Arrow opacity', '%')
+        number(candidates, 'label_size', 'Label size', ' px')
+        candidates.addRow(
+            label(tr('Ranks compare moves for the side to move. Third place can still be good.'), 'muted', True)
+        )
+        resources = page('Engine')
+        chooser = QHBoxLayout()
+        self.path_label = label('', 'muted', True)
+        self.path_label.setMaximumWidth(260)
+        self.update_engine()
+        chooser.addWidget(self.path_label, 1)
+        browse = QPushButton(tr('Browse…'))
+        browse.clicked.connect(self.browse)
+        chooser.addWidget(browse)
+        if bundled is not None:
+            reset = QPushButton(tr('Bundled'))
+            reset.clicked.connect(self.use_bundled)
+            chooser.addWidget(reset)
+        resources.addRow(chooser)
+        seconds = QDoubleSpinBox()
+        seconds.setRange(0.1, 30)
+        seconds.setDecimals(2)
+        seconds.setSingleStep(0.1)
+        seconds.setValue(options.time_ms / 1000)
+        seconds.setSuffix(tr(' s'))
+        seconds.setAccessibleName(tr('Time limit'))
+        self.controls['time_ms'] = seconds
+        resources.addRow(tr('Time limit'), seconds)
+        depth = number(resources, 'depth', 'Depth limit')
+        depth.setSpecialValueText(tr('Time only'))
+        number(resources, 'threads', 'Engine threads')
+        number(resources, 'hash_mb', 'Hash memory', ' MB')
+        resources.addRow(
+            label(
+                tr(
+                    'Search stops at the first limit. Only run trusted programs. A custom engine is used for this session only.'
+                ),
+                'muted',
+                True,
+            )
+        )
+        buttons, _ = dialog_buttons(self, tr, 'Apply')
+        layout.addWidget(buttons)
+        self.resize(512, min(520, max(336, self.screen().availableGeometry().height() - 56)))
+
+    def tr_text(self, text):
+        return translate(text, self.options.language)
+
+    def update_engine(self):
+        self.path_label.setText(self.binary.path.name if self.binary else self.tr_text('Choose an engine'))
+        self.path_label.setToolTip(str(self.binary.path) if self.binary else '')
+
+    def browse(self):
+        choice = choose_engine(self, self.tr_text)
+        if choice:
+            self.binary = choice
+            self.update_engine()
+
+    def use_bundled(self):
+        self.binary = self.bundled
+        self.update_engine()
+
+    def values(self):
+        changes = {}
+        for key, widget in self.controls.items():
+            if isinstance(widget, QCheckBox):
+                changes[key] = widget.isChecked()
+            elif key == 'time_ms':
+                changes[key] = round(widget.value() * 1000)
+            else:
+                changes[key] = widget.value()
+        return replace(self.options, **changes)
+
+
+@dataclass(frozen=True)
+class PositionChoice:
+    board: chess.Board
+    flipped: bool
+    unknown_turn: bool = False
+    learned_start: bool = False
+
+
+class PositionDialog(QDialog):
+    """Validate a complete position before replacing a study. Never launch a search here."""
+
+    def __init__(self, parent, options, choices, *, from_image=False):
+        super().__init__(parent)
+        self.options = options
+        self.choices = choices
+        self.result_board = None
+        self.flipped = choices[0].flipped
+        tr = self.tr_text
+        self.setWindowTitle(tr('Verify position' if from_image else 'Import FEN'))
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 16, 18, 16)
+        body = QHBoxLayout()
+        self.preview = BoardView(replace(options, bar_visible=False, candidates_visible=False))
+        self.preview.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.preview.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.preview.setMaximumSize(390, 390)
+        body.addWidget(self.preview)
+        form = QVBoxLayout()
+        form.setSpacing(9)
+        form.addWidget(label(tr('Verify position' if from_image else 'Import FEN'), 'title'))
+        if from_image:
+            form.addWidget(
+                label(
+                    tr(
+                        'Check the pieces, orientation, side, rights and clocks. A picture cannot establish the full history.'
+                    ),
+                    'muted',
+                    True,
+                )
+            )
+        self.orientation = QComboBox()
+        self.orientation.setAccessibleName(tr('Orientation'))
+        for choice in choices:
+            self.orientation.addItem(tr('Black at the bottom' if choice.flipped else 'White at the bottom'))
+        form.addWidget(self.orientation)
+        self.orientation.setVisible(len(choices) > 1)
+        if len(choices) > 1:
+            self.orientation.setPlaceholderText(tr('Choose the bottom side'))
+            self.orientation.setCurrentIndex(-1)
+        self.orientation.currentIndexChanged.connect(self.load_choice)
+        self.side = QComboBox()
+        self.side.setAccessibleName(tr('Side to move'))
+        self.side.addItems([tr('Choose the side to move'), tr('White to move'), tr('Black to move')])
+        form.addWidget(self.side)
+        self.side.currentIndexChanged.connect(self.set_turn)
+        form.addWidget(label(tr('Complete FEN'), 'eyebrow'))
+        self.fen = QPlainTextEdit()
+        self.fen.setAccessibleName(tr('Complete FEN'))
+        self.fen.setTabChangesFocus(True)
+        self.fen.setFixedHeight(92)
+        self.fen.textChanged.connect(self.validate)
+        form.addWidget(self.fen)
+        self.warning = label('', 'warning', True)
+        form.addWidget(self.warning)
+        form.addStretch()
+        body.addLayout(form, 1)
+        root.addLayout(body)
+        buttons, self.ok = dialog_buttons(self, tr, 'Use position')
+        root.addWidget(buttons)
+        self.resize(772, 456)
+        self.load_choice(0)
+        if not from_image:
+            self.fen.setFocus()
+            self.fen.selectAll()
+
+    def tr_text(self, text):
+        return translate(text, self.options.language)
+
+    def load_choice(self, index):
+        choice = self.choices[index]
+        fields = choice.board.fen(en_passant='fen').split()
+        if choice.unknown_turn:
+            fields[1] = '?'
+        self.flipped = choice.flipped
+        self.preview.set_position(choice.board, self.flipped)
+        self.fen.setPlainText(' '.join(fields))
+        self.validate()
+
+    def set_turn(self, index):
+        fields = self.fen.toPlainText().split()
+        if len(fields) == 6:
+            fields[1] = ('?', 'w', 'b')[index]
+            self.fen.setPlainText(' '.join(fields))
+        self.validate()
+
+    def validate(self):
+        text = self.fen.toPlainText()
+        fields = text.split()
+        turn = fields[1] if len(fields) == 6 else ''
+        with QSignalBlocker(self.side):
+            self.side.setCurrentIndex({'w': 1, 'b': 2}.get(turn, 0))
+        try:
+            if self.orientation.currentIndex() < 0:
+                raise ValueError('Choose the bottom side')
+            if turn == '?':
+                raise ValueError('Choose the side to move')
+            self.result_board = parse_fen(text)
+        except ValueError as error:
+            self.result_board = None
+            self.warning.setText(self.tr_text(error))
+        else:
+            self.preview.set_position(self.result_board, self.flipped)
+            self.warning.clear()
+        self.ok.setEnabled(self.result_board is not None)

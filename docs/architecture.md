@@ -77,6 +77,32 @@ Require independent review and parity of the regression suite before replacing c
 * `install.py` controls source setup and rollback. `tools/stockfish_archive.py`
   checks the upstream archive and engine before test or packaging use.
 
+## Study window
+
+`study_app.py` coordinates a local document and the current presentation. The
+starting board, position editor, move list and read-only principal variation
+viewer never capture a display. A saved file carries game state. It cannot
+select an engine. The window resolves unsaved changes before reading an input,
+including when the user reopens the file they just saved. `study_import.py`
+reads a complete document on a worker. A close request abandons the result
+before entering another dialog. `preferences.py` saves bounded presentation
+and search limits atomically, without a program path.
+
+`study_engine.py` validates the current generation and position before adopting
+one immutable snapshot. A 125 ms delay coalesces rapid navigation. A missing
+position, a pause or a close retires the child on a separate thread. Results
+computed from the chess rules survive a late engine cleanup error. Selecting
+an alternative line replays legal moves on a private copy.
+
+`study_workspace.py` projects the snapshot into cards, controls and accessible
+names. `board_view.py` draws the bar and arrows with shared logical coordinates
+from `board_layout.py`. Flipping affects geometry only. Ranks favor the mover.
+Every number uses White's perspective. In the evaluation bar, the White height
+fraction for a centipawn score is `0.5 + 0.48 × tanh(cp / 400)`. Mate and
+terminal wins fill the winning side. A draw splits the bar evenly. Unknown
+scores clear the bar and show a dash. This visual scale has no statistical
+calibration.
+
 ## Recognition contract
 
 Selecting a display with a configured engine starts a search. Nothing is captured on

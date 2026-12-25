@@ -1,0 +1,216 @@
+"""Generation, error recovery, verified startup and offscreen lifecycle checks."""
+
+import hashlib
+import os
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import chess
+import chess.engine
+from PySide6.QtWidgets import QApplication
+
+from analysis import Iteration
+from engine import Analyzer, EngineBinary, EngineSession
+from preferences import Options
+from study_engine import Phase, StudyEngine, _Retire
+
+
+def analysis_for(board):
+    move = next(iter(board.legal_moves))
+    result = Iteration(board, 1)
+    result.add(dict(depth=3, pv=[move], score=chess.engine.PovScore(chess.engine.Cp(25), board.turn)))
+    return result.snapshot(move, 1)
+
+
+class EngineControlTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.control = StudyEngine()
+        self.binary = EngineBinary(Path('engine.exe'))
+        self.board = chess.Board()
+        self.opt = Options(time_ms=100)
+
+    def wait(self, condition):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+            if condition():
+                return
+            time.sleep(0.008)
+        self.fail(f'{self.control.phase} {self.control.error}')
+
+    def start_simulated(self):
+        self.control.request(self.board, self.binary, self.opt)
+        self.control._delay.stop()
+        self.control._drive()
+        return self.control.worker
+
+    def test_bounded_executable_verification_and_no_shell(self):
+        with tempfile.TemporaryDirectory() as directory:
+            exe = Path(directory) / 'test & file.exe'
+            exe.write_bytes(b'nonexecutable fixture')
+            digest = hashlib.sha256(exe.read_bytes()).hexdigest()
+            selected = EngineBinary(exe, digest)
+            self.assertEqual(Path(selected.command()), exe.resolve())
+            exe.write_bytes(b'changed after selection')
+            with patch('chess.engine.SimpleEngine.popen') as launch:
+                with self.assertRaisesRegex(ValueError, 'verification'):
+                    EngineSession().get(selected)
+                if os.name == 'nt':
+                    for suffix in ('.cmd', '.bat', '.py', '.txt'):
+                        with self.assertRaisesRegex(ValueError, 'executable'):
+                            EngineSession().get(exe.with_suffix(suffix))
+                launch.assert_not_called()
+
+    def test_presentation_clears_immediately_and_queued_results_are_obsolete(self):
+        c = self.control
+        with patch.object(Analyzer, 'start') as start:
+            first = self.start_simulated()
+            original = analysis_for(self.board)
+            first.snapshot.emit(original)
+            self.assertIs(c.snapshot, original)
+            self.board.push_san('e4')
+            c.request(self.board, self.binary, self.opt)
+            self.assertTrue(first.cancelled.is_set())
+            self.assertIsNone(c.snapshot)
+            self.board.pop()
+            c.request(self.board, self.binary, self.opt)
+            first.snapshot.emit(original)
+            first.failure.emit('stale')
+            self.assertEqual(c.phase, Phase.WORKING)
+            self.assertIsNone(c.snapshot)
+            self.assertIsNone(c.error)
+            self.assertEqual(start.call_count, 1)
+            c._delay.stop()
+            c._drive()
+            self.assertIs(c.worker, first)
+            first.finished.emit()
+            self.assertEqual(start.call_count, 2)
+            current = c.worker
+            self.assertIsNot(current, first)
+            first.snapshot.emit(original)
+            self.assertIsNone(c.snapshot)
+            current.snapshot.emit(original)
+            self.assertIs(c.snapshot, original)
+            current.finished.emit()
+            c.request(None, self.binary, self.opt)
+            self.assertEqual(c.phase, Phase.UNAVAILABLE)
+            self.assertIsNone(c.snapshot)
+            self.assertTrue(c.idle)
+
+    def test_missing_engine_forced_position_pause_and_error_recovery(self):
+        c = self.control
+        with patch.object(Analyzer, 'start') as start:
+            c.request(self.board, None, self.opt)
+            self.assertEqual(c.phase, Phase.MISSING)
+            c.request(self.board, self.binary, self.opt, paused=True)
+            self.assertEqual(c.phase, Phase.PAUSED)
+            c.request(chess.Board('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1'), None, self.opt)
+            self.assertEqual(c.phase, Phase.TERMINAL)
+            self.assertEqual(c.snapshot.evaluation.text, '1-0')
+            start.assert_not_called()
+            worker = self.start_simulated()
+            worker.failure.emit('disconnected')
+            worker.finished.emit()
+            self.assertEqual(c.phase, Phase.ERROR)
+            self.assertEqual(c.error, 'disconnected')
+            retry = self.start_simulated()
+            retry.finished.emit()
+            self.assertEqual(c.phase, Phase.ERROR)
+            self.assertIn('No analysis', c.error)
+            self.assertIsNone(c.snapshot)
+
+    def test_precancel_timer_and_delayed_engine_exit(self):
+        c = self.control
+        c.request(self.board, self.binary, self.opt)
+        self.assertTrue(c.shutdown())
+        self.assertFalse(c._delay.isActive())
+        other = StudyEngine()
+        other.session.engine = engine = MagicMock()
+        engine.returncode.result.side_effect = [TimeoutError('still closing'), 0]
+        self.assertFalse(other.shutdown())
+        self.wait(lambda: other.phase == Phase.ERROR)
+        self.assertIs(other.session.engine, engine)
+        self.assertFalse(other.shutdown())
+        self.wait(lambda: other.idle)
+        self.assertIsNone(other.session.engine)
+        self.assertTrue(other.shutdown())
+
+    def test_cancellation_during_validation_prevents_start(self):
+        session = MagicMock()
+        worker = Analyzer(self.board, self.binary, 0.1, session)
+
+        def cancel(board):
+            worker.requestInterruption()
+            return board
+
+        with patch('engine.validate_position', side_effect=cancel):
+            worker._analyse(session)
+        session.get.assert_not_called()
+
+    def test_unavailable_retires_engine_and_late_error_preserves_mate(self):
+        control = self.control
+        control.binary = self.binary
+        control.session.engine = child = MagicMock()
+        with patch.object(_Retire, 'start'):
+            control.request(None, self.binary, self.opt)
+            self.assertIsNotNone(control.closer)
+            closer = control.closer
+            board = chess.Board('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1')
+            control.request(board, self.binary, self.opt)
+            closer.error = 'cleanup failed'
+            closer.finished.emit()
+            self.assertEqual(control.phase, Phase.TERMINAL)
+            self.assertEqual(control.snapshot.evaluation.text, '1-0')
+            self.assertEqual(control.error, 'cleanup failed')
+            self.assertIs(control.session.engine, child)
+        control.request(chess.Board(None), self.binary, self.opt)
+        self.assertIsNone(control.snapshot)
+        self.assertEqual(control.phase, Phase.UNAVAILABLE)
+        self.wait(lambda: control.idle)
+        self.assertIsNone(control.session.engine)
+
+    @unittest.skipUnless(os.environ.get('STOCKFISH_TEST_ENGINE'), 'STOCKFISH_TEST_ENGINE not set')
+    def test_real_engine_reuse_flip_equivalent_fen_and_shutdown(self):
+        c = self.control
+        program = EngineBinary(Path(os.environ['STOCKFISH_TEST_ENGINE']))
+        real = chess.engine.SimpleEngine.popen
+        procs = []
+
+        def spawn(*args, **kwargs):
+            engine = real(*args, **kwargs)
+            procs.append(engine)
+            return engine
+
+        try:
+            with patch('chess.engine.SimpleEngine.popen', side_effect=spawn):
+                for token in (None, 'e4', 'c5'):
+                    if token:
+                        self.board.push_san(token)
+                    c.request(self.board, program, self.opt)
+                    self.assertIsNone(c.snapshot)
+                    self.wait(lambda: c.phase == Phase.READY and c.worker is None)
+                    self.assertEqual(c.snapshot.fen, self.board.fen())
+                    self.assertIsNotNone(c.snapshot.evaluation)
+                    self.assertIs(c.snapshot.evaluation, c.snapshot.lines[0].evaluation)
+                    self.assertEqual(len(c.snapshot.lines), 3)
+                self.assertEqual(len(procs), 1)
+                c.request(self.board, program, self.opt, paused=True)
+                self.assertIsNone(c.snapshot)
+                self.wait(lambda: c.idle)
+                self.assertEqual(procs[0].returncode.result(timeout=2), 0)
+                c.request(self.board, program, Options(time_ms=5000, depth=30, candidate_count=2))
+                self.wait(lambda: len(procs) == 2 and c.worker is not None)
+                self.assertFalse(c.shutdown())
+                self.wait(lambda: c.idle)
+                self.assertEqual(procs[1].returncode.result(timeout=2), 0)
+                self.assertIsNone(c.snapshot)
+        finally:
+            c.shutdown()
+            self.wait(lambda: c.idle)

@@ -24,6 +24,36 @@ def canvas(board, x, y, width=1100, height=560):
 
 
 class GeometryTests(unittest.TestCase):
+    def test_one_file_shift_matching_half_an_edge_is_not_a_second_board(self):
+        board = render(chess.Board())
+        exterior = board[0, 0].copy()
+        for horizontal in (False, True):
+            image = np.empty((480, 600, 3), np.uint8)
+            image[:] = exterior
+            image[:, 60:540] = board
+            if horizontal:
+                image = image.transpose(1, 0, 2).copy()
+            locator = BoardLocator()
+            geometry = locator.find(image)
+            self.assertFalse(locator.ambiguous)
+            self.assertEqual((geometry.x, geometry.y, geometry.size),
+                             (0, 60, 480) if horizontal else (60, 0, 480))
+
+    def test_unfamiliar_back_rank_exchange_is_not_a_standard_opening(self):
+        board = chess.Board()
+        for i, san in enumerate('Na3 Rb1 Nb5 Nd4 Nb3 Na1 Nh3 Rg1 Ng5 Ne4 Ng3 Nh1'.split()):
+            board.push_san(san)
+            board.push_san('Nf6' if i % 2 == 0 else 'Ng8')
+        self.assertEqual(board.castling_xfen(), 'kq')
+        with tempfile.TemporaryDirectory() as folder:
+            profile = Path(folder) / 'custom.npz'
+            for flipped in (False, True):
+                with self.assertRaises(CalibrationError):
+                    BoardTracker(render(board, flipped), None, profile_path=profile)
+                self.assertFalse(profile.exists())
+                known = BoardTracker(render_svg(board, flipped), None, profile_path=profile)
+                self.assertEqual(known.board.board_fen(), board.board_fen())
+
     def test_unchanged_source_reuses_only_verified_geometry(self):
         image = render_svg(chess.Board())
         screen = canvas(image, 20, 20)

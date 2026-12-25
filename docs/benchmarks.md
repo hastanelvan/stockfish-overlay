@@ -75,6 +75,27 @@ These results do not establish accuracy on unrelated artwork, arbitrary screen
 contents, partly occluded games, physical DPI changes or unseen recorded sessions.
 A static picture alone cannot prove hidden chess history.
 
+### Offscreen study board
+
+The [first run](evidence/studio-holdout1.json) rejected all 50 positive images.
+A one-file shift looked like a second grid because the margin resembled a tile
+color. Requiring alternation within every rank and file located the correct
+board. A second problem remained at high DPI. Large white queens lost pale
+interior details and failed the color margin. Area sampling to the reference
+scale before feature extraction recovered the distinction.
+
+The [retest](evidence/studio-holdout3.json) rendered the actual study widget,
+including coordinates, a neutral bar, highlights and the check warning. Five
+scenes cover different offsets, 100%, 125%, 150% and 200% logical scales, PNG
+and a quality-94 JPEG. The known games include a start, a double push, a
+Queen's Gambit position, a capture and checkmate, each in both orientations.
+Forty cases returned one correct placement and orientation, ten post-capture
+cases retained both plausible choices, and none returned a wrong position.
+Thirty of the fifty required confirmation of the turn. All 30 obscured images
+were rejected. The positive-file decode and recognition mean was 119.86 ms on
+this run. This corpus now informs development and uses the same artwork as
+the reference. Independent real-world accuracy remains unmeasured.
+
 ## Reproduction
 
 Use a new local output folder and the environment in [testing](testing.md).
@@ -83,6 +104,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 
 ```powershell
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
+& $py -B tools/study_matrix.py --output "$out/study-images.json"
 & $py -B tools/benchmark.py --samples 16 --label local --output "$out/local.json" --profile "$out/local.prof"
 ```
 

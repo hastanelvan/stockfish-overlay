@@ -1,0 +1,22 @@
+[Event "Italian Game"]
+[Site "Offline study"]
+[Date "????.??.??"]
+[Round "-"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 {Preparing to challenge the centre.}
+(4. d3 Nf6 5. O-O d6 6. c3 O-O) 4... Nf6 5. d4 exd4 6. cxd4 Bb4+
+7. Bd2 Bxd2+ 8. Nbxd2 d5 9. exd5 Nxd5 *
+
+[Event "Queen's Gambit"]
+[Site "Offline study"]
+[Date "????.??.??"]
+[Round "-"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+
+1. d4 d5 2. c4 e6 (2... c6 3. Nf3 Nf6) 3. Nc3 Nf6 4. Bg5 Be7
+5. e3 O-O 6. Nf3 h6 7. Bh4 b6 8. cxd5 Nxd5 *

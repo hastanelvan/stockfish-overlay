@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
+import hashlib
 import math
+import os
 from pathlib import Path
 import subprocess
 from threading import Event, Thread
@@ -14,6 +17,24 @@ from PySide6.QtCore import QThread, Signal
 from analysis import Iteration, Line
 from i18n import Message, message_value
 from positions import parse_fen, validate_position
+
+
+@dataclass(frozen=True)
+class EngineBinary:
+    path: Path
+    expected_sha256: str | None = None
+
+    def command(self) -> str:
+        """Check the selected program on the worker, before every new process."""
+        path = self.path.resolve()
+        if os.name == 'nt' and path.suffix.lower() != '.exe':
+            raise ValueError('Select a trusted Windows executable (.exe).')
+        if self.expected_sha256 is not None:
+            with path.open('rb') as source:
+                actual = hashlib.file_digest(source, 'sha256').hexdigest()
+            if actual != self.expected_sha256:
+                raise ValueError('Bundled engine verification failed. Reinstall from a verified package.')
+        return str(path)
 
 
 def strength_options(engine, elo):
@@ -112,7 +133,11 @@ class EngineSession:
         if self.closing or self.engine is None or self.path != path or self.engine.returncode.done():
             self.close()
             # No shell, no PATH search for a relative selection. Lists support test peers.
-            command = path if isinstance(path, list) else str(Path(path).absolute())
+            if isinstance(path, list):
+                command = path
+            else:
+                binary = path if isinstance(path, EngineBinary) else EngineBinary(Path(path))
+                command = binary.command()
             self.engine = chess.engine.SimpleEngine.popen(
                 UciProtocol, command, timeout=self.timeout,
                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -240,6 +265,8 @@ class Analyzer(QThread):
         if (not math.isfinite(self.seconds) or not 0 < self.seconds <= 60 or
                 not 1 <= self.multipv <= 3 or self.depth is not None and not 1 <= self.depth <= 64):
             raise ValueError('Invalid search limits.')
+        if self.cancelled.is_set():
+            return
         engine = session.get(self.executable)
         if self.cancelled.is_set():
             return

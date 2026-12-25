@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 
+import chess
 import numpy as np
 from PySide6.QtCore import QTimer, Qt, QRect, QSettings, QSignalBlocker, QStandardPaths, QUrl
 from PySide6.QtGui import QDesktopServices, QImage
@@ -318,6 +319,8 @@ class AutoWindow(QMainWindow):
         label = Message('Side to move: {}{}', side, hint)
         if self.tracker.partial_state:
             label = Message('{} · Midgame image. Verify castling and en passant. Earlier moves and clocks are unknown.', label)
+        elif not board.move_stack and board.board_fen() == chess.STARTING_BOARD_FEN:
+            label = Message('{} · Starting layout. Verify the pieces and new game assumptions.', label)
         self.language.bind(self.turn_label.setText, label)
         if self.tracker.auto_orientation:
             with QSignalBlocker(self.black_bottom):

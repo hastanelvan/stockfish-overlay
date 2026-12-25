@@ -20,7 +20,7 @@ class StrengthTests(unittest.TestCase):
     def test_manual_engine_cleanup_after_analysis_and_quit_fail(self):
         self.engine.analysis.side_effect = chess.engine.EngineError('search failed')
         self.engine.quit.side_effect = TimeoutError('quit timed out')
-        worker = Analyzer(chess.Board(), 'engine', .1)
+        worker = Analyzer(chess.Board(), 'engine.exe', .1)
         errors = []
         worker.failure.connect(errors.append)
         with patch('chess.engine.SimpleEngine.popen', return_value=self.engine):
