@@ -154,10 +154,17 @@ class Iteration:
                 continue
             seen.add(move)
             score = None if info.get('lowerbound') or info.get('upperbound') else info.get('score')
-            # A PV with a legal move cannot begin at an already mated root.
-            # Do not let that contradictory report certify a complete sweep.
-            if score is not None and score.relative.mate() == 0:
-                score = None
+            # A legal PV cannot start in mate. A mate in one for the
+            # mover is also directly testable before accepting the sweep.
+            if score is not None and score.is_mate():
+                mate = score.pov(self.board.turn).mate()
+                if mate == 0:
+                    score = None
+                elif mate == 1:
+                    after = self.board.copy(stack=False)
+                    after.push(move)
+                    if not after.is_checkmate():
+                        score = None
             yield move, score, info
 
     def scores(self):

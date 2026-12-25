@@ -28,6 +28,10 @@ def run(mode, signal_path):
                 return 44
             if mode in ('stall', 'stop'):
                 continue
+            if mode == 'impossible_mate':
+                emit('info depth 11 multipv 1 score mate 1 pv e2e4')
+                emit('bestmove e2e4')
+                continue
             if mode == 'mate_outside_pv':
                 emit('info depth 10 multipv 1 score cp 30 pv g6f5')
                 emit('bestmove g6g7')

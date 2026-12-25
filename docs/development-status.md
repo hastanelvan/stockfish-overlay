@@ -596,3 +596,14 @@ agreement. All 144 focused tests passed (`custom-dot-cross1.log`).
 The [edge test](benchmarks.md#similar-custom-pieces) went from 28 to
 176 correct recovery scenarios, including 64 previously incorrect
 promotion identities. The full cross-version and packaging runs remain.
+
+### Immediate mate reports
+
+Review at `46d9bfd` verified partial ordering, invalid roots, terminal
+draws and a saved branch with en passant, castling and underpromotion.
+A deliberately malformed peer reported mate in one for e4 from the
+starting position. Nine failing subcases were reproduced. The score
+collector now verifies immediate mate from the mover's perspective
+before accepting a complete sweep. The opposite perspective and actual
+mate remain covered. All 98 focused tests passed (`mate-one-red1.log`,
+`mate-one-green1.log`). No such defect was observed in Stockfish itself.

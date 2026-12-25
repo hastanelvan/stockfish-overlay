@@ -189,6 +189,30 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(snapshot.recommended.evaluation.text, 'M1')
         self.assertEqual(snapshot.fen, board.fen())
 
+    def test_mover_mate_in_one_must_be_checkmate_before_a_sweep_is_complete(self):
+        example = chess.Board('7k/8/5KQ1/8/8/8/8/8 w - - 0 50')
+        for original, san in ((chess.Board(), 'e4'), (example, 'Qg8+'), (example, 'Qg7#')):
+            chosen = original.parse_san(san)
+            for flip, same_pov in ((False, True), (True, True), (False, False), (True, False)):
+                with self.subTest(san=san, flip=flip, same_pov=same_pov):
+                    board = original.mirror() if flip else original
+                    move = chess.Move(chess.square_mirror(chosen.from_square),
+                                      chess.square_mirror(chosen.to_square)) if flip else chosen
+                    self.assertTrue(board.is_legal(move))
+                    score = chess.engine.PovScore(chess.engine.Mate(1 if same_pov else -1),
+                                                  board.turn if same_pov else not board.turn)
+                    iteration = Iteration(board, 1)
+                    iteration.add(dict(depth=11, multipv=1, pv=[move], score=score))
+                    result = iteration.snapshot(move, 1)
+                    if san.endswith('#'):
+                        self.assertTrue(iteration.complete)
+                        self.assertEqual(result.evaluation.text, '-M1' if flip else 'M1')
+                    else:
+                        self.assertFalse(iteration.complete)
+                        self.assertIsNone(iteration.scores()[move])
+                        self.assertIsNone(result.evaluation)
+                        self.assertIsNone(result.recommended.evaluation)
+
     def test_missing_scores_and_bad_or_duplicate_lines(self):
         board = chess.Board()
         iteration = Iteration(board, 3)
