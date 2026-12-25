@@ -67,12 +67,15 @@ class StudyEngine(QObject):
         if self._stopping:
             return
         self._cancel()
-        if board is not None and (not board.is_valid() or board.chess960):
+        try:
+            snapshot = Snapshot.terminal(board, verify_history=True) if board is not None else None
+        except ValueError:
             board = None
+            snapshot = None
         self._retire |= binary != self.binary or paused or binary is None or board is None
         self.binary, self.options = binary, options
         self.board = board.copy() if board is not None else None
-        self.snapshot = Snapshot.terminal(board) if board is not None else None
+        self.snapshot = snapshot
         self.error = None
         if board is None:
             self.phase = Phase.UNAVAILABLE

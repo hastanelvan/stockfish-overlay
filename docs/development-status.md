@@ -306,3 +306,21 @@ packaging tests passed in 2.614 s (`msi-pack3.log`).
 Rebuild all three artifacts from one revision. Test the [disposable guest
 checklist](windows.md#disposable-windows-acceptance) before any delivery.
 There is no observed Windows installation, repair, removal or upgrade here.
+
+## Phase 14 · Study result boundary
+
+`a313307` paired a 221-file source companion with its 334-file portable
+tree. Both installer tools ran from the companion under CPython 3.11
+with site packages disabled. All 334 MSI members matched, including
+46 versioned files. See `a313307-01/review.json`, `a313307-msi/installer.json`
+and `a313307-read/verified.json`. These are interim packaging results.
+
+A direct study controller request bypassed worker validation for positions
+reporting forced outcomes. Extra material, a nonzero halfmove clock after
+a double push and a null-move history each produced a false draw. Study
+now verifies the diagram and the supporting history before publishing a
+terminal snapshot. Diagram-only exploration still classifies hypothetical
+continuations of a dead position. One early fix broke that exhaustive test.
+The unchanged test and new regressions passed in the 79-test retest
+(`study-inconsistent-red.log`, `study-inconsistent-green.log` and
+`study-inconsistent-green2.log`, 4.704 s for the final run).

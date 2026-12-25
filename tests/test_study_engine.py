@@ -12,7 +12,7 @@ import chess
 import chess.engine
 from PySide6.QtWidgets import QApplication
 
-from analysis import Iteration
+from analysis import Iteration, Snapshot
 from engine import Analyzer, EngineBinary, EngineSession
 from preferences import Options
 from release_info import ENGINE_DIGEST, bundled_engine, selected_engine
@@ -155,6 +155,48 @@ class EngineControlTests(unittest.TestCase):
         self.wait(lambda: other.idle)
         self.assertIsNone(other.session.engine)
         self.assertTrue(other.shutdown())
+
+    def test_forced_results_require_valid_material_last_move_and_history(self):
+        controller = self.control
+        nulls = chess.Board()
+        for _ in range(16):
+            nulls.push(chess.Move.null())
+        illegal = (
+            chess.Board('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/QNBQKBNR w Kkq - 150 76'),
+            chess.Board('8/8/8/8/4P3/8/8/K5k1 b - e3 150 76'),
+            nulls,
+        )
+        with patch.object(Analyzer, 'start') as start:
+            for position in illegal:
+                with self.subTest(fen=position.fen(en_passant='fen')):
+                    self.assertTrue(position.is_valid())
+                    self.assertIsNotNone(position.outcome())
+                    controller.request(chess.Board('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1'), None, self.opt)
+                    self.assertIsNotNone(controller.snapshot)
+                    controller.request(position, self.binary, self.opt)
+                    self.assertEqual(controller.phase, Phase.UNAVAILABLE)
+                    self.assertIsNone(controller.snapshot)
+                    self.assertIsNone(controller.board)
+                    self.assertTrue(controller.idle)
+                    with self.assertRaises(ValueError):
+                        Snapshot.terminal(position)
+            start.assert_not_called()
+        position = chess.Board()
+        for san in ('Nf3', 'Nf6', 'Ng1', 'Ng8') * 4:
+            position.push_san(san)
+        controller.request(position, None, self.opt)
+        self.assertEqual(controller.phase, Phase.TERMINAL)
+        self.assertEqual(controller.snapshot.outcome.termination, chess.Termination.FIVEFOLD_REPETITION)
+
+    def test_diagram_classification_and_study_history_have_distinct_requirements(self):
+        board = chess.Board('7k/8/8/p1p1p1p1/P1P1P1P1/8/8/K7 w - - 0 50')
+        board.push_san('Kb1')
+        self.assertEqual(Snapshot.terminal(board).outcome.result(), '1/2-1/2')
+        with self.assertRaises(ValueError):
+            Snapshot.terminal(board, verify_history=True)
+        self.control.request(board, None, self.opt)
+        self.assertEqual(self.control.phase, Phase.UNAVAILABLE)
+        self.assertIsNone(self.control.snapshot)
 
     def test_cancellation_during_validation_prevents_start(self):
         session = MagicMock()

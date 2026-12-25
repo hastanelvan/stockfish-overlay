@@ -7,7 +7,7 @@ from math import tanh
 import chess
 import chess.engine
 
-from positions import game_outcome
+from positions import INVALID, game_outcome, valid_diagram, validate_position
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,10 +76,19 @@ class Snapshot:
         return self.lines[0].evaluation if self.lines else None
 
     @classmethod
-    def terminal(cls, board: chess.Board) -> Snapshot | None:
+    def terminal(cls, board: chess.Board, *, verify_history=False) -> Snapshot | None:
+        """Classify a diagram. Repetition always needs a verified history.
+
+        Study also rejects moves beyond an earlier forced outcome. Diagram
+        exploration can still classify hypothetical continuations of a dead board.
+        """
+        if not valid_diagram(board):
+            raise ValueError(INVALID)
         outcome = game_outcome(board)
         if outcome is None:
             return None
+        if board.move_stack and (verify_history or outcome.termination == chess.Termination.FIVEFOLD_REPETITION):
+            validate_position(board)
         return cls(board.fen(), (), None, outcome)
 
 
