@@ -28,14 +28,38 @@ PATCHES = {
     'notification': ('g2', 0.35, -0.11, 2.15, 0.85, (245, 245, 245)),
 }
 SCENES = [(271, 'walnut'), (487, 'slate'), (779, 'sage')]
+BADGES = {
+    'slate': ('b8', 0.25, (30, 40, 48)),
+    'gray': ('b8', 0.20, (71, 86, 99)),
+    'charcoal': ('e8', 0.27, (27, 27, 27)),
+    'dark blue': ('a8', 0.25, (21, 43, 68)),
+    'green': ('h7', 0.24, (42, 88, 58)),
+    'red': ('b1', 0.27, (171, 39, 52)),
+    'cream': ('d1', 0.24, (240, 236, 220)),
+    'silver': ('a1', 0.21, (212, 212, 212)),
+    'bright': ('f2', 0.24, (236, 241, 247)),
+    'circle': ('e4', 0.25, (53, 63, 72)),
+}
 
 
 def cover(image, flipped, spec):
-    name, dx, dy, w, h, rgb = spec
-    square = chess.parse_square(name)
+    square = chess.parse_square(spec[0])
     x, y = chess.square_file(square), chess.square_rank(square)
     col, row = (7 - x, y) if flipped else (x, 7 - y)
     pitch = len(image) / 8
+    if len(spec) == 3:
+        _, fraction, rgb = spec
+        cx = round((col + 0.5 - 2 / 60) * pitch)
+        cy = round((row + 0.5 + 2 / 60) * pitch)
+        radius = round(fraction * pitch)
+        hidden = image.copy()
+        cv2.circle(hidden, (cx, cy), radius, rgb, -1, cv2.LINE_AA)
+        stroke = (223, 216, 205) if sum(rgb) < 400 else (34, 41, 54)
+        start = cx - round(0.52 * radius), cy - round(0.4 * radius)
+        end = cx + round(0.33 * radius), cy + round(0.47 * radius)
+        cv2.line(hidden, start, end, stroke, max(1, round(pitch / 30)), cv2.LINE_AA)
+        return hidden
+    _, dx, dy, w, h, rgb = spec
     x1, x2 = [round((col + 0.5 + dx + d) * pitch) for d in (-w / 2, w / 2)]
     y1, y2 = [round((row + 0.5 + dy + d) * pitch) for d in (-h / 2, h / 2)]
     hidden = image.copy()
@@ -82,6 +106,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--badges', action='store_true', help='Exercise circular notification icons')
     args = parser.parse_args()
     if args.output.exists():
         parser.error('Choose a new output file')
@@ -92,12 +117,14 @@ def main():
 
     cv2.setNumThreads(min(4, cv2.getNumThreads()))
     results = []
-    for (size, palette), kind, flipped in product(SCENES, ('cburnett', 'geometric'), (False, True)):
+    patches = BADGES if args.badges else PATCHES
+    scenes = [(271, 'walnut'), (480, 'slate'), (779, 'sage')] if args.badges else SCENES
+    for (size, palette), kind, flipped in product(scenes, ('cburnett', 'geometric'), (False, True)):
         board = chess.Board()
         start = tile_board(board, kind, flipped, palette, size)
         board.push_san('e4')
         moved = tile_board(board, kind, flipped, palette, size)
-        for condition, patch in PATCHES.items():
+        for condition, patch in patches.items():
             try:
                 status = sequence(BoardTracker, start, moved, flipped, patch, board)
             except CalibrationError as error:
@@ -105,7 +132,7 @@ def main():
             results.append(
                 dict(size=size, palette=palette, kind=kind, flipped=flipped, condition=condition, status=status)
             )
-    report = dict(summary=dict(Counter(row['status'] for row in results)), patches=PATCHES, cases=results)
+    report = dict(summary=dict(Counter(row['status'] for row in results)), patches=patches, cases=results)
     with args.output.open('x', encoding='utf-8') as stream:
         json.dump(report, stream, indent=2)
         stream.write('\n')

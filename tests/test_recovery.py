@@ -133,6 +133,28 @@ class ProfileTests(unittest.TestCase):
         self.assertIsNone(view.observe(clean))
         self.assertEqual(view.observe(clean).moves, ['g1f3'])
 
+    def test_dark_badge_is_not_valid_ink_under_different_piece_types(self):
+        for file in ('a', 'b', 'c', 'd', 'e'):
+            with self.subTest(file=file):
+                board = chess.Board()
+                view = BoardTracker(render_svg(board), None, remember_theme=False)
+                x = 60 * (ord(file) - ord('a')) + 28
+                for san in (None, 'Nf3'):
+                    if san:
+                        board.push_san(san)
+                    dirty = render_svg(board)
+                    cv2.circle(dirty, (x, 32), 15, (30, 40, 48), -1, cv2.LINE_AA)
+                    cv2.line(dirty, (x-8, 26), (x+5, 39), (223, 216, 205), 2, cv2.LINE_AA)
+                    with self.assertRaises(CalibrationError):
+                        BoardTracker(dirty, None, remember_theme=False)
+                    for _ in range(3):
+                        view.observe(dirty)
+                        self.assertFalse(view.last_position_matches)
+                        self.assertFalse(view.board.move_stack)
+                clean = render_svg(board)
+                self.assertIsNone(view.observe(clean))
+                self.assertEqual(view.observe(clean).moves, ['g1f3'])
+
     def test_fractional_pitch_can_learn_repeated_pieces_and_follow_a_move(self):
         for flipped in (False, True):
             with self.subTest(flipped=flipped):

@@ -5,10 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from collections import Counter
 from pathlib import Path
+from unittest.mock import patch
 
 import chess
 import chess.engine
@@ -20,7 +22,7 @@ from analysis import Evaluation, Snapshot  # noqa: E402
 from engine import Analyzer, EngineBinary, EngineSession  # noqa: E402
 from positions import parse_fen  # noqa: E402
 from release_info import ENGINE_DIGEST  # noqa: E402
-from tools.benchmark import machine  # noqa: E402
+from tools.benchmark import machine, summary  # noqa: E402
 
 
 def cases():
@@ -123,10 +125,97 @@ def sweep(stream):
     print(summary)
 
 
+def timings(stream, count):
+    """Time a warm UCI session. Only observe messages on this worker's protocol."""
+    import psutil
+
+    binary = EngineBinary(Path(os.environ['STOCKFISH_TEST_ENGINE']), ENGINE_DIGEST)
+    config = dict(
+        engine_sha256=ENGINE_DIGEST, machine=machine(), requested_ms=100, multipv=3, warm_session=True
+    )
+    board = chess.Board()
+    board.push_san('e4')
+    config['fen'] = board.fen()
+    stream.write('{\n"config": ' + json.dumps(config) + ',\n"cases": [\n')
+    session = EngineSession()
+    rows = []
+    stamps = {}
+
+    def cpu_seconds(process):
+        times = process.cpu_times()
+        return times.user + times.system
+
+    try:
+        engine = session.get(binary)
+        protocol = engine.protocol
+        child = psutil.Process(engine.transport.get_pid())
+        require(child.ppid() == os.getpid(), 'Expected our UCI child')
+        send, receive = protocol.send_line, protocol.line_received
+
+        def sent(line):
+            if line.startswith('go '):
+                stamps['go'] = time.perf_counter()
+            send(line)
+
+        def received(line):
+            if line.startswith('bestmove '):
+                stamps['reply'] = time.perf_counter()
+            elif line.startswith('info ') and (m := re.search(r'\btime (\d+)\b', line)):
+                stamps['report'] = int(m[1])
+            receive(line)
+
+        with patch.object(protocol, 'send_line', sent), patch.object(protocol, 'line_received', received):
+            for _ in range(count):
+                stamps.clear()
+                snapshots, errors = [], []
+                worker = Analyzer(board, binary, 0.1, session, multipv=3)
+                worker.snapshot.connect(snapshots.append)
+                worker.failure.connect(errors.append)
+                cpu = cpu_seconds(child)
+                parent = time.process_time()
+                start = time.perf_counter()
+                worker.run()
+                finish = time.perf_counter()
+                parent = time.process_time() - parent
+                cpu = cpu_seconds(child) - cpu
+                require(not errors and len(snapshots) == 1, f'No valid snapshot {errors}')
+                require(start <= stamps['go'] < stamps['reply'] <= finish, 'Incomplete UCI event timing')
+                row = dict(
+                    total_ms=round(1000 * (finish - start), 4),
+                    before_go_ms=round(1000 * (stamps['go'] - start), 4),
+                    until_reply_ms=round(1000 * (stamps['reply'] - stamps['go']), 4),
+                    after_reply_ms=round(1000 * (finish - stamps['reply']), 4),
+                    reported_ms=stamps['report'],
+                    engine_cpu_ms=round(1000 * cpu, 4),
+                    app_cpu_ms=round(1000 * parent, 4),
+                )
+                stream.write((',\n' if rows else '') + json.dumps(row))
+                stream.flush()
+                rows.append(row)
+                check(board, snapshots[0])
+    finally:
+        session.close()
+    code = engine.returncode.result(timeout=3)
+    require(code == 0, 'UCI child did not exit cleanly')
+    stats = {name: summary([row[name] for row in rows]) for name in rows[0]}
+    result = {name: {k: v for k, v in values.items() if k != 'raw_ms'} for name, values in stats.items()}
+    result.update(engine_exit=code, count=len(rows))
+    stream.write('\n],\n"summary": ' + json.dumps(result) + '\n}\n')
+    print(result)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument(
+        '--timings', type=int, help='Trace 3 to 500 identical 100 ms searches instead of a sweep'
+    )
     args = parser.parse_args()
+    if args.timings is not None and not 3 <= args.timings <= 500:
+        parser.error('Choose between 3 and 500 timing samples.')
     app = QCoreApplication([])
     with args.output.open('x', encoding='utf-8') as file:
-        sweep(file)
+        if args.timings:
+            timings(file, args.timings)
+        else:
+            sweep(file)

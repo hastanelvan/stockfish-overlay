@@ -72,7 +72,8 @@ Require independent review and parity of the regression suite before replacing c
 * `board_locator.py` votes on an image-relative grid, refits native boundaries and
   rejects competing candidates. `recognition.py` bounds recorded inputs and maps
   physical pixels to logical display coordinates. `board_visibility.py`
-  tests the checker colors, paired highlights and flat regions. `tracker.py` and
+  tests checker colors, paired highlights, flat panels and unusual patches
+  of color inside pieces. `tracker.py` and
   `piece_templates.py` own calibration, legal transitions and orientation.
 * `auto_app.py` selects an authorized display and orchestrates recognition. It owns
   the short-lived worker for each full scan. It rejects late generations and each

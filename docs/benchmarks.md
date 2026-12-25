@@ -118,6 +118,43 @@ regressions. These are development cases. Small, transparent or textured
 obstructions, or ones matching a legitimate shape and color, can still
 be indistinguishable. Verify uncertain positions against a known game.
 
+An independent reviewer then found a dark circular notification that
+still resembled the knight underneath. A [second set of 120 sequences](evidence/badges-original.json)
+on `018e5b3` exposed 50 moves committed under cover. These use the same
+e4 and recovery checks with 271, 480 and 779 px crops. Ten opaque badges
+have contrasting strokes and different sizes, colors and placements.
+In the [retest](evidence/badges-checked.json), all 120 passed. The check
+looks for a locally uniform patch of unfamiliar ink amid existing piece
+colors. A first attempt broke seven endgame cases. A lone king can be the
+only remaining piece of its color. The revised check tolerates two solid
+ink colors even if one is unique. A two-color obstruction may escape this
+check. These synthetic tests cannot estimate its prevalence in practice.
+
+### Cost of the visibility checks
+
+Two consecutive runs of the original 16-sample harness used the same
+480 px board and engine on the shared Windows host. The raw
+[pre-check sample](evidence/ink-bench-pre.json) used `c602be6`. The
+[visibility sample](evidence/ink-bench-trial.json) includes the recovery
+and ink checks. Median feature extraction rose from 15.423 to 19.698 ms
+and an initialization plus two e4 observations rose from 53.246 to
+64.193 ms. An unchanged crop took 0.028 and 0.030 ms respectively.
+Five profiled calls spent 17.69 ms in visibility checks including the
+two flat-region tests. Foreground extraction across 320 tiles took
+45.81 ms. These are cumulative profiler timings including instrumentation.
+
+The second sample also contained engine timings of 424.668, 286.369 and
+185.138 ms with a 100 ms move budget. The two inputs used identical
+analysis and engine logic. The anomaly has no established cause.
+In a [separate 80-search diagnostic](evidence/uci-trace1.json) the median
+total was 102.870 ms and p95 was 103.816 ms. Median time before sending
+`go` was 0.529 ms. From sending to observing `bestmove` it was 100.424 ms.
+The remaining work took 1.900 ms at the median. The largest total was
+106.83 ms. Stockfish exited with code zero. CPU counters for the child and
+application have coarse resolution on this host. This trace exercises
+the Python worker synchronously on one warmed-up UCI connection. It
+excludes GUI delivery and does not rule out intermittent scheduling delays.
+
 ## Offline study · Windows x64 · 2026-12-25
 
 The [source sample](evidence/study-source.json) identifies the application files
@@ -179,14 +216,17 @@ to a verified local engine for UCI measurements. Paths must be new.
 ```powershell
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
+& $py -B tools/visibility_matrix.py --badges --output "$out/badges.json"
 & $py -B tools/study_matrix.py --output "$out/study-images.json"
 & $py -B tools/benchmark.py --samples 16 --label local --output "$out/local.json" --profile "$out/local.prof"
 & $py -B tools/study_benchmark.py --samples 6 --idle-ms 5000 --output "$out/study"
 & $py -B tools/engine_matrix.py --output "$out/engine.json"
+& $py -B tools/engine_matrix.py --timings 80 --output "$out/uci-times.json"
 ```
 
-The latter two checks need the exact Windows x64 Stockfish 19 executable in
-`STOCKFISH_TEST_ENGINE`. Study sampling requires psutil 7.2.2. Add
+Study sampling and both engine checks need the exact Windows x64 Stockfish 19
+executable in `STOCKFISH_TEST_ENGINE`. Study sampling and UCI timing require
+psutil 7.2.2. Add
 `--bundle <trusted-build-directory>` to time the private interpreter instead
 of the checkout. That mode verifies the local build inventory, uses its own
 engine and omits source history timings. Neither mode times the native launcher.

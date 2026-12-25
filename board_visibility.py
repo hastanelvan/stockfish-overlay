@@ -81,6 +81,57 @@ def _has_panel(rgb, pitch, bases):
     return False
 
 
+def _has_foreign_ink(rgb, pitch, backgrounds, features):
+    """Reject a solid island of new ink inside an occupied square.
+
+    An icon can follow the piece outline and still cover its details. Compare
+    its flat interior with other squares. Ignore the cell's background and
+    known marks removed during foreground extraction.
+    """
+    kernel = np.ones((3, 3), np.uint8)
+    span = cv2.absdiff(cv2.dilate(rgb, kernel), cv2.erode(rgb, kernel))
+    flat = cv2.inRange(span, (0, 0, 0), (3, 3, 3))
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(flat, connectivity=4)
+    height, width = rgb.shape[:2]
+    x, y, w, h, size = stats.T
+    candidates = np.flatnonzero(
+        (size >= 0.02 * pitch**2) & (np.minimum(w, h) >= pitch * 0.12) & (np.maximum(w, h) < pitch * 0.86)
+    )
+    seen = {}
+    for index in candidates:
+        if not index:
+            continue
+        left, top, dx, dy, _ = map(int, stats[index])
+        col, row = (left + dx // 2) * 8 // width, (top + dy // 2) * 8 // height
+        cell = row * 8 + col
+        if features[cell][:, :, 0].mean() <= EMPTY_LIMIT:
+            continue
+        # A centroid may fall in a hole or on a stroke through a badge.
+        sample = left + np.argmax(labels[top, left : left + dx] == index)
+        value = rgb[top, sample]
+        if np.max(np.abs(value - backgrounds[cell])) < 12:
+            continue
+        color = tuple(map(int, value))
+        if color in seen:
+            continue
+        if len(seen) >= 32:
+            return True
+        seen[color] = row, col
+    # In a sparse endgame the lone king can provide the only example of
+    # one army's ink. Two colors alone are consistent with that explanation.
+    if len(seen) <= 2:
+        return False
+    for color, (row, col) in seen.items():
+        same = cv2.inRange(rgb, tuple(c - 5 for c in color), tuple(c + 5 for c in color))
+        same[
+            round(row * height / 8) : round((row + 1) * height / 8),
+            round(col * width / 8) : round((col + 1) * width / 8),
+        ] = 0
+        if cv2.countNonZero(cv2.bitwise_and(same, flat)) < 0.01 * pitch**2:
+            return True
+    return False
+
+
 def unobscured(image, backgrounds, features):
     """Require a plausible grid and no unsupported overlay. Input is at most 512 px."""
     parity = np.indices((8, 8)).sum(axis=0).ravel() % 2
@@ -90,6 +141,10 @@ def unobscured(image, backgrounds, features):
     bases = colors[parity]
     shifts = backgrounds - bases
     changed = np.flatnonzero(np.abs(shifts).max(axis=1) > 24)
-    return _paired_highlights(backgrounds, bases, changed, features) and not _has_panel(
-        image[:, :, :3], min(image.shape[:2]) / 8, bases
+    rgb = image[:, :, :3]
+    pitch = min(image.shape[:2]) / 8
+    return (
+        _paired_highlights(backgrounds, bases, changed, features)
+        and not _has_panel(rgb, pitch, bases)
+        and not _has_foreign_ink(rgb, pitch, backgrounds, features)
     )

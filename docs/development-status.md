@@ -452,3 +452,21 @@ checks passed, including cancellation by Return and recovery without
 rereading replaced pixels (`legacy-theme-v1-red.log`,
 `orientation-provenance2.log`, `ui-side150/reference-side.png`).
 Dark notification and compact layout probes continue.
+
+### Notification recovery and timing
+
+`a56e436` contains the reference-side guard. A separate reviewer probe
+showed a dark circular badge could pass for a piece. Five affected piece
+types failed the local control (`dark-badge-red.log`). In a new 120-case
+matrix, 50 moves were confirmed while obstructed. Seven existing tests
+caught sparse endgame regressions in the first correction
+(`dark-badge1.log`). The retest passed all 95 focused checks, both
+120-sequence obstruction matrices, all 288 moves in 72 location cases,
+seven negative controls and the 80 study images with unchanged prompt
+counts (`dark-badge2.log`, `badges2.json`, `visibility-extra2.json`,
+`vision-badges2.json`, `study-badge2.json`). The smaller OpenCV build
+also passed the new 120-case matrix. See the
+[cost and raw timings](benchmarks.md#cost-of-the-visibility-checks).
+The three slow UCI responses did not recur over 80 traced searches.
+Next measure whether the foreground medians and color reductions can
+be consolidated without changing a feature or a recognition decision.
