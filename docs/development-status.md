@@ -75,4 +75,22 @@ Evidence includes `repro2-position.log`, `repro-uci.log`, `real-uci-sweeps.log`,
 `engine-sweeps2.log`, `phase1-engine2.log`, `resources-1.log`, `resources-2.log`,
 `engine-confirm.log` and `bench-owner.json`. The independent installer review confirmed
 pre-check probing of linked environment and Scripts entries, and duplicated aliases
-(`installer-review-83574439`). Those fixes and packaging input verification are next.
+(`installer-review-83574439`). The chess and engine checkpoint is `fe7e98d`.
+
+## Phases 1 and 12 · Source installer
+
+Preflight checks now precede discovery and bootstrap. Environment identity is checked
+before replacement and cleanup. Source inputs have hashes and the chess build backend is
+pinned. A first hardening run exposed a batch expansion error for missing directories.
+After correction 16 installer tests passed, with the directory-symlink privilege skip,
+in 36.722 s. Four archive tests passed and the actual Stockfish 19 archive and executable
+digests were verified. The workflow keeps the original five jobs and read-only permissions.
+
+Signed x64 CPython 3.11.9, 3.12.10, 3.13.17, 3.14.10 and 3.15.2 each installed twice from a
+verified local package directory with no package index. Separate Unicode paths included
+spaces, parentheses, an ampersand and an exclamation mark. Every second run reused its
+environment, and interpreter and imports matched. NumPy was 2.4.6 on 3.11 and 2.5.5
+elsewhere. Historical interpreter patches are compatibility fixtures, not runtime advice.
+Raw logs are `installer-repro.log`, `installer-harden{1,2}.log`, `verify-archive.log`,
+`downloads.log` and `matrix1/install-*.log`. Full suite matrix and clean-machine distribution
+remain separate gates. Next work covers orientation, obstruction and recovery.

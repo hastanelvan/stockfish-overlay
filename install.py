@@ -13,7 +13,8 @@ from uuid import uuid4
 ENV = Path('.venv')
 PYTHON = ENV / 'Scripts' / 'python.exe'
 SUPPORTED = range(11, 16)
-PIP = [PYTHON, '-I', '-m', 'pip', '--require-virtualenv', '--disable-pip-version-check']
+PIP = [PYTHON, '-I', '-m', 'pip', '--require-virtualenv', '--disable-pip-version-check',
+       '--no-cache-dir', '--no-input']
 PROBE = """
 import ensurepip, json, sys, sysconfig, venv
 print(json.dumps([
@@ -33,13 +34,48 @@ class Interpreter(NamedTuple):
     home: Path
 
 
+def environment_entry():
+    """Check entries in parent-first order, before probing any interpreter.
+
+    A junction *above* the checkout is a valid alternate spelling of the
+    checkout. An entry *inside* the environment can redirect setup elsewhere.
+    """
+    root = None
+    for path in (ENV, ENV / 'Scripts', ENV / 'Scripts/python.exe', ENV / 'pyvenv.cfg',
+                 ENV / 'Lib', ENV / 'Lib/site-packages'):
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            if path == ENV:
+                return None
+            continue
+        directory = path.name not in ('python.exe', 'pyvenv.cfg')
+        expected = stat.S_ISDIR if directory else stat.S_ISREG
+        if (not expected(info.st_mode)
+                or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise OSError(f'Move the existing .venv file or link aside and retry ({path}).')
+        if path == ENV:
+            root = info
+    return root
+
+
+def check_identity(original):
+    current = environment_entry()
+    if current is None or not os.path.samestat(original, current):
+        raise OSError('Environment changed during setup. Preserving it for manual recovery.')
+
+
 def probe(command):
     try:
         result = subprocess.run([*command, '-I', '-c', PROBE], capture_output=True,
                                 timeout=12, check=True)
         version, base, prefix, home, compatible = json.loads(result.stdout)
-        if compatible and version[0] == 3 and version[1] in SUPPORTED and Path(base).is_file():
-            return Interpreter(tuple(version), Path(base), Path(prefix), Path(home))
+        if (compatible is True and isinstance(version, list) and len(version) == 3
+                and all(type(n) is int for n in version)
+                and version[0] == 3 and version[1] in SUPPORTED
+                and all(Path(item).is_absolute() for item in (base, prefix, home))
+                and Path(base).is_file()):
+            return Interpreter(tuple(version), Path(base).resolve(), Path(prefix), Path(home))
     except (OSError, subprocess.SubprocessError, ValueError, TypeError):
         return None
 
@@ -69,22 +105,25 @@ def candidates():
 
 
 def interpreters():
+    environment_entry()
     found = {}
     for command in candidates():
         info = probe(command)
         if info:
-            found[info.base] = info.version
-    return sorted(found.items(), key=lambda item: item[1], reverse=True)
+            found.setdefault(info.base.resolve(), (info.base, info.version))
+    return sorted(found.values(), key=lambda item: item[1], reverse=True)
 
 
 def validate():
-    subprocess.run([*PIP, 'check'], check=True)
+    environment_entry()
+    subprocess.run([*PIP, 'check'], check=True, timeout=60)
     subprocess.run([PYTHON, '-I', '-c',
-                    'import chess.engine, chess.svg, cv2, numpy; '
-                    'from PySide6 import QtCore, QtGui, QtWidgets, QtSvg'], check=True)
+                    'import chess.engine, chess.svg, chess.pgn, cv2, numpy; '
+                    'from PySide6 import QtCore, QtGui, QtWidgets, QtSvg'], check=True, timeout=60)
 
 
 def environment_base():
+    environment_entry()
     if not PYTHON.is_file() or not (ENV / 'pyvenv.cfg').is_file():
         return None
     info = probe([PYTHON])
@@ -100,28 +139,21 @@ def reusable_base():
     try:
         # Check the actual requirements without changing a functioning environment.
         subprocess.run([*PIP, 'install', '--dry-run', '--no-index', '--no-deps',
-                        '-r', 'requirements.txt'], check=True)
+                        '-r', 'requirements.txt'], check=True, timeout=60)
         validate()
         return base
-    except (OSError, subprocess.CalledProcessError):
+    except (OSError, subprocess.SubprocessError):
         return None
 
 
 def install(options):
     backup = ENV.with_name('.venv.backup-' + uuid4().hex)
     existing = None
-    try:
-        entry = ENV.lstat()
-    except FileNotFoundError:
-        entry = None
+    entry = environment_entry()
     if entry is not None:
-        # An ancestor can have a short Windows path (e.g. RUNNER~1). Inspect
-        # the environment itself for links and junctions before renaming it.
-        attributes = getattr(entry, 'st_file_attributes', 0)
-        if not stat.S_ISDIR(entry.st_mode) or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-            raise OSError('Move the existing .venv file or link aside and retry.')
         existing = reusable_base()
-        if existing == options[0][0]:
+        check_identity(entry)
+        if existing and existing.resolve() == options[0][0].resolve():
             print('Reusing the verified .venv.')
             return True
         # Windows venv launchers embed absolute paths. Build at the final location.
@@ -130,32 +162,44 @@ def install(options):
     installed = False
     try:
         for base, version in options:
-            if base == existing:
+            if existing and base.resolve() == existing.resolve():
                 backup.rename(ENV)
                 installed = True
                 print(f'Reusing the verified .venv with {base}.')
                 return True
             print(f"Installing with Python {'.'.join(map(str, version))} at {base}", flush=True)
             ENV.mkdir()
+            created = ENV.lstat()
             try:
-                subprocess.run([base, '-I', '-m', 'venv', ENV], check=True)
-                if environment_base() != base:
+                check_identity(created)
+                subprocess.run([base, '-I', '-m', 'venv', ENV], check=True, timeout=180)
+                check_identity(created)
+                selected = environment_base()
+                if not selected or selected.resolve() != base.resolve():
                     raise OSError('The new environment uses an unexpected interpreter.')
-                subprocess.run([*PIP, 'install',
+                # chess 1.11.2 is source-only. Bootstrap its pinned backend separately
+                # so pip cannot fetch an unpinned isolated build environment.
+                subprocess.run([*PIP, 'install', '--require-hashes', '--only-binary=:all:',
+                                '-r', 'requirements-build.txt'], check=True, timeout=300)
+                check_identity(created)
+                subprocess.run([*PIP, 'install', '--require-hashes', '--no-build-isolation',
                                 '--only-binary=numpy,opencv-python-headless,PySide6-Essentials,shiboken6',
-                                '-r', 'requirements.txt'], check=True)
+                                '-r', 'requirements.txt'], check=True, timeout=900)
+                check_identity(created)
                 validate()
+                check_identity(created)
                 installed = True
                 return True
-            except (OSError, subprocess.CalledProcessError) as error:
+            except (OSError, subprocess.SubprocessError) as error:
                 print(f'Installation failed with {base}: {error}', file=sys.stderr)
             finally:
                 if not installed:
+                    check_identity(created)
                     shutil.rmtree(ENV)
         return False
     finally:
         if not installed and backup.exists():
-            if ENV.exists():
+            if os.path.lexists(ENV):
                 print(f'Recovery required. Previous environment at {backup}', file=sys.stderr)
             else:
                 backup.rename(ENV)
@@ -167,10 +211,14 @@ def main():
     os.environ['PYTHON_MANAGER_AUTOMATIC_INSTALL'] = 'false'
     os.environ.pop('PYLAUNCHER_ALLOW_INSTALL', None)
     os.environ.pop('PYLAUNCHER_ALWAYS_INSTALL', None)
-    for key in ('PIP_TARGET', 'PIP_PREFIX', 'PIP_USER', 'PIP_ROOT', 'PIP_PYTHON'):
+    os.environ['PIP_CONFIG_FILE'] = os.devnull
+    for key in ('PIP_TARGET', 'PIP_PREFIX', 'PIP_USER', 'PIP_ROOT', 'PIP_PYTHON',
+                'PIP_CONSTRAINT', 'PIP_REQUIREMENT', 'PIP_LOG', 'PIP_REPORT',
+                'PIP_TRUSTED_HOST', 'PIP_IGNORE_INSTALLED', 'PIP_NO_BUILD_ISOLATION'):
         os.environ.pop(key, None)
-    if not Path('requirements.txt').is_file():
-        sys.exit('Missing requirements.txt. Extract the complete project and retry.')
+    for name in ('requirements.txt', 'requirements-build.txt'):
+        if not Path(name).is_file():
+            sys.exit(f'Missing {name}. Extract the complete project and retry.')
     try:
         lock = os.open('.venv.install.lock', os.O_CREAT | os.O_EXCL | os.O_TEMPORARY)
     except FileExistsError:

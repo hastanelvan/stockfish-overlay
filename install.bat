@@ -1,6 +1,12 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
+if /i "%~1"=="--check-venv" goto check_venv
 pushd "%~dp0" || exit /b 1
+call :check_venv
+if errorlevel 1 (
+    set "result=1"
+    goto finish
+)
 set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
 set "PYLAUNCHER_ALLOW_INSTALL="
 set "PYLAUNCHER_ALWAYS_INSTALL="
@@ -43,4 +49,21 @@ if not exist "%candidate%" exit /b 0
 if errorlevel 1 exit /b 0
 set "bootstrap=%candidate%"
 set "selector=%1"
+exit /b 0
+
+:check_venv
+rem Check each parent before discovery can use a linked Python bootstrap.
+for %%I in (".venv" ".venv\Scripts" ".venv\Scripts\python.exe" ".venv\pyvenv.cfg" ".venv\Lib" ".venv\Lib\site-packages") do (
+    set "entryAttributes=%%~aI"
+    call :check_attributes
+    if errorlevel 1 exit /b 1
+)
+exit /b 0
+
+:check_attributes
+if not defined entryAttributes exit /b 0
+if /i not "%entryAttributes:l=%"=="%entryAttributes%" (
+    echo Refusing a .venv link or reparse point. Preserve it and use a fresh project directory.
+    exit /b 1
+)
 exit /b 0

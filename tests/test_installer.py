@@ -55,6 +55,34 @@ class DiscoveryTests(unittest.TestCase):
             run.assert_called_once()
             self.assertTrue(marker.is_file())
 
+    def test_timeout_preserves_backup_and_falls_back(self):
+        with TemporaryDirectory() as folder:
+            env = Path(folder) / '.venv'
+            env.mkdir()
+            marker = env / 'previous'
+            marker.touch()
+            with patch.object(install, 'ENV', env), patch.object(install, 'reusable_base', return_value=None), \
+                    patch('install.subprocess.run', side_effect=subprocess.TimeoutExpired('venv', 15)):
+                self.assertFalse(install.install([(Path('python.exe'), (3, 11, 9))]))
+            self.assertTrue(marker.is_file())
+
+    def test_failed_setup_never_deletes_replacement_directory(self):
+        with TemporaryDirectory() as folder:
+            env = Path(folder) / '.venv'
+            other = env / 'not-created-by-installer'
+
+            def replace_during_setup(*args, **kwargs):
+                env.rename(env.with_name('interrupted'))
+                env.mkdir()
+                other.touch()
+                raise OSError('environment changed')
+
+            with patch.object(install, 'ENV', env), \
+                    patch('install.subprocess.run', side_effect=replace_during_setup):
+                with self.assertRaisesRegex(OSError, 'changed'):
+                    install.install([(Path('python.exe'), (3, 11, 9))])
+            self.assertTrue(other.is_file())
+
 
 @unittest.skipUnless(sys.platform == 'win32', 'Windows batch entry points')
 class WindowsInstallerTests(unittest.TestCase):
@@ -70,6 +98,7 @@ class WindowsInstallerTests(unittest.TestCase):
         self.env.pop('OVERLAY_PYTHON', None)
         self.env['PATH'] = str(Path(sys._base_executable).parent)
         (self.folder / 'requirements.txt').touch()
+        (self.folder / 'requirements-build.txt').touch()
 
     def batch(self, name, expected):
         result = subprocess.run([os.environ['COMSPEC'], '/d', '/c', 'call', str(self.folder / name)],
@@ -111,6 +140,54 @@ class WindowsInstallerTests(unittest.TestCase):
         target.rmdir()
         self.assert_link_refused(link)
         self.assertFalse(target.exists())
+
+    def test_environment_and_nested_links_are_rejected_before_discovery(self):
+        for entry in ('.', 'Scripts', 'Lib', 'Lib/site-packages'):
+            with self.subTest(entry=entry), TemporaryDirectory() as folder:
+                env = Path(folder) / '.venv'
+                target = Path(folder) / 'inert'
+                target.mkdir()
+                link = env / entry
+                link.parent.mkdir(parents=True, exist_ok=True)
+                import _winapi
+                _winapi.CreateJunction(str(target), str(link))
+                try:
+                    python = env / 'Scripts' / 'python.exe'
+                    python.parent.mkdir(exist_ok=True)
+                    python.touch()
+                    (env / 'pyvenv.cfg').touch()
+                    with patch.object(install, 'ENV', env), patch.object(install, 'PYTHON', python), \
+                            patch('install.probe', return_value=None) as probe:
+                        with self.assertRaises(OSError):
+                            install.interpreters()
+                        with self.assertRaises(OSError):
+                            install.environment_base()
+                        probe.assert_not_called()
+                finally:
+                    link.rmdir()
+
+    def test_launchers_do_not_use_a_linked_environment(self):
+        target = self.folder.parent / 'inert'
+        target.mkdir()
+        (target / 'pyvenv.cfg').touch()
+        (target / 'Scripts').mkdir()
+        self.make_junction(self.folder / '.venv', target)
+        for name in ('install.bat', 'run.bat', 'run_auto.bat'):
+            with self.subTest(name=name):
+                self.assertIn('link', self.batch(name, 1).lower())
+
+    def test_aliased_runtime_is_one_option(self):
+        target = self.folder / 'Çalışma alanı'
+        target.mkdir()
+        alias = self.folder.parent / 'alias'
+        self.make_junction(alias, target)
+        executable = target / 'python.exe'
+        executable.touch()
+        infos = [install.Interpreter((3, 11, 9), path / executable.name, path, path)
+                 for path in (target, alias)]
+        with patch.object(install, 'candidates', return_value=[1, 2]), \
+                patch.object(install, 'probe', side_effect=infos):
+            self.assertEqual(install.interpreters(), [(executable, (3, 11, 9))])
 
     def test_directory_symlink_environment_is_preserved(self):
         link = self.folder / '.venv'
@@ -160,7 +237,7 @@ class WindowsInstallerTests(unittest.TestCase):
 
     def test_path_without_launcher_and_exit_codes(self):
         # Supply tiny import fixtures so installation works with an empty offline index.
-        for module in ('numpy.py', 'cv2.py', 'chess/__init__.py', 'chess/engine.py',
+        for module in ('numpy.py', 'cv2.py', 'chess/__init__.py', 'chess/engine.py', 'chess/pgn.py',
                        'chess/svg.py', 'PySide6/__init__.py'):
             path = self.folder / 'fixtures' / module
             path.parent.mkdir(exist_ok=True, parents=True)
