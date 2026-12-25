@@ -64,7 +64,10 @@ Require independent review and parity of the regression suite before replacing c
   first appear just as time expires. It remains unscored in the earlier snapshot
   unless the rules prove an immediate outcome. The separate practice view can
   show the newer partial sweep with the selected move. Each view uses a single
-  depth. With no complete sweep, show only what is known.
+  depth. With no complete sweep, a bound or missing score retains its
+  reported slot. Sort comparable scores from the mover's perspective,
+  including draws established by the rules. A proven first-move mate
+  outranks an unknown line. A legal PV cannot certify mate at its root.
 * `engine.py` owns one UCI session at a time. A worker takes an independent board
   copy. A cancellation event and watchdog stop delayed searches. The session retains
   its handle until the child exits. Presentation invalidates by worker identity and

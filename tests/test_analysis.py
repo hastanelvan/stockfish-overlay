@@ -43,6 +43,57 @@ class EvaluationTests(unittest.TestCase):
         self.assertIsNone(snapshot.evaluation)
         self.assertEqual(snapshot.lines[1].evaluation.cp, 10)
 
+    def test_unknown_score_preserves_its_slot_without_disabling_exact_comparisons(self):
+        initial = chess.Board('7k/8/8/8/8/8/RP6/K7 w - - 149 80')
+        for board, draw, better, unknown, label in (
+            (initial, 'Ra3', 'b3', 'b4', '+2.5'),
+            (initial.mirror(), 'Ra6', 'b6', 'b5', '-2.5'),
+        ):
+            for slot in range(3):
+                for bound in ('upperbound', 'lowerbound', None):
+                    with self.subTest(turn=board.turn, slot=slot, bound=bound):
+                        iteration = Iteration(board, 3)
+                        choices = [(draw, 500), (better, 250)]
+                        choices.insert(slot, (unknown, 150))
+                        for rank, (san, cp) in enumerate(choices, 1):
+                            row = dict(depth=4, multipv=rank, pv=[board.parse_san(san)])
+                            if san != unknown or bound:
+                                row['score'] = chess.engine.PovScore(chess.engine.Cp(cp), board.turn)
+                            if san == unknown and bound:
+                                row[bound] = True
+                            iteration.add(row)
+                        selected = board.parse_san(draw)
+                        iteration.finish(selected)
+                        snapshot = iteration.snapshot(selected, 3)
+                        expected = [(better, label), (draw, '0.0')]
+                        expected.insert(slot, (unknown, None))
+                        self.assertEqual(
+                            [
+                                (line.san, line.evaluation.text if line.evaluation else None)
+                                for line in snapshot.lines
+                            ],
+                            expected,
+                        )
+                        self.assertEqual(snapshot.recommended.san, draw)
+                        self.assertEqual(snapshot.recommended.evaluation.cp, 0)
+                        self.assertIs(snapshot.evaluation, snapshot.lines[0].evaluation)
+                        self.assertEqual({line.depth for line in snapshot.lines}, {4})
+
+    def test_mate_zero_cannot_declare_a_result_at_a_playable_root(self):
+        for board in (chess.Board(), chess.Board().mirror()):
+            move = next(iter(board.legal_moves))
+            for reported in (chess.engine.Mate(0), chess.engine.MateGiven):
+                with self.subTest(turn=board.turn, reported=reported):
+                    iteration = Iteration(board, 1)
+                    score = chess.engine.PovScore(reported, board.turn)
+                    iteration.add(dict(depth=4, pv=[move], score=score))
+                    self.assertIsNone(iteration.scores()[move])
+                    self.assertFalse(iteration.complete)
+                    snapshot = iteration.snapshot(move, 1)
+                    self.assertIsNone(snapshot.outcome)
+                    self.assertIsNone(snapshot.evaluation)
+                    self.assertEqual(snapshot.lines[0].uci, move.uci())
+
     def test_pv_stops_on_an_automatic_draw(self):
         board = parse_fen('7k/8/8/8/8/8/R7/K7 w - - 149 80')
         iteration = Iteration(board, 1)

@@ -529,3 +529,14 @@ the intended worker states. All 24 focused checks passed on retry
 (`quality-regress1.log`, `quality-regress2.log`). A full matrix remains.
 Independent review confirmed the root validation fix and identified incomplete
 score ordering, false rewinds and obstructed underpromotions for correction.
+
+### Partial engine scores
+
+Independent review at `3849e29` found that an absent third score let
+an automatic draw outrank a known advantage. Another probe produced an
+impossible terminal result from a playable root. All 22 failing subcases
+were reproduced. Exact scores sort in their available slots, a proven
+first-move mate retains priority and a contradictory mate-zero row
+cannot certify a sweep. The selected practice move keeps its own score.
+All 76 focused checks passed (`partial-score-red1.log`,
+`partial-score-green1.log`). Next address ambiguous replay history.

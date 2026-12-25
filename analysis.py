@@ -154,6 +154,10 @@ class Iteration:
                 continue
             seen.add(move)
             score = None if info.get('lowerbound') or info.get('upperbound') else info.get('score')
+            # A PV with a legal move cannot begin at an already mated root.
+            # Do not let that contradictory report certify a complete sweep.
+            if score is not None and score.relative.mate() == 0:
+                score = None
             yield move, score, info
 
     def scores(self):
@@ -190,8 +194,6 @@ class Iteration:
             return terminal
         if selected not in self.board.legal_moves:
             raise ValueError('Stockfish did not return a legal move.')
-        # Sort exact scores from the mover's perspective. A bound or missing
-        # score is incomparable, so preserve that sweep's reported MultiPV ranks.
         ranked = [(move, *self._candidate_score(move, score), info) for move, score, info in self.records()]
         if not any(row[0] == selected for row in ranked):
             # bestmove can arrive before its PV, especially after interruption.
@@ -199,8 +201,12 @@ class Iteration:
             score, mate = self._candidate_score(selected, None)
             if score is not None or not ranked:
                 ranked.append((selected, score, mate, {'pv': [selected]}))
-        if all(score is not None for _, score, _, _ in ranked):
-            ranked.sort(key=lambda row: row[1].pov(self.board.turn), reverse=True)
+        # A missing score keeps its reported slot. Sort the comparable moves
+        # within the remaining slots, including rule-proven draws at zero.
+        slots = [i for i, row in enumerate(ranked) if row[1] is not None]
+        exact = sorted((ranked[i] for i in slots), key=lambda row: row[1].pov(self.board.turn), reverse=True)
+        for index, row in zip(slots, exact, strict=True):
+            ranked[index] = row
         # A proven checkmate outranks even a bound-only or missing score.
         ranked.sort(key=lambda row: row[2], reverse=True)
         lines = []
