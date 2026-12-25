@@ -128,6 +128,14 @@ to no castling rights without evidence. It cannot reveal clocks or repetitions.
 The user can correct the side and rights, supply a theme reference or use exact FEN.
 The UI suspends engine presentation on the first mismatch. Legal changes require
 two independently classified observations with matching piece identities.
+An unchanged layout needs two consecutive clear frames to resume after a
+mismatch. A repeated diagram reached by skipping a ply or after a gap can
+also be backward navigation in a recording. The tracker checks prior
+placements in the reversible portion of the move stack and at least the
+last two plies. When it sees a possible rewind, it keeps the verified stack
+until that diagram returns or the user confirms a fresh read. Uninterrupted
+single-ply repetitions remain eligible for a draw. Visual input alone cannot
+establish the true chronology of every edit. Prefer PGN for replay.
 A loss of visibility clears transient evidence, preserves
 the last verified position, and requires revalidation. No legal match or tied
 sequences keep suggestions suspended. Explicit corrections create a history boundary.

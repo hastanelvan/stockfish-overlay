@@ -765,10 +765,16 @@ class AutoWindow(QMainWindow):
             previous_orientation = self.tracker.black_bottom
             seen = self.tracker.observe(image)
             if self.tracker.black_bottom != previous_orientation:
+                # Tracker confirmed the rotated mapping on two frames.
+                self.revalidating = 0
                 self.update_position_labels()
                 self.invalidate_analysis()
             was_ok = self.last_capture_ok
             self.last_capture_ok = self.tracker.last_position_matches
+            if not self.last_capture_ok:
+                # Restart the count even when a second obstruction follows
+                # one clear frame. A confirmed new move below has two votes.
+                self.revalidating = 2
             if was_ok and not self.last_capture_ok:
                 self.set_state(State.VALIDATING)
                 self.invalidate_analysis()
@@ -780,6 +786,9 @@ class AutoWindow(QMainWindow):
                     self.invalidate_analysis()
                     self.update_position_labels()
                     self.language.bind(self.status.setText, Message('Move detected: {}. Preparing the top three suggestions.', ', '.join(seen.moves)))
+                elif seen.needs_confirmation:
+                    self.set_state(State.CONFIRM)
+                    self.language.bind(self.status.setText, seen.message)
                 elif self.tracker.missed >= 2:
                     # A valid-looking placement is not proof that a new game
                     # started. A notification can erase a piece just as easily.

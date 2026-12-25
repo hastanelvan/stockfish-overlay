@@ -15,6 +15,7 @@ from test_tracker import render, render_svg
 from auto_app import AutoWindow
 from board_locator import BoardLocator, BoardRegion
 from engine import Analyzer
+from recognition import State
 from tracker import BoardTracker, CalibrationError
 
 
@@ -389,6 +390,132 @@ class RecoveryTests(unittest.TestCase):
             for _ in range(count):
                 self.window.last_detection = time.monotonic()
                 self.window.tick()
+
+    def knight_opening(self):
+        board = chess.Board()
+        frames = [render_svg(board)]
+        for san in ('Nf3', 'Nf6'):
+            board.push_san(san)
+            frames.append(render_svg(board, lastmove=board.peek()))
+            self.feed(frames[-1], 2)
+        self.assertEqual(self.window.history.text, '1. Nf3 Nf6')
+        return board, frames
+
+    def test_rewinding_a_recording_cannot_create_a_fivefold_draw(self):
+        verified, (opening, first, second) = self.knight_opening()
+        window = self.window
+        saved = window.history.path.read_bytes()
+        for _ in range(4):
+            starts = self.start.call_count
+            self.feed(first, 6)
+            self.feed(opening, 4)
+            self.assertEqual(window.tracker.board.move_stack, verified.move_stack)
+            self.assertEqual(window.state, State.CONFIRM)
+            self.assertFalse(window.last_capture_ok)
+            self.assertFalse(window.overlay.moves)
+            self.assertEqual(self.start.call_count, starts)
+            self.feed(first, 2)
+            self.feed(second, 3)
+            self.assertTrue(window.last_capture_ok)
+            self.assertEqual(window.history.path.read_bytes(), saved)
+            self.assertEqual(window.tracker.board.fen(), verified.fen())
+            self.assertIsNone(window.tracker.board.outcome())
+
+    def test_covered_rewind_requires_explicit_resync(self):
+        verified, (opening, _, _) = self.knight_opening()
+        window = self.window
+        saved = window.history.path.read_bytes()
+        self.feed(np.zeros_like(opening), 3)
+        self.assertFalse(window.board_visible)
+        starts = self.start.call_count
+        window.board_visible = True
+        self.feed(opening, 4)
+        self.assertEqual(window.tracker.board.fen(), verified.fen())
+        self.assertEqual(window.history.path.read_bytes(), saved)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertEqual(self.start.call_count, starts)
+        self.assertFalse(window.last_capture_ok)
+        with patch.object(window, '_screenshot', return_value=opening):
+            window.resync_position()
+        self.feed(opening, 3)
+        self.assertEqual(window.tracker.board.fen(), chess.STARTING_FEN)
+        self.assertTrue(window.last_capture_ok)
+        self.assertEqual(window.history.path.read_bytes(), saved)
+        self.assertIsNone(window.history.last_position)
+
+    def test_earlier_intermediate_position_conflicts_with_new_two_ply_path(self):
+        verified, (_, first, second) = self.knight_opening()
+        later = verified.copy()
+        later.push_san('g3')
+        later.push_san('d5')
+        self.feed(first, 2)
+        self.feed(render_svg(later), 3)
+        self.assertEqual(self.window.tracker.board.move_stack, verified.move_stack)
+        self.assertFalse(self.window.last_capture_ok)
+        self.feed(second, 3)
+        self.feed(render_svg(later), 2)
+        self.assertEqual(self.window.tracker.board.move_stack, later.move_stack)
+
+    def test_one_unseen_return_move_after_an_interruption_needs_confirmation(self):
+        verified, (opening, _, _) = self.knight_opening()
+        verified.push_san('Ng1')
+        self.feed(render_svg(verified), 2)
+        self.window.suspend_tracking()
+        self.window.board_visible = True
+        self.feed(opening, 3)
+        self.assertEqual(self.window.tracker.board.move_stack, verified.move_stack)
+        self.assertFalse(self.window.last_capture_ok)
+        self.assertEqual(self.window.state, State.CONFIRM)
+
+    def test_uninterrupted_single_ply_repetitions_still_count(self):
+        board = chess.Board()
+        for san in ('Nf3', 'Nf6', 'Ng1', 'Ng8') * 4:
+            board.push_san(san)
+            self.feed(render_svg(board, lastmove=board.peek()), 2)
+            self.assertEqual(self.window.tracker.board.move_stack, board.move_stack)
+        self.assertTrue(self.window.tracker.board.is_fivefold_repetition())
+
+    def test_novel_two_ply_catchup_after_coverage_still_works(self):
+        board = chess.Board()
+        self.window.suspend_tracking()
+        self.window.board_visible = True
+        board.push_san('Nf3')
+        board.push_san('Nf6')
+        self.feed(render_svg(board), 2)
+        self.assertEqual(self.window.tracker.board.move_stack, board.move_stack)
+        self.assertEqual(self.window.history.text, '1. Nf3 Nf6')
+
+    def test_direct_rewind_without_an_intermediate_frame_is_ambiguous_in_either_orientation(self):
+        verified, (opening, _, second) = self.knight_opening()
+        for earlier in (opening, render_svg(chess.Board(), flipped=True)):
+            starts = self.start.call_count
+            self.feed(earlier, 3)
+            self.assertEqual(self.window.tracker.board.move_stack, verified.move_stack)
+            self.assertEqual(self.window.state, State.CONFIRM)
+            self.assertIn('rewind', self.window.status.text())
+            self.assertFalse(self.window.last_capture_ok)
+            self.feed(second)
+            self.assertFalse(self.window.last_capture_ok)
+            self.assertEqual(self.start.call_count, starts)
+            self.feed(second)
+            self.assertTrue(self.window.last_capture_ok)
+            self.assertEqual(self.start.call_count, starts + 1)
+
+    def test_one_clear_frame_between_two_obstructions_cannot_resume_analysis(self):
+        clean = render_svg(chess.Board())
+        obscured = clean.copy()
+        cv2.circle(obscured, (88, 32), 15, (30, 40, 48), -1, cv2.LINE_AA)
+        cv2.line(obscured, (80, 26), (93, 39), (223, 216, 205), 2, cv2.LINE_AA)
+        starts = self.start.call_count
+        for _ in range(2):
+            self.feed(obscured, 3)
+            self.assertFalse(self.window.last_capture_ok)
+            self.feed(clean)
+            self.assertFalse(self.window.last_capture_ok)
+            self.assertEqual(self.start.call_count, starts)
+        self.feed(clean)
+        self.assertTrue(self.window.last_capture_ok)
+        self.assertEqual(self.start.call_count, starts + 1)
 
     def test_notification_cannot_erase_a_pawn_and_reset_the_turn(self):
         board = chess.Board()

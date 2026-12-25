@@ -33,6 +33,7 @@ class Recognition:
     board: chess.Board
     moves: list[str]
     message: str
+    needs_confirmation: bool = False
 
 
 class BoardTracker:
@@ -633,6 +634,8 @@ class BoardTracker:
         if not valid_diagram(board):
             raise CalibrationError('Invalid position. Check the side to move and the image.')
         self.board = board
+        self._interrupted = False
+        self._possible_rewind = False
         self._confirmed_frame = self._rejected_frame = None
         self.partial_state = not standard
         self.turn_assumed = assumed
@@ -671,6 +674,7 @@ class BoardTracker:
         return self._adopt(board, image, turn, castling)
 
     def interrupt(self):
+        self._interrupted = True
         self._confirmed_frame = self._rejected_frame = self.last_candidate = None
         self.streak = self.missed = 0
         self.last_position_matches = False
@@ -682,6 +686,35 @@ class BoardTracker:
         self.interrupt()
         self.last_observed = self.expected(self.board)
 
+    @classmethod
+    def _matches(cls, board, symbols, orientation):
+        for i, symbol in enumerate(symbols):
+            piece = board.piece_at(cls._image_square(i, orientation))
+            if (piece.symbol() if piece else None) != symbol:
+                return False
+        return True
+
+    def _earlier_layout(self, symbols, orientations):
+        # Replaying a recording may return the pieces to an earlier layout
+        # without playing the reverse moves. Compare only visible pieces.
+        # A capture or pawn move precludes a legal return across that ply.
+        # Also check the last two plies for direct backward navigation.
+        prior = self.board.copy(stack=max(2, self.board.halfmove_clock))
+        while prior.move_stack:
+            prior.pop()
+            if any(self._matches(prior, symbols, side) for side in orientations):
+                return True
+        return False
+
+    def _confirm_rewind(self, image):
+        self._possible_rewind = True
+        self._rejected_frame = image.copy()
+        return Recognition(
+            self.board.copy(), [],
+            'Possible rewind. Return to the last verified position or read the board again.',
+            needs_confirmation=True,
+        )
+
     def observe(self, image: np.ndarray) -> Recognition | None:
         """Return Recognition only when a *new* stable legal position is observed.
 
@@ -689,6 +722,7 @@ class BoardTracker:
         to finish. Can catch up by two plies if screenshots skip both moves.
         """
         if self._confirmed_frame is not None and np.array_equal(image, self._confirmed_frame):
+            self._interrupted = self._possible_rewind = False
             return None
         if self._rejected_frame is not None and np.array_equal(image, self._rejected_frame):
             return None
@@ -701,6 +735,7 @@ class BoardTracker:
             symbols, _ = self._classify(features)
         except CalibrationError:
             self.last_position_matches = False
+            self._interrupted = True
             self.last_candidate = None
             self.streak = 0
             self.missed += 1
@@ -711,16 +746,12 @@ class BoardTracker:
         observed = tuple(s is not None for s in symbols)
         self.last_observed = observed
 
-        def matches(board):
-            for i, symbol in enumerate(symbols):
-                piece = board.piece_at(self.square_at(i))
-                if (piece.symbol() if piece else None) != symbol:
-                    return False
-            return True
-
-        self.last_position_matches = matches(self.board)
+        matched_before = self.last_position_matches
+        self.last_position_matches = self._matches(self.board, symbols, self.black_bottom)
         if self.last_position_matches:
             self._confirmed_frame = image.copy()
+            if matched_before:
+                self._interrupted = self._possible_rewind = False
             self.streak = 0
             self.last_candidate = None
             self.missed = 0
@@ -748,14 +779,14 @@ class BoardTracker:
         try:
             for orientation in orientations:
                 self.black_bottom = orientation
-                if orientation != original and matches(self.board):
+                if orientation != original and self._matches(self.board, symbols, orientation):
                     ranked.append((self.appearance_error(self.board, features), (), self.board, orientation))
                     continue
                 for depth in (1, 2):
                     found = False
                     for turn in turns:
                         for moves, board in self._matching_transitions(observed, depth, turn):
-                            if matches(board):
+                            if self._matches(board, symbols, orientation):
                                 ranked.append((self.appearance_error(board, features), moves, board, orientation))
                                 found = True
                     if found:
@@ -763,6 +794,9 @@ class BoardTracker:
         finally:
             self.black_bottom = original
         if not ranked:
+            self._interrupted = True
+            if self._possible_rewind or self._earlier_layout(symbols, orientations):
+                return self._confirm_rewind(image)
             self.missed += 1
             if self.missed >= 2:
                 self._rejected_frame = image.copy()
@@ -774,11 +808,21 @@ class BoardTracker:
         # Different legal sequences may end at exactly the same position, e.g.
         # when a promotion is captured before the next frame.
         if len(ranked) > 1 and ranked[1][0] - best[0] < .0015:
+            self._interrupted = True
             self.missed += 1
             if self.missed >= 2:
                 self._rejected_frame = image.copy()
             return Recognition(self.board.copy(), [], 'Image unclear. Waiting for the pieces to settle.')
-        _, moves, self.board, self.black_bottom = best
+        _, moves, candidate, orientation = best
+        # Preserve an uninterrupted repetition observed one ply at a time.
+        # A skipped pair or an interruption removes that continuity evidence.
+        if moves and (
+            self._possible_rewind
+            or (len(moves) == 2 or self._interrupted) and self._earlier_layout(symbols, (orientation,))
+        ):
+            return self._confirm_rewind(image)
+        self.board, self.black_bottom = candidate, orientation
+        self._interrupted = self._possible_rewind = False
         self._confirmed_frame = image.copy()
         self.last_position_matches = True
         self.streak = 0

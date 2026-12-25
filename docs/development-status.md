@@ -540,3 +540,16 @@ first-move mate retains priority and a contradictory mate-zero row
 cannot certify a sweep. The selected practice move keeps its own score.
 All 76 focused checks passed (`partial-score-red1.log`,
 `partial-score-green1.log`). Next address ambiguous replay history.
+
+### Recorded-game rewinds
+
+The independent reviewer saved a fabricated `2. Ng1 Ng8` after rewinding
+`1. Nf3 Nf6`. Four cycles reached a false fivefold draw. Four navigation
+regressions failed and two additional tests caught premature recovery after
+one clear sample. The tracker now detects prior placements after gaps,
+skipped pairs and contradictory intermediate frames. The UI suspends until
+two clear observations or an explicit correction. All 107 focused checks
+passed, including genuine single-ply repetitions, flipped rewinds, stored
+history and ordinary two-ply catch-up (`navigation-red1.log`,
+`resume-red1.log`, `navigation-green2.log`). Check obstructed piece identities
+next. Original evidence is in `vision-check-3849-09158378`.
