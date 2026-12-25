@@ -1,22 +1,60 @@
 """Show both real windows, run Qt events, then close without changing user settings."""
+
 import os
 import tempfile
-from threading import Event
 import unittest
 from pathlib import Path
+from threading import Event
 from unittest.mock import patch
 
 import chess
 import chess.engine
 from PySide6.QtCore import QRect, QSettings
+from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
+from test_tracker import render
 
 from app import MainWindow
 from auto_app import AutoWindow
-from test_tracker import render
+from recognition import State
 
 
 class GuiSmokeTests(unittest.TestCase):
+    def begin_synthetic_search(self, window, folder):
+        window.profile_path = folder / 'theme.npz'
+        window.running = window.board_visible = True
+        image = render(chess.Board())
+        window.read_position(image)
+        window.request_analysis()
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.last_capture_ok)
+        self.assertIsNone(window.tracker)
+        self.assertIsNone(window.worker)
+        self.assertIsNone(window.engine_session.engine)
+
+        # Supply a separate, explicitly oriented reference for the synthetic
+        # set. An opening-shaped occupancy alone cannot authorize a search.
+        reference = render(chess.Board(), flipped=True)
+        height, width, _ = reference.shape
+        path = folder / 'reference.png'
+        sample = QImage(reference.data, width, height, reference.strides[0], QImage.Format.Format_RGB888)
+        self.assertTrue(sample.save(str(path)))
+        with (
+            patch('auto_app.QFileDialog.getOpenFileName', return_value=(str(path), '')),
+            patch('auto_app.confirm_reference_side', return_value=True) as confirm,
+        ):
+            window.choose_reference()
+        confirm.assert_called_once()
+        window.read_position(image)
+        self.assertIsNotNone(window.tracker)
+        self.assertFalse(window.tracker.learned_start)
+        self.assertEqual(window.tracker.board.fen(), chess.STARTING_FEN)
+        with patch.object(window, '_capture', return_value=image):
+            window.begin_detection()
+            window.tick()
+        self.assertTrue(window.last_capture_ok)
+        self.assertIsNotNone(window.worker)
+
     @unittest.skipUnless(os.environ.get('STOCKFISH_TEST_ENGINE'), 'STOCKFISH_TEST_ENGINE not set')
     def test_close_during_analysis_reaps_engine_and_ignores_queued_results(self):
         app = QApplication.instance() or QApplication([])
@@ -40,8 +78,11 @@ class GuiSmokeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             settings = QSettings(str(Path(folder) / 'ui.ini'), QSettings.Format.IniFormat)
-            with patch('app.QSettings', return_value=settings), patch('auto_app.QSettings', return_value=settings), \
-                    patch('chess.engine.SimpleEngine.popen', side_effect=open_engine):
+            with (
+                patch('app.QSettings', return_value=settings),
+                patch('auto_app.QSettings', return_value=settings),
+                patch('chess.engine.SimpleEngine.popen', side_effect=open_engine),
+            ):
                 for kind in (MainWindow, AutoWindow):
                     with self.subTest(mode=kind.__name__):
                         searching.clear()
@@ -53,15 +94,8 @@ class GuiSmokeTests(unittest.TestCase):
                                 window.overlay.set_board(QRect(0, 0, 480, 480))
                                 window.analyze()
                             else:
-                                window.profile_path = Path(folder) / 'theme.npz'
                                 window.engine.setText(engine_path)
-                                window.running = window.board_visible = True
-                                image = render(chess.Board())
-                                window.read_position(image)
-                                window.last_capture_ok = True
-                                window.request_analysis()
-                                with patch.object(window, '_capture', return_value=image):
-                                    window.begin_detection()
+                                self.begin_synthetic_search(window, Path(folder))
                             # A cancellation before startup intentionally opens
                             # no child. Exercise a real, active UCI search here.
                             self.assertTrue(searching.wait(timeout=8))
@@ -83,7 +117,10 @@ class GuiSmokeTests(unittest.TestCase):
         app = QApplication.instance() or QApplication([])
         with tempfile.TemporaryDirectory() as directory:
             settings = QSettings(str(Path(directory) / 'gui.ini'), QSettings.Format.IniFormat)
-            with patch('app.QSettings', return_value=settings), patch('auto_app.QSettings', return_value=settings):
+            with (
+                patch('app.QSettings', return_value=settings),
+                patch('auto_app.QSettings', return_value=settings),
+            ):
                 for window_type in (MainWindow, AutoWindow):
                     with self.subTest(window=window_type.__name__):
                         window = window_type()

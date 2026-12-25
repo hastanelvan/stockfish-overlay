@@ -507,3 +507,12 @@ widgets or SVG rendering (`import-boundary-after.log`). All 36 focused UI
 tests passed. The wider run exposed a separate outdated shutdown fixture
 (`short-dialogs-all1.log`). See `short-dialogs-green1` for offscreen examples.
 Native frame and accessibility checks still require a dedicated desktop.
+
+The GUI smoke test waited eight seconds for a search on an unknown
+synthetic set. A probe confirmed `CONFIRM` and zero starts. The test
+now checks that refusal, supplies a separate flipped reference and
+drives an observed tick before closing during real analysis. Both
+shutdown paths still require a joined worker, a child exit code of
+zero and no stale overlay. All 95 checks in the expanded run passed
+(`smoke-trust-red1.log`, `short-dialogs-all2.log`). Independent review
+uses the immutable `3849e29` runtime snapshot in `acceptance-3849`.
