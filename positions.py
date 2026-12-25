@@ -31,6 +31,58 @@ def _possible_material(board: chess.Board, color: chess.Color) -> bool:
     return remaining <= 8
 
 
+def _possible_pawn_files(board: chess.Board, color: chess.Color) -> bool:
+    pawns = board.pawns & board.occupied_co[color]
+    # With distinct files each pawn can be assigned its own starting file.
+    if not any((pawns & file).bit_count() > 1 for file in chess.BB_FILES):
+        return True
+    captures = 16 - board.occupied_co[not color].bit_count()
+    if captures == 0:
+        return False
+    options = []
+    for square in chess.scan_forward(pawns):
+        rank = chess.square_rank(square)
+        advance = rank - 1 if color else 6 - rank
+        if color != board.turn and board.ep_square == square - (8 if color else -8):
+            advance = 0  # This pawn has just moved two squares straight ahead.
+        at = chess.square_file(square)
+        reach = min(advance, captures)
+        files = range(max(0, at - reach), min(8, at + reach + 1))
+        options.append([(1 << start, abs(start - at)) for start in files])
+
+    # A file change requires a capture and at least one rank of progress.
+    # Keep the cheapest assignment for each subset of the eight starting
+    # files. Greedily taking the nearest file could strand a different pawn.
+    costs = {0: 0}
+    for choices in sorted(options, key=len):
+        following = {}
+        for used, cost in costs.items():
+            for origin, distance in choices:
+                total = cost + distance
+                if not used & origin and total <= captures:
+                    mask = used | origin
+                    if total < following.get(mask, captures + 1):
+                        following[mask] = total
+        if not following:
+            return False
+        costs = following
+    return True
+
+
+def possible_pawn_origins(board: chess.Board) -> bool:
+    """Necessary conditions for surviving pawns, independent of castling rights."""
+    if board.occupied.bit_count() == 32:
+        # No captures means no pawn could change files, pass its opponent
+        # or reach the promotion rank. This also helps disambiguate images.
+        for file in chess.BB_FILES:
+            white = board.pawns & board.occupied_co[chess.WHITE] & file
+            black = board.pawns & board.occupied_co[chess.BLACK] & file
+            if white.bit_count() != 1 or black.bit_count() != 1 or white > black:
+                return False
+        return True
+    return all(_possible_pawn_files(board, color) for color in chess.COLORS)
+
+
 def _possible_double_push(board: chess.Board) -> bool:
     # is_valid() checks the target and the adjacent pawn, but the two-square
     # move must also have had a legal predecessor, e.g. no opposite check.
@@ -105,6 +157,7 @@ def valid_diagram(board: chess.Board) -> bool:
         and 0 <= board.halfmove_clock <= MAX_COUNTER
         and _possible_double_push(board)
         and all(_possible_material(board, color) for color in chess.COLORS)
+        and possible_pawn_origins(board)
     )
 
 

@@ -14,7 +14,13 @@ different rights. Prefer the original PGN when history matters.
 
 The text boundary accepts six-field orthodox FEN. It checks legal material,
 castling syntax, king safety and a possible preceding double push when the en
-passant field is present. A legal replay starts from a validated root. These
+passant field is present. Every surviving pawn needs a distinct starting
+file. Its minimum file changes cannot exceed the ranks it has advanced.
+Their sum cannot exceed the number of missing opposing pieces. A pawn
+that just moved two squares started on its current file. With all 32
+pieces present, opposing pawns must still face each other on every file.
+The same checks apply to a proposed image position where the necessary
+information exists. A legal replay starts from a validated root. These
 are necessary checks. Proving that an arbitrary diagram can be reached from
 the opening is outside their scope. The implementation distinguishes optional
 draw claims from automatic results. In addition to the outcomes recognized by

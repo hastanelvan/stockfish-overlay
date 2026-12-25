@@ -290,6 +290,23 @@ principal variation. The check compares exact mover-relative scores before
 rounding, replays every displayed line and checks orderly shutdown. Search
 timing and exact choices can vary. This is separate from the earlier sample.
 
+### Pawn validation
+
+The [paired samples](evidence/pawn-paired.json) compare `22c4ccb` to the
+shared pawn origin check. For each of 48 games from the standard position
+use the same `random.Random(213006)` stream. Choose from
+`tuple(board.legal_moves)` until game over or 125 plies and keep a
+stack-free copy after each move. Both validators accepted all 5,660
+positions. Of those, 2,682 had multiple friendly pawns on one file.
+
+Alternate the two implementations of `valid_diagram` per pass and drop
+the first pair. The median of 12 pass means rose from **5.00 to 16.74 µs**
+per position overall and from **4.20 to 19.55 µs** on the doubled-pawn
+subset. The new check assigns a distinct origin to each surviving pawn
+and bounds captures by missing opposing pieces. It adds work at the
+position boundary. These are local timings excluding move generation,
+full history replay, image processing and engine search.
+
 ## Candidate labels on compact boards
 
 The [paired geometry checks](evidence/score-labels.json) use the same 37

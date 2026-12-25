@@ -626,3 +626,16 @@ passed locally (`ci-qa-1.log`). Of 107 local links across 13 Markdown files,
 none were unresolved (`docs-links1.log`). PowerShell parsed 13 examples
 and workflow blocks. No hosted run or change to repository settings occurred.
 Next verify domain edge cases and seal a candidate for the complete matrix.
+
+### Pawn origins
+
+FEN and PGN accepted impossible 32-piece diagrams that practice rejected.
+Both paths accepted a doubled pawn with no opposing piece missing. The
+shared check now constrains starting files, captures, ranks and the last
+double push. The initial four tests produced 24 failing subcases
+(`pawn-red1.log`). The five focused tests include 1,760 comparisons with
+an independent enumeration. All 115 affected checks passed
+(`pawn-cross2.log`). All 5,660 seeded legal positions remained valid.
+The [paired comparison](benchmarks.md#pawn-validation) measures an extra
+11.7 microseconds per position overall. Historical reachability remains
+outside the validation contract.

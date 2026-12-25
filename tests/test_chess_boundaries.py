@@ -3,6 +3,7 @@
 import random
 import tempfile
 import unittest
+from itertools import combinations, permutations
 from pathlib import Path
 
 import chess
@@ -11,7 +12,7 @@ import chess.engine
 from analysis import Iteration, Snapshot
 from game_history import GameHistory
 from notation import export_pgn, parse_history, parse_pgn
-from positions import legal_move, parse_fen, validate_position, validate_transition
+from positions import legal_move, parse_fen, possible_pawn_origins, validate_position, validate_transition
 from study import Study
 
 
@@ -210,6 +211,71 @@ class BoundaryTests(unittest.TestCase):
                     validate_position(position)
             parse_fen(fen.replace('PPPPPPPP', '1PPPPPPP'))
         parse_fen('7k/8/8/8/8/8/PPPPPPPP/KBB5 w - - 0 30')
+
+    def test_surviving_pawns_require_distinct_origins_and_enough_captures(self):
+        for layout in (
+            # All 32 pieces survive. Neither a file change nor a crossed pair is possible.
+            'rnbqkbnr/pppppppp/8/8/8/1P6/1PPPPPPP/RNBQKBNR',
+            'rnbqkbnr/1ppppppp/8/8/P7/p7/1PPPPPPP/RNBQKBNR',
+            # A missing White piece cannot pay for a White pawn capture.
+            'rnbqkbnr/pppppppp/8/8/8/1P6/1PPPPPPP/R1BQKBNR',
+            # a3 cannot have come from c2. Pawns already occupy a2 and b2.
+            '7k/8/8/8/8/P7/PP6/7K',
+            # a4 could have started on c2, but two captures would be required.
+            'rnbqkbnr/1ppppppp/8/8/P7/8/PP6/7K',
+        ):
+            white = chess.Board(f'{layout} w - - 0 24')
+            for board in (white, white.mirror()):
+                fen = board.fen()
+                self.assertTrue(board.is_valid())
+                with self.subTest(fen=fen), self.assertRaises(ValueError):
+                    parse_fen(fen)
+                with self.subTest(pgn=fen), self.assertRaises(ValueError):
+                    parse_pgn(f'[SetUp "1"]\n[FEN "{fen}"]\n*')
+
+    def test_en_passant_target_fixes_the_last_pawns_original_file(self):
+        # Without a target the two advanced pawns could have come from b7 and c7.
+        # A freshly doubled b-pawn means the pawn on a6 has no possible origin.
+        white = chess.Board('7k/p7/p7/1p6/8/8/8/7K w - b6 0 24')
+        for board in (white, white.mirror()):
+            parse_fen(board.fen(en_passant='legal'))
+            fen = board.fen(en_passant='fen')
+            with self.subTest(fen=fen), self.assertRaises(ValueError):
+                parse_fen(fen)
+
+    def test_file_assignment_accepts_legal_capture_sequences_and_triples(self):
+        for line in ('e4 a6 e5 d5 exd6', 'd4 e5 dxe5 d6 exd6', 'e4 d5 exd5 c6 dxc6'):
+            board = chess.Board()
+            for san in line.split():
+                board.push_san(san)
+                for side in (board, board.mirror()):
+                    fen = side.fen(en_passant='fen')
+                    with self.subTest(fen=fen):
+                        self.assertEqual(parse_fen(fen).fen(en_passant='fen'), fen)
+        # Exactly enough missing pieces for an unmoved a-pawn, b2xa3 and c2xb3xa4.
+        parse_fen('rnbqkbnr/3ppppp/8/8/P7/P7/P7/7K w - - 0 24')
+
+    def test_three_pawn_assignments_match_exhaustive_minimum(self):
+        # Check both colours against all 336 ordered, distinct starting triples.
+        squares = [chess.square(file, rank) for rank in (1, 2, 3) for file in range(4)]
+        for places in combinations(squares, 3):
+            minimum = 16
+            for starts in permutations(range(8), 3):
+                total = 0
+                for square, start in zip(places, starts, strict=True):
+                    distance = abs(start - chess.square_file(square))
+                    if distance > chess.square_rank(square) - 1:
+                        break
+                    total += distance
+                else:
+                    minimum = min(minimum, total)
+            board = chess.Board('rnbqkbnr/pppppppp/8/8/8/8/8/7K w - - 0 20')
+            for square in places:
+                board.set_piece_at(square, chess.Piece(chess.PAWN, chess.WHITE))
+            for missing in range(4):
+                for position in (board, board.mirror()):
+                    self.assertEqual(possible_pawn_origins(position), minimum <= missing, position.fen())
+                board.remove_piece_at(chess.A7 + missing)
 
     def test_resume_selected_duplicate_variation(self):
         study = Study(parse_pgn('1.e4 {A} (1.e4 {B} c5) e5 *'))

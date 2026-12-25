@@ -34,6 +34,18 @@ def render(board, flipped=False, highlighted=()):
 
 
 class TrackerTests(unittest.TestCase):
+    def test_recognized_pawn_files_require_a_possible_capture(self):
+        impossible = chess.Board('rnbqkbnr/pppppppp/8/8/8/1P6/1PPPPPPP/R1BQKBNR w - - 0 23')
+        for flipped in (False, True):
+            with self.subTest(flipped=flipped), self.assertRaises(CalibrationError):
+                BoardTracker(render_svg(impossible, flipped), flipped, turn=True)
+        board = chess.Board()
+        for san in ('a4', 'b5', 'axb5'):
+            board.push_san(san)
+        for flipped in (False, True):
+            tracker = BoardTracker(render_svg(board, flipped), flipped, turn=False)
+            self.assertEqual(tracker.board.board_fen(), board.board_fen())
+
     def test_recognized_promotions_require_a_missing_pawn(self):
         for flipped in (False, True):
             impossible = chess.Board('7k/8/8/8/8/8/PPPPPPPP/KQQ5 w - - 0 30')

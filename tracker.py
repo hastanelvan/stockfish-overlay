@@ -13,7 +13,7 @@ import numpy as np
 
 from board_visibility import EMPTY_LIMIT, unobscured
 from i18n import Message
-from positions import game_outcome, valid_castling, valid_diagram
+from positions import game_outcome, possible_pawn_origins, valid_castling, valid_diagram
 
 # This distinguishes a deliberate reference import from older inferred
 # profiles. It is metadata, not authentication of a user-writable file.
@@ -574,14 +574,8 @@ class BoardTracker:
         for i, symbol in enumerate(symbols):
             if symbol:
                 board.set_piece_at(self.square_at(i), chess.Piece.from_symbol(symbol))
-        # In orthodox chess, 32 surviving pieces rule out any capture.
-        # No pawn can have changed file or passed its opposite number.
-        if board.occupied.bit_count() == 32:
-            for file in chess.BB_FILES:
-                white = board.pawns & board.occupied_co[chess.WHITE] & file
-                black = board.pawns & board.occupied_co[chess.BLACK] & file
-                if white.bit_count() != 1 or black.bit_count() != 1 or white > black:
-                    raise OrientationError('Orientation uncertain. Choose the bottom side.')
+        if board.occupied.bit_count() == 32 and not possible_pawn_origins(board):
+            raise OrientationError('Orientation uncertain. Choose the bottom side.')
         for turn in (chess.WHITE, chess.BLACK):
             board.turn = turn
             if valid_diagram(board):
