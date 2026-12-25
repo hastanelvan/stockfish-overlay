@@ -13,6 +13,7 @@ def run(mode, signal_path):
         command = line.strip()
         if command == 'uci':
             if mode == 'startup_stall':
+                Path(signal_path).write_text('uci', encoding='ascii')
                 continue
             emit('id name Offline test fixture')
             emit('option name MultiPV type spin default 1 min 1 max 5')
@@ -20,10 +21,14 @@ def run(mode, signal_path):
             emit('option name Hash type spin default 16 min 1 max 512')
             emit('uciok')
         elif command == 'isready':
+            if mode == 'ready_stall':
+                Path(signal_path).write_text('isready', encoding='ascii')
+                continue
             emit('readyok')
         elif command.startswith('go'):
             if signal_path:
-                Path(signal_path).write_text(str(os.getpid()), encoding='ascii')
+                marker = 'go' if mode == 'stall' else str(os.getpid())
+                Path(signal_path).write_text(marker, encoding='ascii')
             if mode == 'crash':
                 return 44
             if mode in ('stall', 'stop'):

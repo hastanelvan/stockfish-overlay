@@ -1,4 +1,4 @@
-# Engineering log through the source setup review
+# Engineering log
 
 This file preserves the chronological findings and superseded results.
 Each entry refers to the code and test inputs available at that point.
@@ -689,3 +689,32 @@ additional configuration failures preceded the fixes. The final focused
 suite had 44 passes and one directory-symlink privilege skip
 (`setup-env-green1.log`). Repeat the five local source installs before
 sealing the standalone build.
+
+### Candidate validation and search deadlines
+
+The five source installations and second runs passed with the new pins
+([setup record](evidence/source-setup.json)). On `2ee7548`, CPython
+3.11–3.14 each ran 334 tests with 333 passes and one directory symlink
+privilege skip. Python 3.15.2 had 332 passes, the same skip and one
+failure. A stalled fixture exceeded the six-second assertion at
+6.668619 s (`matrix-2ee7548/windows-3.15.log`). Eight instrumented
+repeats at that revision took 3.17–3.47 s for that stage with no child
+left over (`stall-budget1`). The original wall-time outlier lacks
+per-stage timings and remains unattributed.
+
+The superseded `2ee7548` packages reproduced byte for byte. Independent
+file checks found all 335 portable files in the MSI and verified the
+263-file source inventory (`accept-2ee7548-09f61960`). Recorded synthetic
+workloads ran with the extracted interpreter (`deployment-fixtures1`).
+These artifacts and their endurance runs predate the deadline fix.
+
+Separately, a deterministic delayed watchdog accepted a 2.35 s reply
+despite a 2.1 s window (`stall-review-2ee7548-1358`). Four regressions
+failed before the fix (`analysis-deadline-red.log`). The worker now
+enforces an absolute response deadline and accounts for elapsed stop
+time. An independent review checked 17 schedules including exact-cutoff
+and cancellation cases (`deadline-review-2ee7548-1404`). Startup,
+readiness and best-move stalls must each reach the intended command
+and meet the unchanged six-second assertion. The 64 focused tests passed
+in 14.617 s (`analysis-deadline-confirm1.log`). Repeat qualification on
+the new revision. The OS can still delay process creation.

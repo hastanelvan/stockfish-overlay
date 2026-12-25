@@ -9,6 +9,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event, Thread
+from time import monotonic
 
 import chess
 import chess.engine
@@ -236,21 +237,28 @@ class Analyzer(QThread):
         self._wake.set()
         super().requestInterruption()
 
-    def _watch(self, engine, search, done):
-        if not self._wake.wait(self.seconds + 2.0):
-            self._expired.set()
+    def _watch(self, engine, search, done, deadline):
+        interrupted = self._wake.wait(max(0.0, deadline - monotonic()))
         if done.is_set():
             return
+        if not interrupted:
+            self._expired.set()
+        close_by = min(monotonic(), deadline) + 0.65
         try:
             search.stop()
         except (chess.engine.EngineError, RuntimeError):
             pass
-        if not done.wait(0.65):
+        if not done.wait(max(0.0, close_by - monotonic())):
             engine.close()
 
     def _collect(self, engine, search, board, lines):
+        # SimpleEngine bounds starting a search. After that, both threads must
+        # use the same deadline even when the watchdog is slow to start.
+        timeout = getattr(engine, 'timeout', None)
+        grace = min(2.0, timeout) if isinstance(timeout, (int, float)) and timeout > 0 else 2.0
+        deadline = monotonic() + self.seconds + grace
         done = Event()
-        watchdog = Thread(target=self._watch, args=(engine, search, done), name='UCI deadline')
+        watchdog = Thread(target=self._watch, args=(engine, search, done, deadline), name='UCI deadline')
         watchdog.start()
         try:
             iteration = Iteration(board, lines)
@@ -261,16 +269,19 @@ class Analyzer(QThread):
                 streamed = True
                 iteration.add(info)
             selected = search.wait().move
-            if not streamed:
-                # Adapters without streaming may provide one final set of rows.
-                for rank, info in enumerate(search.multipv, 1):
-                    iteration.add({'multipv': rank, **info})
-            iteration.finish(selected)
-            return selected, iteration
+            if monotonic() >= deadline:
+                self._expired.set()
+                raise TimeoutError
         finally:
             done.set()
             self._wake.set()
             watchdog.join()
+        if not streamed:
+            # Adapters without streaming may provide one final set of rows.
+            for rank, info in enumerate(search.multipv, 1):
+                iteration.add({'multipv': rank, **info})
+        iteration.finish(selected)
+        return selected, iteration
 
     def _analyse(self, session):
         if self.cancelled.is_set():

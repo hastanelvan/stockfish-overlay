@@ -71,9 +71,16 @@ Require independent review and parity of the regression suite before replacing c
   opponent checkmated. A claimed mate at the root cannot have a legal
   continuation. An opponent's mate in one would require another ply.
 * `engine.py` owns one UCI session at a time. A worker takes an independent board
-  copy. A cancellation event and watchdog stop delayed searches. The session retains
-  its handle until the child exits. Presentation invalidates by worker identity and
-  request generation, even when the same position recurs.
+  copy. Windows process creation, the UCI handshake and search startup precede
+  the response timer. The protocol has separate handshake and startup timeouts.
+  Once analysis starts, the worker and watchdog share a monotonic deadline
+  of the search limit plus at most two seconds of response time. A shorter
+  configured engine timeout reduces this allowance. Even a delayed watchdog
+  cannot make a late move eligible for display. If a stop request fails to end
+  the search within 650 ms, the watchdog closes the transport. Scheduling,
+  process creation and cleanup can add wall time. The session retains its
+  handle until the child exits. Presentation invalidates by worker identity
+  and request generation, even when the same position recurs.
 * `board_locator.py` votes on an image-relative grid, refits native boundaries and
   rejects competing candidates. `recognition.py` bounds recorded inputs and maps
   physical pixels to logical display coordinates. `board_visibility.py`

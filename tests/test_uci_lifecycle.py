@@ -119,9 +119,9 @@ class UciLifecycleTests(unittest.TestCase):
         self.assertEqual(results[0][0]['uci'], 'e2e4')
 
     def test_handshake_and_bestmove_timeouts(self):
-        for mode in ('startup_stall', 'stall'):
+        for mode, stage in (('startup_stall', 'uci'), ('ready_stall', 'isready'), ('stall', 'go')):
             with self.subTest(mode=mode):
-                session, worker, results, errors, _ = self.launch(mode)
+                session, worker, results, errors, path = self.launch(mode)
                 session.timeout = 1
                 start = time.monotonic()
                 with warnings.catch_warnings(record=True) as captured:
@@ -133,6 +133,8 @@ class UciLifecycleTests(unittest.TestCase):
                 self.assertEqual(errors, ['Engine response timed out.'])
                 self.assertFalse(results)
                 self.assertIsNone(session.engine)
+                # A slow launch must not pass as a successful bestmove timeout test.
+                self.assertEqual(path.read_text(encoding='ascii'), stage)
 
     def test_quit_fallback_reaps_process(self):
         session, worker, results, errors, _ = self.launch('quit_stall')

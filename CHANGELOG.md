@@ -22,7 +22,8 @@ See the [acceptance record](docs/development-status.md) for open gates.
   en passant and the move stack through view changes. Distinguish claimable
   draws, automatic endings, uncertain state and a missing score.
 * Reject stale, partial or contradictory analysis where it cannot be
-  displayed consistently. Stop and retire owned workers and engines on
+  displayed consistently. Enforce a shared search deadline even if the
+  watchdog starts late. Stop and retire owned workers and engines on
   cancellation, error and close.
 * Start recognition when an authorized practice source is selected with
   an engine configured. Recheck location, orientation and piece identity.

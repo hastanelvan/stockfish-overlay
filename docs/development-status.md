@@ -2,8 +2,8 @@
 
 **Phases 14 and 15 · Windows x64 candidate qualification · 25 December 2026**
 
-Local branch `feature/v0.2.0-quality`. Runtime and setup checkpoint
-`67f7ff234f46ee85cbd22398c220cbdd0cda7ecc`. The label `1.0.0-rc.1`
+Local branch `feature/v0.2.0-quality`. The deadline fix supersedes
+`2ee7548b733d4ba05f4304f85679e6c15ce5576e`. The label `1.0.0-rc.1`
 identifies a private build under review. Public release remains on hold.
 Use the full revision recorded by each artifact when comparing results.
 
@@ -29,7 +29,7 @@ Use the full revision recorded by each artifact when comparing results.
 | Area | Result and remaining check |
 | --- | --- |
 | Owner recovery | Verified the backup. The beta had 51 passes. The owner snapshot had 65 passes and one symlink privilege skip. |
-| Rules, history and UCI | Independent review at `23070d2` verified mate, stalemate, underpromotions, saved branches and both score perspectives. Recent focused suites passed. Repeat all versions with the pinned engine. |
+| Rules, history and UCI | One Python 3.15.2 timeout failure at `2ee7548`. A delayed watchdog could separately accept a late move. The fix passed 64 focused tests and 17 independent schedules. Repeat all versions with the pinned engine. |
 | Recognition and display | Synthetic tests covered reversals, both sides, custom references, promotion identity and obstructions. The latest diagnostic checks had 114 passes. A jump identical to a legal move may be indistinguishable. Real recordings and native display checks remain open. |
 | Source setup | [Five fresh installations and five reuse attempts](evidence/source-setup.json) passed with the new pins and isolated paths. A forced failure restored the previous environment. The isolation suite had 44 passes and one Windows symlink privilege skip. |
 | Private delivery | Earlier portable, source and MSI samples passed scoped file checks. Rebuild from one clean revision. Verify the exact package and independent reproduction before relying on it. |
