@@ -82,7 +82,7 @@ Download the Stockfish engine from [stockfishchess.org](https://stockfishchess.o
 
 **Game history** shows every confirmed move by both sides during automatic tracking, even when suggestions are limited to your turn. Scroll back to review earlier moves. Each tracking session with moves gets its own timestamped text file, updated after each confirmed observation. Click **Open history folder** to find saved sessions after restarting the app.
 
-Start tracking before the first move to record the whole game. When tracking starts midgame or resumes at a different position, the file gives the starting position for that section in FEN. Move numbers in a new section count from the observed position. Earlier sections remain available.
+Start tracking before the first move to record the whole game. When tracking starts midgame, you explicitly reread the board, or a fresh read changes the position, the next confirmed moves begin a section with its starting FEN. A change in the side to move, castling rights or legal en-passant capture also changes the position. Earlier sections remain available. Stop and start tracking when switching games to give each game its own file.
 
 If the app has difficulty reading a different piece set, expand **Correct or reread the position**, select **Choose a piece theme image…**, and import a separate screenshot of that set in its standard starting arrangement. A tight crop of the 8 × 8 board works well. The app saves the theme for future sessions.
 
@@ -131,7 +131,9 @@ stockfish-overlay/
 
 The tests cover synthetic board tracking, midgame recognition, reference import, capture sequences, board orientation, castling, en passant, promotion, board detection and recovery, engine strength and style, and both manual and automatic UI flows.
 
-**Beta.2 validation.** All 41 automated tests passed on Windows with Stockfish 19. In a separate check on locally rendered browser boards, the tracker followed all 54 expected moves across six combinations of piece theme (built-in Cburnett and imported Merida) and browser scale (100%, 125% and 150%). The sequences included captures, castling and promotion.
+**v0.2.0 Phase 1 validation.** The clean beta.3 baseline passed all 51 tests on Windows x64 CPython 3.15.2 with Stockfish 19. The working-tree tests also exercise history boundaries, ambiguous moves between frames, installer recovery and shutdown during analysis. See the [Phase 1 results and limitations](ROADMAP.md#phase-1-validation).
+
+In a separate beta.2 check on locally rendered browser boards, the tracker followed all 54 expected moves across six combinations of piece theme (built-in Cburnett and imported Merida) and browser scale (100%, 125% and 150%). The sequences included captures, castling and promotion.
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -144,7 +146,7 @@ $env:STOCKFISH_TEST_ENGINE = 'C:\path\to\stockfish.exe'
 .venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Tests using that environment variable are skipped when it is absent. **The presence of tests is not a claim of real-world accuracy or exhaustive Windows validation.** See [TECHNICAL_NOTES.md](TECHNICAL_NOTES.md) for the validation scope.
+Tests using that environment variable are skipped when it is absent. The Windows directory-symlink test also requires permission to create symbolic links. See [TECHNICAL_NOTES.md](TECHNICAL_NOTES.md) for the validation scope.
 
 ## Known limitations
 

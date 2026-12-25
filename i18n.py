@@ -57,6 +57,7 @@ TURKISH = {
     'Move applied. Analyze again for the current position.': 'Hamle uygulandı. Güncel konum için yeniden analiz et.',
     'Move error': 'Hamle hatası',
     'The engine is shutting down. Try closing again in a few seconds.': 'Motor kapanıyor; birkaç saniye sonra tekrar kapat.',
+    'Board detection is finishing. Try closing again in a few seconds.': 'Tahta algılama tamamlanıyor. Birkaç saniye sonra tekrar kapat.',
     'Stockfish Overlay — Automatic Training': 'Stockfish Overlay — Otomatik Antrenman',
     'STOCKFISH / ANALYSIS ASSISTANT': 'STOCKFISH / ANALİZ YARDIMCISI',
     'Focus on the board.': 'Tahtaya odaklan.',

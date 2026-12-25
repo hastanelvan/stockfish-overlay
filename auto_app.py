@@ -309,6 +309,9 @@ class AutoWindow(QMainWindow):
         if tracker is None:
             self.tracker = BoardTracker(image, black_bottom=self.black_bottom.isChecked(),
                                         turn=turn, castling=rights, profile_path=self.profile_path)
+        if self.resync_retry or not self.history.matches_position(self.tracker.board):
+            # Even a section with no moves can interrupt the preceding game.
+            self.history.last_position = None
         self.resync_turn.setCurrentIndex(0)
         self.castling.clear()
         self.resync_retry = False
@@ -318,12 +321,13 @@ class AutoWindow(QMainWindow):
         self.language.bind(self.status.setText, 'Position read. Tracking continues.')
 
     def resync_position(self):
+        if self.running:
+            self.resync_retry = True
+            self.last_capture_ok = False
+            self.invalidate_analysis()
         if not self.running or not self.board_visible:
             self.language.bind(self.status.setText, 'The selected settings will be used when the board is found.')
             return
-        self.resync_retry = True
-        self.last_capture_ok = False
-        self.invalidate_analysis()
         try:
             image = self._screenshot()
             if BoardLocator.confidence(image) < .88:
@@ -380,7 +384,9 @@ class AutoWindow(QMainWindow):
         should_restore = self.overlay.isVisible() and not self.excluded_from_capture
         if should_restore:
             self.overlay.hide()
-            QApplication.processEvents()
+            # Flush this widget's pending events before grabbing the screen.
+            # Dispatching timers and input here can close the app mid-capture.
+            QApplication.sendPostedEvents(self.overlay)
         try:
             screen = QApplication.primaryScreen()
             if whole:
@@ -400,7 +406,11 @@ class AutoWindow(QMainWindow):
         if self.detect_worker is not None:
             return
         self.last_detection = time.monotonic()
-        image = self._capture(whole=True)
+        try:
+            image = self._capture(whole=True)
+        except CalibrationError as error:
+            self.detection_failed(error, self.locator_generation)
+            return
         geometry = QRect(QApplication.primaryScreen().geometry())
         self.detect_geometry = (geometry, image.shape[1], image.shape[0])
         worker = DetectionWorker(image, self.region, self.locator_generation, self)
@@ -648,8 +658,10 @@ class AutoWindow(QMainWindow):
             event.ignore()
             self.language.bind(self.status.setText, 'The engine is shutting down. Try closing again in a few seconds.')
             return
-        if self.detect_worker and self.detect_worker.isRunning():
-            self.detect_worker.wait()
+        if self.detect_worker and self.detect_worker.isRunning() and not self.detect_worker.wait(1000):
+            event.ignore()
+            self.language.bind(self.status.setText, 'Board detection is finishing. Try closing again in a few seconds.')
+            return
         self.engine_session.close()
         self.settings.setValue('engine', self.engine.text().strip())
         super().closeEvent(event)

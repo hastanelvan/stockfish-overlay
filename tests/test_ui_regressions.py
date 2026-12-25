@@ -1,15 +1,17 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from unittest.mock import patch
 
 import chess
-from PySide6.QtCore import QEvent, QPoint, QRect, QSettings, Qt
+from PySide6.QtCore import QEvent, QPoint, QRect, QSettings, Qt, QThread, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from app import Analyzer, MainWindow
 from auto_app import AutoWindow
+from tracker import CalibrationError
 from test_tracker import render
 
 
@@ -117,3 +119,101 @@ class UiRegressionTests(unittest.TestCase):
         window.worker.variations.emit(results)
         self.assertEqual(window.overlay.uci, 'e2e4')
         self.assertTrue(window.overlay.isVisible())
+
+    def test_rereads_cannot_bridge_a_reset_without_observed_moves(self):
+        for manual in (True, False):
+            with self.subTest(manual=manual), TemporaryDirectory() as directory:
+                settings = QSettings(str(Path(directory) / 'ui.ini'), QSettings.Format.IniFormat)
+                with patch('auto_app.QSettings', return_value=settings):
+                    window = AutoWindow()
+                try:
+                    window.profile_path = Path(directory) / 'theme.npz'
+                    window.running = window.board_visible = True
+                    window.read_position(render(chess.Board()))
+                    board = window.tracker.board
+                    board.push_san('Nf3')
+                    board.push_san('Nf6')
+                    window.record_moves(2)
+                    image = render(board)
+                    if manual:
+                        # Request the reset during an interruption, then retry on return.
+                        window.board_visible = False
+                        window.resync_position()
+                        self.assertTrue(window.resync_retry)
+                        window.board_visible = True
+                    else:
+                        # Another board was read, but no moves on it were recorded.
+                        window.read_position(render(chess.Board()))
+                    window.castling.setText('KQkq')
+                    with patch.object(window, '_screenshot', return_value=image):
+                        if manual:
+                            with patch.object(window, 'begin_detection'):
+                                window.tick()
+                        else:
+                            window.read_position(image)
+                    header = window.tracker.board.fen()
+                    window.tracker.board.push_san('d4')
+                    window.record_moves(1)
+                    self.assertEqual(window.history.path.read_text().strip(),
+                                     f'1. Nf3 Nf6\n\nFEN: {header}\n1. d4')
+                finally:
+                    window.close()
+
+    def test_capture_failure_at_tracking_start_can_retry(self):
+        with TemporaryDirectory() as directory:
+            settings = QSettings(str(Path(directory) / 'ui.ini'), QSettings.Format.IniFormat)
+            with patch('auto_app.QSettings', return_value=settings):
+                window = AutoWindow()
+            try:
+                window.engine.setText(__file__)
+                with patch.object(window, '_capture', side_effect=CalibrationError('capture unavailable')):
+                    window.start_tracking()
+                self.assertTrue(window.timer.isActive())
+                self.assertFalse(window.board_visible)
+                self.assertIn('capture unavailable', window.status.text())
+                self.assertIsNone(window.detect_worker)
+            finally:
+                window.close()
+
+    def test_close_queued_while_hiding_arrows_does_not_revive_detection(self):
+        with TemporaryDirectory() as directory:
+            settings = QSettings(str(Path(directory) / 'ui.ini'), QSettings.Format.IniFormat)
+            with patch('auto_app.QSettings', return_value=settings):
+                window = AutoWindow()
+            try:
+                window.running = window.board_visible = True
+                window.overlay.show()
+                QTimer.singleShot(0, window.close)
+                window.begin_detection()
+                self.app.processEvents()
+                self.assertFalse(window.running)
+                self.assertFalse(window.overlay.isVisible())
+                self.assertFalse(window.detect_worker and window.detect_worker.isRunning())
+            finally:
+                window.close()
+
+    def test_slow_detector_defers_close_until_worker_finishes(self):
+        release = Event()
+
+        class SlowDetector(QThread):
+            def run(self):
+                release.wait(timeout=5)
+
+        with TemporaryDirectory() as directory:
+            settings = QSettings(str(Path(directory) / 'ui.ini'), QSettings.Format.IniFormat)
+            with patch('auto_app.QSettings', return_value=settings):
+                window = AutoWindow()
+            detector = SlowDetector(window)
+            window.detect_worker = detector
+            detector.start()
+            try:
+                self.assertFalse(window.close())
+                self.assertTrue(detector.isRunning())
+                self.assertIs(window.detect_worker, detector)
+                release.set()
+                self.assertTrue(detector.wait(5000))
+                self.assertTrue(window.close())
+            finally:
+                release.set()
+                detector.wait(5000)
+                window.close()

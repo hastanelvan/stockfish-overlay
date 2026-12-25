@@ -496,8 +496,9 @@ class BoardTracker:
         ranked = sorted((self.appearance_error(board, features), n, moves, board)
                         for n, (moves, board) in enumerate(candidates))
         best = ranked[0]
-        distinct = next((r for r in ranked[1:] if r[3].fen() != best[3].fen()), None)
-        if distinct is not None and distinct[0] - best[0] < .0015:
+        # Different legal sequences may end at exactly the same position, e.g.
+        # when a promotion is captured before the next frame.
+        if len(ranked) > 1 and ranked[1][0] - best[0] < .0015:
             self.missed += 1
             return Recognition(self.board.copy(), [], 'Image unclear. Waiting for the pieces to settle.')
         moves, self.board = best[2], best[3]

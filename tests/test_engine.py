@@ -1,7 +1,7 @@
 """Set STOCKFISH_TEST_ENGINE to exercise an actual UCI engine."""
 import os
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import chess
 import chess.engine
@@ -16,6 +16,18 @@ class StrengthTests(unittest.TestCase):
             "UCI_Elo": chess.engine.Option("UCI_Elo", "spin", 1320, 1320, 3190, None),
             "Skill Level": chess.engine.Option("Skill Level", "spin", 20, 0, 20, None),
         }
+
+    def test_manual_engine_cleanup_after_analysis_and_quit_fail(self):
+        self.engine.analysis.side_effect = chess.engine.EngineError('search failed')
+        self.engine.quit.side_effect = TimeoutError('quit timed out')
+        worker = Analyzer(chess.Board(), 'engine', .1)
+        errors = []
+        worker.failure.connect(errors.append)
+        with patch('chess.engine.SimpleEngine.popen_uci', return_value=self.engine):
+            worker.run()
+        self.assertEqual(errors, ['search failed'])
+        self.engine.quit.assert_called_once()
+        self.engine.close.assert_called_once()
 
     def test_rating_and_full_strength_options(self):
         self.assertEqual(strength_options(self.engine, 2500), ({"UCI_LimitStrength": True, "UCI_Elo": 2500}, "2500 Elo"))

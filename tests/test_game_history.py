@@ -44,6 +44,29 @@ class GameHistoryTests(unittest.TestCase):
         self.record(later, 'Kg7')
         self.assertEqual(self.history.text, f'1. d4 d5\n\nFEN: {initial}\n1...Kg7')
 
+    def test_changed_rights_at_same_placement_start_a_section(self):
+        for reason, initial, move, reply in (
+            ('castling', chess.STARTING_FEN, 'Nf3', 'Nf6'),
+            ('en passant', '7k/3p4/8/4P3/8/8/8/K7 b - - 0 8', 'd5', 'Kb2'),
+        ):
+            with self.subTest(reason=reason):
+                self.history = GameHistory()
+                board = chess.Board(initial)
+                self.record(board, move)
+                earlier = self.history.text
+                reread = chess.Board(board.fen())
+                reread.fullmove_number = 1
+                if reason == 'castling':
+                    reread.set_castling_fen('KQ')
+                else:
+                    self.assertTrue(reread.has_legal_en_passant())
+                    reread.ep_square = None
+                header = reread.fen()
+                self.record(reread, reply)
+                prefix = '1...' if board.turn == chess.BLACK else '1. '
+                self.assertEqual(self.history.path.read_text().strip(),
+                                 f'{earlier}\n\nFEN: {header}\n{prefix}{reply}')
+
     def test_failed_save_can_retry_without_duplicating_moves(self):
         blocked = self.directory / 'games'
         blocked.touch()

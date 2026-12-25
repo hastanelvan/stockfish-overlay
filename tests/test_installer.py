@@ -2,9 +2,11 @@
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -15,6 +17,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DiscoveryTests(unittest.TestCase):
+    def test_reparse_attribute_alone_prevents_environment_replacement(self):
+        entry = SimpleNamespace(st_mode=stat.S_IFDIR,
+                                st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+        with patch.object(Path, 'lstat', return_value=entry), patch.object(install, 'reusable_base') as reuse:
+            with self.assertRaisesRegex(OSError, 'file or link'):
+                install.install([(Path('python.exe'), (3, 11, 9))])
+        reuse.assert_not_called()
+
     def test_rank_real_versions_and_ignore_failed_probes(self):
         old, new = Path('older'), Path('newer')
         first = install.Interpreter((3, 12, 9), old, old.parent, old.parent)
@@ -68,6 +78,79 @@ class WindowsInstallerTests(unittest.TestCase):
                                 text=True, errors='replace', timeout=90)
         self.assertEqual(result.returncode, expected, result.stdout)
         return result.stdout
+
+    def make_junction(self, link, target):
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+        self.addCleanup(link.rmdir)
+
+    def assert_link_refused(self, link):
+        base = Path(sys._base_executable)
+        with patch.object(install, 'ENV', link), patch.object(install, 'reusable_base') as reuse:
+            with self.assertRaisesRegex(OSError, 'file or link'):
+                install.install([(base, sys.version_info[:3])])
+        reuse.assert_not_called()
+        self.assertTrue(link.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+        self.assertEqual(list(link.parent.glob('.venv.backup-*')), [])
+
+    def test_junction_environment_is_preserved(self):
+        target = self.folder.parent / 'shared'
+        target.mkdir()
+        marker = target / 'keep.txt'
+        marker.write_text('original')
+        link = self.folder / '.venv'
+        self.make_junction(link, target)
+        self.assert_link_refused(link)
+        self.assertEqual(marker.read_text(), 'original')
+
+    def test_dangling_junction_environment_is_preserved(self):
+        target = self.folder.parent / 'removed'
+        target.mkdir()
+        link = self.folder / '.venv'
+        self.make_junction(link, target)
+        target.rmdir()
+        self.assert_link_refused(link)
+        self.assertFalse(target.exists())
+
+    def test_directory_symlink_environment_is_preserved(self):
+        link = self.folder / '.venv'
+        target = self.folder.parent / 'shared'
+        target.mkdir()
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except OSError as error:
+            if error.winerror == 1314:
+                self.skipTest('Creating a symbolic link requires Developer Mode or link privilege')
+            raise
+        self.addCleanup(link.unlink)
+        self.assert_link_refused(link)
+        target.rmdir()
+        self.assert_link_refused(link)
+
+    def test_regular_environment_under_aliased_parent(self):
+        alias = self.folder.parent / 'alias'
+        self.make_junction(alias, self.folder)
+        env = alias / '.venv'
+        subprocess.run([sys._base_executable, '-I', '-m', 'venv', '--without-pip', env], check=True)
+        real_python = self.folder / '.venv' / 'Scripts' / 'python.exe'
+        with patch.object(install, 'ENV', env), patch.object(install, 'PYTHON', real_python):
+            self.assertEqual(install.environment_base(), Path(sys._base_executable))
+
+    def test_validation_failure_restores_environment_under_alias(self):
+        alias = self.folder.parent / 'alias'
+        self.make_junction(alias, self.folder)
+        env = alias / '.venv'
+        env.mkdir()
+        marker = env / 'original.txt'
+        marker.write_text('original')
+        base = Path(sys._base_executable)
+        with patch.object(install, 'ENV', env), patch.object(install, 'reusable_base', return_value=None), \
+                patch.object(install, 'environment_base', return_value=base), patch('install.subprocess.run'), \
+                patch.object(install, 'validate', side_effect=OSError('import failed')) as validate:
+            self.assertFalse(install.install([(base, sys.version_info[:3])]))
+        validate.assert_called_once()
+        self.assertEqual(marker.read_text(), 'original')
+        self.assertEqual(list(self.folder.glob('.venv.backup-*')), [])
 
     def test_missing_python_and_environment(self):
         self.env['PATH'] = str(self.folder.parent)

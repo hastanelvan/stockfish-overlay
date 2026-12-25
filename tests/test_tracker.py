@@ -136,6 +136,35 @@ class TrackerTests(unittest.TestCase):
         tracker.observe(render(board));result=tracker.observe(render(board))
         self.assertEqual(result.moves,['e2e4','e7e5'])
 
+    def test_catchup_cannot_identify_a_captured_promotion(self):
+        board = chess.Board('1r5k/P7/8/8/8/8/8/7K w - - 0 1')
+        tracker = BoardTracker(render_svg(board), turn=board.turn)
+        initial = board.fen()
+        for move in ('a7a8n', 'b8a8'):
+            board.push_uci(move)
+        image = render_svg(board)
+        self.assertIsNone(tracker.observe(image))
+        self.assertEqual(tracker.observe(image).moves, [])
+        self.assertEqual(tracker.board.fen(), initial)
+        self.assertFalse(tracker.last_position_matches)
+
+    def test_black_special_moves_with_black_at_bottom(self):
+        for fen, moves in (
+            ('r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1', ('e8c8',)),
+            ('7k/8/8/8/3p4/8/4P3/K7 w - - 0 1', ('e2e4', 'd4e3')),
+            ('7k/8/8/8/8/8/1p6/R6K b - - 0 1', ('b2a1n',)),
+        ):
+            with self.subTest(moves=moves):
+                board = chess.Board(fen)
+                tracker = BoardTracker(render_svg(board, flipped=True), black_bottom=True,
+                                       turn=board.turn, castling=board.castling_xfen())
+                for uci in moves:
+                    board.push_uci(uci)
+                    image = render_svg(board, flipped=True)
+                    self.assertIsNone(tracker.observe(image))
+                    self.assertEqual(tracker.observe(image).moves, [uci])
+                    self.assertEqual(tracker.board.fen(), board.fen())
+
     def test_highlight_and_animation(self):
         board=chess.Board();tracker=BoardTracker(render(board))
         self.assertIsNone(tracker.observe(render(board,highlighted=(chess.E2,chess.E4))))

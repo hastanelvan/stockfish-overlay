@@ -153,13 +153,13 @@ class Analyzer(QThread):
         self.seconds = seconds
 
     def run(self):
-        engine = None
+        session = self.session if self.session is not None else EngineSession()
         try:
             position = chess.Board(self.position) if isinstance(self.position, str) else self.position
             if position.is_game_over():
                 self.failure.emit('The game is over. There are no moves to suggest.')
                 return
-            engine = self.session.get(self.executable) if self.session else chess.engine.SimpleEngine.popen_uci(self.executable, timeout=10.0)
+            engine = session.get(self.executable)
             legal_count = position.legal_moves.count()
             count = min(self.multipv, legal_count)
             options, strength_text = strength_options(engine, self.elo)
@@ -214,11 +214,8 @@ class Analyzer(QThread):
         except Exception as error:
             self.failure.emit(Message('Unexpected error: {}', error))
         finally:
-            if engine is not None and self.session is None:
-                try:
-                    engine.quit()
-                except Exception:
-                    pass
+            if self.session is None:
+                session.close()
 
 
 class Overlay(QWidget):

@@ -37,15 +37,16 @@ The `tests/` directory covers the following behavior.
 - `test_piece_templates.py` covers the built-in visual references and screenshot import.
 - `test_engine.py` covers Elo settings, selection of the final UCI move, human-like tie-breaking and session reuse. The engine-backed case uses an external Stockfish binary.
 - `test_ui_regressions.py` covers stale analysis results, manual move history, and the board selection window.
+- `test_game_history.py` checks saved SAN and FEN sections, continuity across compatible rereads, changed legal rights and retry after a failed save.
 - `test_auto_ui.py`: Qt automatic-tracking flow, conditional on an external Stockfish binary.
 - `test_installer.py` covers interpreter ranking, unsupported builds, missing tools, paths with spaces, repeat setup, launcher exit status and recovery from failed installs.
-- `test_gui_smoke.py` shows, renders and closes both Qt windows with isolated settings.
+- `test_gui_smoke.py` shows, renders and closes both Qt windows with isolated settings. With Stockfish configured, it also closes both modes during analysis and checks worker completion, process exit and queued results.
 
 These tests primarily use **synthetic boards**. They do not establish performance on live websites or unseen visual themes. Engine-backed tests are skipped if `STOCKFISH_TEST_ENGINE` is not configured.
 
 ### Python compatibility on Windows
 
-Local validation on 2026-12-12 used standard Windows x64 CPython builds. All 44 original tests passed on each interpreter before the changes. The updated suite includes six installer tests and one GUI smoke test.
+The following table records the beta.3 installer validation on standard Windows x64 CPython builds. All 44 original tests passed on each interpreter before that update, which added six installer tests and one GUI smoke test. The v0.2.0 working-tree results are recorded in the [Phase 1 validation report](ROADMAP.md#phase-1-validation).
 
 | Python | NumPy | Fresh install and repeat | Tests with Stockfish 19 | Native Qt smoke |
 | --- | --- | --- | --- | --- |

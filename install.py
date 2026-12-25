@@ -88,7 +88,7 @@ def environment_base():
     if not PYTHON.is_file() or not (ENV / 'pyvenv.cfg').is_file():
         return None
     info = probe([PYTHON])
-    if not info or info.prefix != ENV.absolute() or info.prefix == info.home:
+    if not info or info.prefix.resolve() != ENV.resolve() or info.prefix.resolve() == info.home.resolve():
         return None
     return info.base
 
@@ -110,11 +110,15 @@ def reusable_base():
 def install(options):
     backup = ENV.with_name('.venv.backup-' + uuid4().hex)
     existing = None
-    if ENV.exists():
+    try:
+        entry = ENV.lstat()
+    except FileNotFoundError:
+        entry = None
+    if entry is not None:
         # An ancestor can have a short Windows path (e.g. RUNNER~1). Inspect
         # the environment itself for links and junctions before renaming it.
-        attributes = getattr(ENV.lstat(), 'st_file_attributes', 0)
-        if not ENV.is_dir() or ENV.is_symlink() or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        attributes = getattr(entry, 'st_file_attributes', 0)
+        if not stat.S_ISDIR(entry.st_mode) or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             raise OSError('Move the existing .venv file or link aside and retry.')
         existing = reusable_base()
         if existing == options[0][0]:
