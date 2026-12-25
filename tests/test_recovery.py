@@ -100,6 +100,32 @@ class GeometryTests(unittest.TestCase):
 
 
 class ProfileTests(unittest.TestCase):
+    def test_batched_medians_match_each_square_without_crossing_grid_lines(self):
+        rng = np.random.default_rng(437)
+        for h, w in ((20, 20), (60, 60), (61, 63), (64, 64)):
+            # Non-contiguous RGB view of a flipped four-channel buffer.
+            rgb = rng.integers(0, 256, (8*h, 8*w, 4), dtype=np.uint8)[::-1, :, :3]
+            tiles = rgb.reshape(8, h, 8, w, 3).swapaxes(1, 2)
+            corners, sides = BoardTracker._edge_colors(tiles)
+            e, y, x = max(2, int(min(h, w)*.08)), h//2, w//2
+            for row, col in np.ndindex(8, 8):
+                tile = rgb[row*h:(row+1)*h, col*w:(col+1)*w]
+                for values, areas in (
+                    (corners, (tile[:e, :e], tile[:e, -e:], tile[-e:, :e], tile[-e:, -e:])),
+                    (sides, (tile[:e, x-e:x+e], tile[-e:, x-e:x+e], tile[y-e:y+e, :e], tile[y-e:y+e, -e:])),
+                ):
+                    samples = np.vstack([area.reshape(-1, 3) for area in areas])
+                    np.testing.assert_array_equal(values[row, col], np.median(samples, axis=0))
+
+    def test_tiny_components_are_discarded_only_below_the_area_threshold(self):
+        board = render_svg(chess.Board())
+        # At 60 px a component must contain at least 44 pixels to be retained.
+        for width, expected in ((10, False), (11, True)):
+            trial = board.copy()
+            trial[265:269, 85:85+width] = (17, 36, 52)
+            mask = BoardTracker.features(trial, reference_sheet=True)[33][:, :, 0]
+            self.assertEqual(bool(mask.any()), expected)
+
     def test_compressed_background_blocks_and_opposite_color_highlights_are_valid(self):
         board = chess.Board()
         for san in ('Nf3', 'd5', 'g3', 'Bg4'):

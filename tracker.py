@@ -338,14 +338,29 @@ class BoardTracker:
         return .60*silhouette + .25*intensity + .35*color
 
     @staticmethod
-    def _foreground(tile, background, edge):
+    def _edge_colors(tiles):
+        """Median RGB over the corners and edge midpoints of each cell."""
+        h, w = tiles.shape[-3:-1]
+        edge = max(2, int(min(h, w) * .08))
+        y, x = h // 2, w // 2
+
+        def median(*areas):
+            # Reduce the pixels of each tile independently, including both
+            # middle values for an even sample count.
+            samples = [area.reshape(*area.shape[:-3], -1, 3) for area in areas]
+            return np.median(np.concatenate(samples, axis=-2).astype(float, copy=False), axis=-2)
+
+        corners = median(tiles[..., :edge, :edge, :], tiles[..., :edge, -edge:, :],
+                         tiles[..., -edge:, :edge, :], tiles[..., -edge:, -edge:, :])
+        sides = median(tiles[..., :edge, x-edge:x+edge, :], tiles[..., -edge:, x-edge:x+edge, :],
+                       tiles[..., y-edge:y+edge, :edge, :], tiles[..., y-edge:y+edge, -edge:, :])
+        return corners, sides
+
+    @staticmethod
+    def _foreground(tile, background, side):
         h, w = tile.shape[:2]
         # A capture destination tints only the four corners. Recover the base
         # from the edge midpoints when the two colors fit Chessground's overlay.
-        mid_y, mid_x = h // 2, w // 2
-        sides = [tile[:edge, mid_x-edge:mid_x+edge], tile[-edge:, mid_x-edge:mid_x+edge],
-                 tile[mid_y-edge:mid_y+edge, :edge], tile[mid_y-edge:mid_y+edge, -edge:]]
-        side = np.median(np.concatenate([s.reshape(-1, 3) for s in sides]), axis=0)
         if np.max(np.abs(side-background)) > 15:
             for tint, opacity in ((np.array([20,85,0]), .3), (np.array([20,30,85]), .2)):
                 if np.max(np.abs(side*(1-opacity) + tint*opacity - background)) < 9:
@@ -355,7 +370,9 @@ class BoardTracker:
         # A fixed cut-off erases pale pieces and changes the apparent silhouette
         # of a resampled piece as it crosses from a light square to a dark one.
         # Estimate contrast inside the cell, away from grid lines and labels.
-        contrast = np.max(np.abs(tile - background), axis=2)
+        red_channel, green, blue = (tile[:, :, i] for i in range(3))
+        contrast = np.maximum(np.abs(red_channel - background[0]), np.abs(green - background[1]))
+        np.maximum(contrast, np.abs(blue - background[2]), out=contrast)
         peak = contrast[h//6:-h//6, w//6:-w//6].max()
         mask = contrast > max(9, min(22, peak * .16))
         # Use fractional foreground coverage at antialiased edges. Keep a
@@ -363,8 +380,8 @@ class BoardTracker:
         alpha = np.clip((contrast / max(18, min(peak, 170)) - .13) / .47, 0, 1)
         # A red check halo extends past both sides of the king. Remove red
         # background pixels only on tiles with this symmetric color signature.
-        red = ((tile[:,:,0] - tile[:,:,1] > max(18, background[0]-background[1]+12))
-               & (tile[:,:,1] < background[1]-6) & (tile[:,:,2] < background[2]-6))
+        red = ((red_channel - green > max(18, background[0]-background[1]+12))
+               & (green < background[1]-6) & (blue < background[2]-6))
         band = red[round(.42*h):round(.58*h)]
         if (band[:,round(.02*w):round(.08*w)].mean() > .65 and
                 band[:,round(.92*w):round(.98*w)].mean() > .65):
@@ -394,21 +411,29 @@ class BoardTracker:
             image = cv2.resize(image, (w, h), interpolation=cv2.INTER_CUBIC)
         features = []
         backgrounds = []
+        uniform = h % 8 == 0 and w % 8 == 0
+        if uniform:
+            grid = image[:, :, :3].reshape(8, h // 8, 8, w // 8, 3).swapaxes(1, 2)
+            corners, sides = BoardTracker._edge_colors(grid)
         for row in range(8):
             for col in range(8):
                 tile = image[round(row*h/8):round((row+1)*h/8),
                              round(col*w/8):round((col+1)*w/8), :3].astype(float)
                 th, tw = tile.shape[:2]
-                edge = max(2, int(min(th, tw)*.08))
-                corners = np.concatenate([tile[:edge,:edge].reshape(-1,3),
-                    tile[:edge,-edge:].reshape(-1,3), tile[-edge:,:edge].reshape(-1,3),
-                    tile[-edge:,-edge:].reshape(-1,3)])
-                background = np.median(corners, axis=0)
-                mask_full, background, alpha = BoardTracker._foreground(tile, background, edge)
+                if uniform:
+                    background, side = corners[row, col], sides[row, col]
+                else:
+                    background, side = BoardTracker._edge_colors(tile)
+                mask_full, background, alpha = BoardTracker._foreground(tile, background, side)
                 backgrounds.append(background)
                 margin_y, margin_x = max(2,round(th*.12)), max(2,round(tw*.12))
                 mask_full[:margin_y] = mask_full[-margin_y:] = 0
                 mask_full[:,:margin_x] = mask_full[:,-margin_x:] = 0
+                # If even the union cannot meet the component area threshold,
+                # every foreground component would be discarded below.
+                if cv2.countNonZero(mask_full) < th * tw * .012:
+                    features.append(np.zeros((24, 24, 2)))
+                    continue
                 n, labels, stats, centers = cv2.connectedComponentsWithStats(mask_full, connectivity=8)
                 keep = np.zeros(n, dtype=np.uint8)
                 for label in range(1,n):
@@ -427,7 +452,8 @@ class BoardTracker:
                     keep[label] = 1
                 mask_full = keep[labels] * alpha
                 mask = cv2.resize(mask_full,(24,24),interpolation=cv2.INTER_AREA)
-                brightness = cv2.resize(mask_full*tile.mean(axis=2)/255,(24,24),interpolation=cv2.INTER_AREA)
+                intensity = (tile[:, :, 0] + tile[:, :, 1] + tile[:, :, 2]) / 3
+                brightness = cv2.resize(mask_full*intensity/255,(24,24),interpolation=cv2.INTER_AREA)
                 features.append(np.stack([mask,brightness],axis=-1))
         if not reference_sheet and not unobscured(original, np.asarray(backgrounds), features):
             raise CalibrationError('Image unclear. Waiting for the pieces to settle.')

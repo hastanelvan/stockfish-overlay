@@ -1,0 +1,15 @@
+{
+  "cases": 436,
+  "summary": {
+    "feature": 114,
+    "rejection": 322
+  },
+  "hashes": [
+    "a91a1faee40b878b1a608466a2d0e271a739ccd8e919ff47d0ed171c813b0bf7",
+    "a91a1faee40b878b1a608466a2d0e271a739ccd8e919ff47d0ed171c813b0bf7"
+  ],
+  "source_hashes": [
+    "ce7913cd109f2d2aad687a4087dd9f36a23ba16a8f5ccce62ddf13241c16c865",
+    "0f9287abbe481bd86356af1f8611b3f14ad367eab4a83a30f8eb6fc8ac635001"
+  ]
+}

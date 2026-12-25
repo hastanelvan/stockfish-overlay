@@ -155,6 +155,40 @@ application have coarse resolution on this host. This trace exercises
 the Python worker synchronously on one warmed-up UCI connection. It
 excludes GUI delivery and does not rule out intermittent scheduling delays.
 
+### Batching square samples
+
+The tracker now reduces corner and side samples for equally sized cells
+together, computes the RGB maximum and mean without a general channel
+reduction, and skips connected components if their combined area is below
+the existing minimum. An uneven grid still samples each tile separately.
+The [same 16-trial harness](evidence/ink-bench-batched.json) measured
+8.858 ms for features and 33.797 ms for initializing and confirming e4.
+The unchanged crop median was 0.027 ms. This sample's 100 ms UCI p95 was
+106.081 ms.
+
+An additional comparison loaded the tracker at `6294d3c` and its successor
+in one interpreter. The [first experiment](evidence/ink-paired-first.json)
+exposed an artifact. Alternating the extractor function evicted the only
+cached reference sheet, putting rendering in every other transition.
+Exclude those transition timings from the speed comparison. In the
+[controlled run](evidence/ink-paired-prepared.json) the two independent
+template banks matched element for element before use. Each implementation
+had three untimed warmups. The first pair ran the earlier implementation
+first. The order reversed with every subsequent pair.
+
+| 40 pairs, 480 px Cburnett | Previous median / p95 ms | Batched median / p95 ms | Sum of parent CPU seconds, previous / batched |
+| --- | ---: | ---: | ---: |
+| Features after e4 | 18.436 / 19.216 | 9.411 / 9.862 | 1.281 / 0.781 |
+| Initialize from opening and verify e4 twice | 60.653 / 62.210 | 33.329 / 34.804 | 4.484 / 2.359 |
+
+Both operations were faster in each of the 40 pairs on this machine.
+The [byte comparison](evidence/feature-parity.json) matched all 114 arrays
+and 322 rejection messages. It used 15 sizes from 160 to 864 px, two
+renderers, both orientations, panels, badges, highlights, JPEG and seeded
+non-contiguous RGB and RGBA reference buffers. These inputs include
+deliberately invalid images. The rejection count is a parity check and
+does not measure accuracy.
+
 ## Offline study · Windows x64 · 2026-12-25
 
 The [source sample](evidence/study-source.json) identifies the application files

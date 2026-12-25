@@ -470,3 +470,16 @@ also passed the new 120-case matrix. See the
 The three slow UCI responses did not recur over 80 traced searches.
 Next measure whether the foreground medians and color reductions can
 be consolidated without changing a feature or a recognition decision.
+
+### Batched features
+
+`6294d3c` was archived as `ink-controlled`. Batched edge samples,
+RGB reductions and the area precheck produced byte-identical arrays
+or identical rejections in all 436 comparisons. The first alternating
+timing experiment included repeated template construction. With identical
+prepared banks, every one of 40 pairs was faster for each workload.
+[Raw data and caveats](benchmarks.md#batching-square-samples) accompany
+the original and corrected timings. Local scripts are preserved in
+`ink-diagnostic-scripts`. All 111 focused tests passed, with 92% over
+five modules including branches (`edge-median-coverage1.log`).
+The compact candidate layout and final package checks remain.
