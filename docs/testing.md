@@ -54,6 +54,14 @@ and source setup modules. Windows build tools have their own checks.
 A subprocess launched with isolated Python does not inherit coverage through PYTHONPATH.
 The source install and application require none of these tools.
 
+Source setup also pins the [PyPA pip](https://github.com/pypa/pip) version
+used to process the runtime inputs. On 25 December 2026 this maintained
+MIT project had about 10k GitHub stars. For 26.3.1 we checked the wheel hash
+against PyPI, all 513 records, the two console scripts and the six bundled
+distlib launchers. There were no startup path files. This dependency is
+confined to source setup. See [security and privacy](../SECURITY.md) for
+the remaining bootstrap trust boundary.
+
 For a repeatable local run on x64 CPython 3.15, use the optional
 [QA pins](../requirements-qa.txt) in a disposable directory. The temporary
 module path applies only inside this PowerShell block and its children.

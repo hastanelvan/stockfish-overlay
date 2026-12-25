@@ -247,10 +247,20 @@ class WindowsInstallerTests(unittest.TestCase):
         shutil.copytree(self.folder / 'fixtures', env / 'Lib/site-packages', dirs_exist_ok=True)
         for _ in range(2):
             self.assertIn('Reusing', self.batch('install.bat', 0))
+        # A developer shell may redirect bytecode to another project's cache.
+        foreign_cache = self.folder.parent / 'other-cache'
+        self.env['PYTHONPYCACHEPREFIX'] = str(foreign_cache)
+        self.env.pop('PYTHONDONTWRITEBYTECODE', None)
         for script, module, status in [('run.bat', 'app.py', 17), ('run_auto.bat', 'auto_app.py', 0),
                                        ('run_study.bat', 'study_app.py', 23)]:
-            (self.folder / module).write_text(f'raise SystemExit({status})\n')
-            self.batch(script, status)
+            (self.folder / module).write_text(
+                'import sys\n'
+                'if sys.pycache_prefix is not None: raise SystemExit(91)\n'
+                f'raise SystemExit({status})\n'
+            )
+            with self.subTest(script=script):
+                self.batch(script, status)
+        self.assertFalse(foreign_cache.exists())
 
     def test_dependency_failure_restores_broken_environment(self):
         self.env['OVERLAY_PYTHON'] = sys._base_executable

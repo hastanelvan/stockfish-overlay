@@ -153,13 +153,22 @@ Use a standard, release Windows x64 CPython 3.11–3.15 with `venv` and
 the verified range. The installer selects the newest compatible runtime
 unless `OVERLAY_PYTHON` names one. It excludes a linked environment
 entry, allows ordinary directories under aliased ancestors and reserves
-a local setup lock. Setup uses the pinned Windows wheels, with NumPy 2.4.6
-for 3.11 and 2.5.5 for later versions. The pure Python `chess` 1.11.2
-build uses the pinned setuptools backend. Only use a trusted checkout,
-interpreter, package source and environment.
+a local setup lock. In a new environment, the bundled pip first installs
+the hash-pinned wheels for pip 26.3.1 and setuptools 84.2.1. The new pip
+installs the runtime with NumPy 2.4.6 for 3.11 and 2.5.5 for later versions.
+It builds pure Python `chess` 1.11.2 with this setuptools backend. Only
+use a trusted checkout, interpreter, package source and environment.
+An offline package directory needs both [build](requirements-build.txt)
+and [runtime](requirements.txt) inputs for the selected x64 interpreter.
+Setup preserves `OVERLAY_PYTHON`, `PIP_NO_INDEX` and `PIP_FIND_LINKS`.
+It removes inherited module paths, bytecode destinations and pip build
+trackers from the setup process before invoking a build backend. All
+three launchers ignore Python environment overrides, exclude user site
+packages and disable bytecode writes.
 
-A matching environment must pass an offline dependency check, `pip check`
-and imports. Before replacing a broken environment, setup preserves it in a
+A matching environment must report an empty offline installation plan
+for both lists and pass `pip check` and imports. A successful dry run with
+proposed changes is insufficient. Setup preserves an outdated environment in a
 unique backup. A failed replacement attempts to restore the previous copy.
 If a lock or interruption prevents recovery, keep every `.venv.backup-*`
 and the setup log. Close the project processes that hold files, keep a copy

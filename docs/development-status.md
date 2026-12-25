@@ -658,3 +658,30 @@ All 114 affected tests passed (`unclear-red1.log`, `unclear-green1.log`).
 Five fresh offline source installations and five reuse attempts passed
 with the earlier setup inputs (`matrix2`). The two oldest Python versions
 brought older pip from ensurepip. Review those advisories before sealing.
+
+### Source installer and project isolation
+
+The expanded [OSV check](evidence/osv-pip-review.json) covers 14 pairs.
+Six distinct advisories matched pip 24.0 and 25.0.1. The source setup
+pins pip 26.3.1 and setuptools 84.2.1 before building chess. The bootstrap
+still requires trusted inputs. The reviewer confirmed the two wheels
+and tested the backend independently (`pip-review-a9da4209`).
+
+An offline dry run reported a planned upgrade from 24.0 while setup
+claimed the environment matched (`pip-reuse-red1.log`). The check now
+requires a supported report with an empty plan for both pin files.
+A Python 3.11.9 rehearsal forced an unavailable package, restored all
+five recorded hashes, upgraded to 26.3.1 with a preserved backup and
+reused the result (`prep-pip-upgrade1/stages.txt`). A PowerShell
+harness initially misbound a log argument. Verification resumed from
+the intact rollback before proceeding.
+
+An independent fixture saw a synthetic foreign module directory and
+46 cache files. Both practice launcher tests also picked up a foreign
+cache prefix. The setup process now clears those paths and inherited
+pip build controls. The launchers align with Study's isolation flags.
+Ten failing installer checks, two failing launcher subcases and three
+additional configuration failures preceded the fixes. The final focused
+suite had 44 passes and one directory-symlink privilege skip
+(`setup-env-green1.log`). Repeat the five local source installs before
+sealing the standalone build.

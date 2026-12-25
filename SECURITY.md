@@ -55,11 +55,37 @@ the replacement after writing. Keep the previous copy if a save fails.
 Imported files still pass through native and Python parsers. Only open
 files from a trusted source.
 
-## Open security findings for this candidate
+## Dependency review on 25 December 2026
 
-On 25 December 2026 an OSV batch query for 12 Python package and version
-pairs returned no advisory IDs. That check does not cover all native
-components. The application uses Qt 6.12.1, which falls within the affected
+The [expanded OSV review](docs/evidence/osv-pip-review.json) includes
+14 Python package and version pairs. The tested Python 3.11.9 and 3.12.10
+environments initially included pip 24.0 and 25.0.1. Each matched the
+same six advisories about [tar handling](https://github.com/advisories/GHSA-4xh5-x5gv-qwph),
+[archive interpretation](https://github.com/advisories/GHSA-58qw-9mgm-455v),
+[path handling](https://github.com/advisories/GHSA-6vgw-5pg2-w6jp),
+[untrusted inputs](https://github.com/advisories/GHSA-jp4c-xjxw-mgf9),
+[index URLs](https://github.com/advisories/GHSA-qwm4-qh6w-59xr) and
+[installed scripts](https://github.com/advisories/GHSA-wf93-45jw-7689).
+The package matches do not establish that our inputs triggered any of
+these issues. OSV returned no IDs for the other 12 pairs.
+
+Source setup uses the interpreter's bundled pip to install only two
+hash-pinned wheels into a new private environment. The pinned
+[pip 26.3.1](https://pypi.org/project/pip/26.3.1/) then handles the runtime
+inputs including the chess source archive. Prefer a serviced interpreter
+and a trusted index or verified local package directory. The initial pip
+still processes wheel and index data. Use a trusted local source for
+older interpreters and avoid untrusted mirrors. Reuse requires an empty
+[pip installation plan](https://pip.pypa.io/en/stable/reference/installation-report/)
+for the build and runtime pins. The plan uses pip version matching rules,
+which can accept a private build with a local suffix. Neither the plan
+nor import checks can certify file integrity in an existing environment.
+The standalone runtime omits pip.
+
+### Open native library issue
+
+The Python advisory scan does not cover all native components.
+The application uses Qt 6.12.1, which falls within the affected
 range of [Qt's font loading advisory CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt).
 Study does not import user fonts. The Windows offscreen fallback loads
 specific system font files only. This limits exposure. **Qt itself is

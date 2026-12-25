@@ -161,13 +161,22 @@ def reusable_base():
     base = environment_base()
     if not base:
         return None
+    print('Checking the existing .venv offline. If pip reports missing versions here, '
+          'setup will keep a backup and try a fresh install.', flush=True)
     try:
-        # Check the actual requirements without changing a functioning environment.
-        subprocess.run([*PIP, 'install', '--dry-run', '--no-index', '--no-deps',
-                        '-r', 'requirements.txt'], check=True, timeout=60)
+        # A successful dry run can mean "would install" from a local wheel
+        # directory. Only an empty plan proves that both sets of pins match.
+        result = subprocess.run(
+            [*PIP, '--isolated', 'install', '--dry-run', '--quiet', '--report', '-',
+             '--no-index', '--no-deps', '--only-binary=:all:',
+             '-r', 'requirements-build.txt', '-r', 'requirements.txt'],
+            stdout=subprocess.PIPE, check=True, timeout=60)
+        report = json.loads(result.stdout)
+        if not isinstance(report, dict) or report.get('version') != '1' or report.get('install') != []:
+            return None
         validate()
         return base
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, ValueError):
         return None
 
 
@@ -204,9 +213,9 @@ def install(options):
                 selected = environment_base()
                 if not selected or selected.resolve() != base.resolve():
                     raise OSError('The new environment uses an unexpected interpreter.')
-                # chess 1.11.2 is source-only. Bootstrap its pinned backend separately
-                # so pip cannot fetch an unpinned isolated build environment.
-                subprocess.run([*PIP, 'install', '--require-hashes', '--only-binary=:all:',
+                # Use ensurepip only for hash-pinned wheels. Start the reviewed pip
+                # in a new process before processing the chess source archive.
+                subprocess.run([*PIP, 'install', '--require-hashes', '--only-binary=:all:', '--no-deps',
                                 '-r', 'requirements-build.txt'], check=True, timeout=300)
                 check_identity(created)
                 subprocess.run([*PIP, 'install', '--require-hashes', '--no-build-isolation',
@@ -238,9 +247,16 @@ def main():
     os.environ['PYTHON_MANAGER_AUTOMATIC_INSTALL'] = 'false'
     os.environ.pop('PYLAUNCHER_ALLOW_INSTALL', None)
     os.environ.pop('PYLAUNCHER_ALWAYS_INSTALL', None)
+    # pip starts the source build backend in another interpreter without
+    # inheriting our -I flag. Do not borrow another project's paths or hooks.
+    os.environ['PYTHONNOUSERSITE'] = '1'
+    for key in ('PYTHONHOME', 'PYTHONPATH', 'PYTHONPYCACHEPREFIX', 'PYTHONUSERBASE',
+                'PYTHONSTARTUP', 'PYTHONINSPECT'):
+        os.environ.pop(key, None)
     os.environ['PIP_CONFIG_FILE'] = os.devnull
     for key in ('PIP_TARGET', 'PIP_PREFIX', 'PIP_USER', 'PIP_ROOT', 'PIP_PYTHON',
                 'PIP_CONSTRAINT', 'PIP_REQUIREMENT', 'PIP_LOG', 'PIP_REPORT',
+                'PIP_BUILD_TRACKER', 'PIP_DRY_RUN', 'PIP_BUILD_CONSTRAINT', 'PIP_CONFIG_SETTINGS',
                 'PIP_TRUSTED_HOST', 'PIP_IGNORE_INSTALLED', 'PIP_NO_BUILD_ISOLATION'):
         os.environ.pop(key, None)
     for name in ('requirements.txt', 'requirements-build.txt'):

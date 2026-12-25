@@ -87,17 +87,46 @@ class ProjectEnvironmentTests(unittest.TestCase):
             patch.object(install, 'probe', return_value=self.info),
             patch.object(install.subprocess, 'run') as run,
         ):
+            run.return_value.stdout = b'{"version": "1", "install": []}'
             self.assertTrue(install.install([self.option]))
         commands = [call.args[0] for call in run.call_args_list]
         self.assertEqual(len(commands), 3)
         self.assertIn('--dry-run', commands[0])
         self.assertIn('--no-index', commands[0])
+        self.assertIn('--isolated', commands[0])
+        self.assertIn('--report', commands[0])
+        self.assertIn('requirements-build.txt', commands[0])
+        self.assertIn('requirements.txt', commands[0])
         self.assertIn('check', commands[1])
         self.assertTrue(all(cmd[0] == self.python and '-I' in cmd for cmd in commands))
         self.assertFalse(list(self.root.glob('.venv.backup-*')))
         for bad in (None, self.info._replace(prefix=self.root), self.info._replace(home=self.env)):
             with patch.object(install, 'probe', return_value=bad):
                 self.assertIsNone(install.environment_base())
+
+    def test_pending_or_unreadable_install_plan_never_qualifies_for_reuse(self):
+        for reply in (
+            b'{"version":"1","install":[{"metadata":{"name":"pip","version":"26.3.1"}}]}',
+            b'{"version":"1","install":null}',
+            b'{"version":"2","install":[]}',
+            b'{"install":[]}',
+            b'{"install":{}}',
+            b'{}',
+            b'[]',
+            b'',
+            b'{"install": [',
+            b'\xff',
+        ):
+            with (
+                self.subTest(reply=reply),
+                patch.object(install, 'environment_base', return_value=self.base),
+                patch.object(install.subprocess, 'run') as run,
+                patch.object(install, 'validate') as validate,
+            ):
+                run.return_value.stdout = reply
+                self.assertIsNone(install.reusable_base())
+                validate.assert_not_called()
+                run.assert_called_once()
 
     def test_wrong_base_does_not_install_packages_and_preserves_backup(self):
         self.populate()
@@ -126,6 +155,8 @@ class ProjectEnvironmentTests(unittest.TestCase):
             self.assertIn('--require-hashes', commands[index])
             self.assertIn('--require-virtualenv', commands[index])
             self.assertEqual(commands[index][-1], requirements)
+        self.assertIn('--only-binary=:all:', commands[1])
+        self.assertIn('--no-deps', commands[1])
         self.assertIn('--no-build-isolation', commands[2])
         self.assertEqual(commands[3][-1], 'check')
         for call in run.call_args_list:
@@ -178,6 +209,18 @@ class ProjectEnvironmentTests(unittest.TestCase):
         for name in ('requirements.txt', 'requirements-build.txt'):
             (self.root / name).touch()
         lock = self.root / '.venv.install.lock'
+        foreign = {
+            name: str(self.root / 'another-project')
+            for name in (
+                'PYTHONHOME', 'PYTHONPATH', 'PYTHONPYCACHEPREFIX', 'PYTHONSTARTUP',
+                'PYTHONINSPECT', 'PYTHONUSERBASE', 'PIP_DRY_RUN', 'PIP_BUILD_TRACKER',
+            )
+        }
+        selected = {
+            'OVERLAY_PYTHON': str(self.base),
+            'PIP_NO_INDEX': '1',
+            'PIP_FIND_LINKS': (self.root / 'offline').as_uri(),
+        }
 
         def interrupted(options):
             self.assertEqual(options, [self.option])
@@ -185,12 +228,15 @@ class ProjectEnvironmentTests(unittest.TestCase):
             self.assertNotIn('PIP_TARGET', os.environ)
             self.assertEqual(os.environ['PIP_CONFIG_FILE'], os.devnull)
             self.assertEqual(os.environ['PYTHON_MANAGER_AUTOMATIC_INSTALL'], 'false')
+            self.assertEqual(set(foreign).intersection(os.environ), set())
+            self.assertEqual(os.environ['PYTHONNOUSERSITE'], '1')
+            self.assertEqual({key: os.environ[key] for key in selected}, selected)
             raise KeyboardInterrupt
 
         try:
             with (
                 patch.object(install, '__file__', str(script)),
-                patch.dict(os.environ, {'PIP_TARGET': str(self.root / 'unused')}),
+                patch.dict(os.environ, {'PIP_TARGET': str(self.root / 'unused'), **foreign, **selected}),
                 patch.object(install, 'interpreters', return_value=[self.option]),
                 patch.object(install, 'install', side_effect=interrupted),
             ):
