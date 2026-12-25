@@ -13,7 +13,7 @@ from PySide6.QtCore import QStandardPaths, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMainWindow, QMenu, QMessageBox
 
-from desktop import prepare_fonts
+from desktop import confirm_reference_side, prepare_fonts
 from i18n import InterfaceLanguage, Message, message_value
 from preferences import Options
 from release_info import VERSION, bundled_engine
@@ -180,6 +180,7 @@ class StudyWindow(QMainWindow):
             changed = updated.search_limits != self.options.search_limits or dialog.binary != self.binary
             self.options, self.binary = updated, dialog.binary
             reference = dialog.reference
+            recalibrate = reference is not None and dialog.recalibrate.isChecked()
         finally:
             dialog.deleteLater()
         self._appearance()
@@ -187,7 +188,7 @@ class StudyWindow(QMainWindow):
         if changed:
             self.request_analysis()
         if reference is not None and self.reader is None and not self.closing:
-            self.start_reader(reference, reference=True)
+            self.start_reader(reference, reference=True, recalibrate=recalibrate)
 
     def save_options(self):
         try:
@@ -355,10 +356,12 @@ class StudyWindow(QMainWindow):
         self.request_analysis()
         self.start_reader(path)
 
-    def start_reader(self, path, *, reference=False):
+    def start_reader(self, path, *, reference=False, recalibrate=False):
         self.notify('Reading document…', error=False)
         self.ui.setEnabled(False)
-        self.reader = DocumentReader(Path(path), self.data_dir / 'piece-theme.npz', reference=reference)
+        self.reader = DocumentReader(
+            Path(path), self.data_dir / 'piece-theme.npz', reference=reference, recalibrate=recalibrate
+        )
         self.reader.finished.connect(self.document_ready)
         self.reader.start()
 
@@ -384,8 +387,15 @@ class StudyWindow(QMainWindow):
             from piece_templates import save_reference
 
             try:
-                if reader.reference_bank is not None:
-                    save_reference(reader.profile, reader.reference_bank)
+                if (
+                    reader.reference_sample is not None
+                    and save_reference(
+                        reader.profile,
+                        reader.reference_sample,
+                        choose_side=partial(confirm_reference_side, self),
+                    )
+                    is not None
+                ):
                     self.notify('Piece reference saved. Open an image to use it.', error=False)
             except ValueError as error:
                 self.notify(message_value(error))

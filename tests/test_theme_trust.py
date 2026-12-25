@@ -2,18 +2,22 @@
 
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 import chess
-from PySide6.QtCore import QSettings
+import numpy as np
+from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QImage
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from test_tracker import render, render_svg
 
 from auto_app import AutoWindow
+from desktop import ReferenceDialog, confirm_reference_side
 from engine import Analyzer
-from piece_templates import import_reference_image
+from piece_templates import import_reference_image, save_reference
 from preferences import Options
 from recognition import State
 from study_import import DocumentReader
@@ -97,6 +101,13 @@ class ThemeTrustTests(unittest.TestCase):
         self.window.read_position(self.picture)
         self.assertIsNone(self.window.tracker)
         self.assertEqual(self.cache.read_bytes(), prior)
+        # The first development marker did not require independent
+        # orientation evidence for an unfamiliar imported reference.
+        with zipfile.ZipFile(self.cache, 'a') as saved:
+            saved.comment = b'Stockfish Overlay: user-supplied standard reference v1'
+        self.assertTrue(self.read().learned_start)
+        self.window.read_position(self.picture)
+        self.assertIsNone(self.window.tracker)
 
     def test_repeated_prompt_preserves_keyboard_focus_and_generation(self):
         self.window.show()
@@ -117,8 +128,12 @@ class ThemeTrustTests(unittest.TestCase):
     def test_explicit_opposite_reference_replaces_an_inferred_cache(self):
         BoardTracker(self.picture, None, profile_path=self.cache)
         opening = self.png('başlangıç.png', render(chess.Board(), flipped=True))
-        with patch('auto_app.QFileDialog.getOpenFileName', return_value=(str(opening), '')):
+        with (
+            patch('auto_app.QFileDialog.getOpenFileName', return_value=(str(opening), '')),
+            patch('auto_app.confirm_reference_side', return_value=True) as choose,
+        ):
             self.window.choose_reference()
+        choose.assert_called_once()
         self.window.read_position(self.picture)
         self.assertTrue(self.window.reference_needed.isHidden())
         self.assertEqual(self.window.tracker.board.board_fen(), self.board.board_fen())
@@ -128,6 +143,46 @@ class ThemeTrustTests(unittest.TestCase):
         self.assertFalse(choice.learned_start)
         self.assertTrue(choice.unknown_turn)
         self.assertEqual(choice.board.board_fen(), self.board.board_fen())
+
+    def test_dark_white_reference_must_not_invert_the_game(self):
+        for flipped in (False, True):
+            with self.subTest(flipped=flipped):
+                image = render(chess.Board(), flipped)
+                light = np.all(image == 235, axis=2)
+                dark = np.all(image == 12, axis=2)
+                image[light] = (23, 24, 25)
+                image[dark] = (227, 228, 229)
+                opening = self.png('inverted.png', image)
+                with (
+                    patch('auto_app.QFileDialog.getOpenFileName', return_value=(str(opening), '')),
+                    patch('auto_app.confirm_reference_side', return_value=flipped) as choose,
+                ):
+                    self.window.choose_reference()
+                self.assertFalse(self.cache.exists())
+                choose.assert_called_once()
+                self.assertIn('lighter', self.window.status.text())
+                self.window.read_position(image)
+                self.assertEqual(self.window.state, State.CONFIRM)
+                self.assertIsNone(self.window.tracker)
+                self.start.assert_not_called()
+
+    def test_return_does_not_default_to_an_army_in_the_reference_dialog(self):
+        preview = QImage(str(self.file))
+        self.assertFalse(preview.isNull())
+        opened = []
+
+        def press_return():
+            for dialog in self.window.findChildren(ReferenceDialog):
+                if dialog.isVisible():
+                    opened.append(dialog)
+                    QTest.keyClick(dialog, Qt.Key.Key_Return)
+                    if dialog.isVisible():
+                        dialog.reject()
+
+        QTimer.singleShot(0, press_return)
+        self.assertIsNone(confirm_reference_side(self.window, preview))
+        self.assertEqual(len(opened), 1)
+        self.assertIsNone(opened[0].side)
 
     def test_recognized_nonopening_cannot_be_saved_as_a_new_reference(self):
         for draw in (render_svg, render):
@@ -143,8 +198,61 @@ class ThemeTrustTests(unittest.TestCase):
                     reader = DocumentReader(exchanged_photo, self.cache, reference=True)
                     reader.run()
                     self.assertIsNotNone(reader.error)
-                    self.assertIsNone(reader.reference_bank)
+                    self.assertIsNone(reader.reference_sample)
                     self.assertEqual(self.cache.read_bytes(), prior)
+
+    def test_reference_cancel_preserves_cache_and_approval_describes_original_bytes(self):
+        opening = self.png('opening.png', render(chess.Board()))
+        self.cache.write_bytes(b'prior')
+        with self.assertRaisesRegex(CalibrationError, 'Orientation uncertain'):
+            import_reference_image(opening, None, self.cache)
+        with (
+            patch('auto_app.QFileDialog.getOpenFileName', return_value=(str(opening), '')),
+            patch('auto_app.confirm_reference_side', return_value=None) as choose,
+        ):
+            self.window.choose_reference()
+        self.assertEqual(self.cache.read_bytes(), b'prior')
+        self.assertIsNone(self.window.tracker)
+        preview = choose.call_args.args[1]
+        self.assertEqual(preview.size().width(), 240)
+        self.assertFalse(preview.isNull())
+        for button, expected in [('cancel', None), ('white', False), ('black', True)]:
+            dialog = ReferenceDialog(self.window, preview, self.window.language.text)
+            self.addCleanup(dialog.close)
+            self.assertIsNone(dialog.side)
+            self.assertTrue(dialog.cancel.isDefault())
+            self.assertFalse(dialog.white.isDefault())
+            self.assertFalse(dialog.black.isDefault())
+            getattr(dialog, button).click()
+            self.assertIs(dialog.side, expected)
+
+        def swap_photo(image):
+            self.assertEqual(image, preview)
+            opening.write_bytes(self.file.read_bytes())
+            return False
+
+        import_reference_image(opening, None, self.cache, choose_side=swap_photo)
+        self.assertEqual(self.read().board.board_fen(), self.board.board_fen())
+        with patch('auto_app.confirm_reference_side', side_effect=AssertionError('Recognized theme')):
+            self.window.read_position(self.picture)
+            self.assertEqual(self.window.tracker.board.board_fen(), self.board.board_fen())
+
+    def test_incorrect_first_reference_can_be_corrected_only_with_new_confirmation(self):
+        import_reference_image(self.file, False, self.cache)
+        prior = self.cache.read_bytes()
+        good = self.png('starting-board.png', render(chess.Board(), True))
+        reader = DocumentReader(good, self.cache, reference=True)
+        reader.run()
+        self.assertIsNotNone(reader.error)
+        self.assertIsNone(reader.reference_sample)
+        retry = DocumentReader(good, self.cache, reference=True, recalibrate=True)
+        retry.run()
+        self.assertIsNone(retry.error)
+        self.assertTrue(retry.reference_sample.inferred_side)
+        self.assertIsNone(save_reference(self.cache, retry.reference_sample, choose_side=lambda image: None))
+        self.assertEqual(self.cache.read_bytes(), prior)
+        save_reference(self.cache, retry.reference_sample, choose_side=lambda image: True)
+        self.assertEqual(self.read().board.board_fen(), self.board.board_fen())
 
     def test_new_theme_must_not_erase_previous_history_or_current_reference(self):
         start = render_svg(chess.Board())

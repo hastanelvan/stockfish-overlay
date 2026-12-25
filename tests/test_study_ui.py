@@ -321,13 +321,16 @@ class StudyUiTests(unittest.TestCase):
         self.assertIsNone(other.binary)
         self.assertIn('Defaults', other.ui.notice.text())
 
-    def select_reference(self, path, *, apply=True):
+    def select_reference(self, path, *, apply=True, relearn=False):
         window = self.window
         dialog = SettingsDialog(window, window.options, window.binary, window.bundled)
         with patch('study_widgets.QFileDialog.getOpenFileName', return_value=(str(path), '')):
             dialog.reference_button.click()
         self.assertEqual(dialog.reference, path)
         self.assertEqual(dialog.reference_name.text(), path.name)
+        self.assertFalse(dialog.recalibrate.isChecked())
+        self.assertFalse(dialog.recalibrate.isHidden())
+        dialog.recalibrate.setChecked(relearn)
         choice = QDialog.DialogCode.Accepted if apply else QDialog.DialogCode.Rejected
         with (
             patch('study_app.SettingsDialog', return_value=dialog),
@@ -349,9 +352,11 @@ class StudyUiTests(unittest.TestCase):
             self.assertIsNone(window.reader)
             if flipped:
                 self.assertFalse(profile.exists())
-            self.select_reference(path)
-            self.assertIsNotNone(window.reader)
-            self.wait(lambda: window.reader is None)
+            with patch('study_app.confirm_reference_side', return_value=flipped) as choose:
+                self.select_reference(path)
+                self.assertIsNotNone(window.reader)
+                self.wait(lambda: window.reader is None)
+                self.assertEqual(choose.call_count, int(flipped))
             self.assertTrue(profile.exists())
             self.assertNotIn(path.name, window.settings_path.read_text(encoding='utf-8'))
             self.assertEqual(window.study.session(), before)
@@ -363,6 +368,11 @@ class StudyUiTests(unittest.TestCase):
             self.assertEqual(doc.study.fen, chess.STARTING_FEN)
             self.assertEqual(doc.study.flipped, flipped)
         saved = profile.read_bytes()
+        with patch('study_app.confirm_reference_side', return_value=None) as choose:
+            self.select_reference(path, relearn=True)
+            self.wait(lambda: window.reader is None)
+        choose.assert_called_once()
+        self.assertEqual(profile.read_bytes(), saved)
         pixels = render(window.study.board)
         path.write_bytes(cv2.imencode('.png', cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR))[1].tobytes())
         self.select_reference(path)
@@ -382,7 +392,10 @@ class StudyUiTests(unittest.TestCase):
         path.write_bytes(
             cv2.imencode('.png', cv2.cvtColor(render(chess.Board()), cv2.COLOR_RGB2BGR))[1].tobytes()
         )
-        with patch('tracker.BoardTracker.save_profile', side_effect=PermissionError('read-only profile')):
+        with (
+            patch('tracker.BoardTracker.save_profile', side_effect=PermissionError('read-only profile')),
+            patch('study_app.confirm_reference_side', return_value=False),
+        ):
             self.select_reference(path)
             self.wait(lambda: window.reader is None)
         self.assertIn('read-only profile', self.ui.notice.text())
@@ -391,13 +404,31 @@ class StudyUiTests(unittest.TestCase):
         self.assertFalse(window.suspended)
         self.assertTrue(self.ui.isEnabled())
 
+    def test_cancelled_or_conflicting_side_cannot_calibrate_from_study(self):
+        window = self.window
+        before = window.study.session()
+        path = self.home / 'opening.png'
+        path.write_bytes(
+            cv2.imencode('.png', cv2.cvtColor(render(chess.Board()), cv2.COLOR_RGB2BGR))[1].tobytes()
+        )
+        for side in (None, True):
+            with patch('study_app.confirm_reference_side', return_value=side) as choose:
+                self.select_reference(path)
+                self.wait(lambda: window.reader is None)
+            choose.assert_called_once()
+            self.assertEqual(window.study.session(), before)
+            self.assertFalse((self.home / 'piece-theme.npz').exists())
+            self.assertFalse(window.suspended)
+            self.assertTrue(self.ui.isEnabled())
+        self.assertIn('lighter', self.ui.notice.text())
+
     def test_close_while_reading_reference_discards_uncommitted_samples(self):
         window = self.window
         with patch.object(DocumentReader, 'start'), patch('tracker.BoardTracker.save_profile') as persist:
             self.select_reference(self.home / 'start.png')
             reader = window.reader
             self.assertFalse(window.close())
-            reader.reference_bank = {'test': []}
+            reader.reference_sample = {'test': []}
             reader.finished.emit()
             self.app.processEvents()
             persist.assert_not_called()

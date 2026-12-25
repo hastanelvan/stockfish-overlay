@@ -49,12 +49,13 @@ def recognize_file(path: Path, profile: Path) -> list[PositionChoice]:
 class DocumentReader(QThread):
     """The GUI adopts an entire validated result after finished, or leaves its study intact."""
 
-    def __init__(self, path: Path, profile: Path, *, reference=False):
+    def __init__(self, path: Path, profile: Path, *, reference=False, recalibrate=False):
         super().__init__()
         self.path = path
         self.profile = profile
         self.reference = reference
-        self.reference_bank = None
+        self.recalibrate = recalibrate
+        self.reference_sample = None
         self.error = None
         self.study: Study | None = None
         self.choices: list[PositionChoice] = []
@@ -68,7 +69,10 @@ class DocumentReader(QThread):
                 from piece_templates import read_reference_image
 
                 configure_vision()
-                self.reference_bank = read_reference_image(self.path, profile_path=self.profile)
+                # A user can correct a mislabeled first reference without
+                # discarding it until a fresh calibration is confirmed.
+                known = None if self.recalibrate else self.profile
+                self.reference_sample = read_reference_image(self.path, profile_path=known)
             elif self.path.suffix.lower() in IMAGE_TYPES:
                 self.choices = recognize_file(self.path, self.profile)
                 if (

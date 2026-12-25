@@ -306,6 +306,9 @@ class SettingsDialog(QDialog):
         images.addRow(self.reference_button)
         self.reference_name = label('', 'muted', True)
         images.addRow(self.reference_name)
+        self.recalibrate = QCheckBox(tr('Relearn a mislabeled set from scratch'))
+        self.recalibrate.hide()
+        images.addRow(self.recalibrate)
         images.addRow(
             label(
                 tr(
@@ -347,6 +350,8 @@ class SettingsDialog(QDialog):
         if path:
             self.reference = Path(path)
             self.reference_name.setText(self.reference.name)
+            self.recalibrate.setChecked(False)
+            self.recalibrate.show()
 
     def values(self):
         changes = {}

@@ -70,7 +70,8 @@ class AutoFlowTests(unittest.TestCase):
         png = cv2.imencode('.png', cv2.cvtColor(render(board, flipped=True), cv2.COLOR_RGB2BGR))
         self.assertTrue(png[0])
         reference.write_bytes(png[1].tobytes())
-        with patch('auto_app.QFileDialog.getOpenFileName', return_value=(str(reference), '')):
+        with patch('auto_app.QFileDialog.getOpenFileName', return_value=(str(reference), '')), \
+                patch('auto_app.confirm_reference_side', return_value=True):
             window.choose_reference()
         self.assertTrue(self.profile_path.is_file())
         self.until(lambda: window.tracker is not None and len(window.overlay.moves) == 3)

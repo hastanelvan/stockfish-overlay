@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 from i18n import InterfaceLanguage, Message
 from game_history import GameHistory
 from app import Overlay, StrengthChooser
+from desktop import confirm_reference_side
 from engine import Analyzer, EngineSession, last_capture
 from piece_templates import import_reference_image
 from positions import game_outcome
@@ -459,7 +460,10 @@ class AutoWindow(QMainWindow):
             return
         try:
             # The reference may face either direction independently of the practice board.
-            bank = import_reference_image(path, None, self.profile_path)
+            bank = import_reference_image(path, None, self.profile_path,
+                                          choose_side=lambda image: confirm_reference_side(self, image))
+            if bank is None:
+                return
         except CalibrationError as exc:
             self.language.bind(self.status.setText, exc)
             return

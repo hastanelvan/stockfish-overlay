@@ -18,7 +18,7 @@ from positions import game_outcome, valid_castling, valid_diagram
 
 # This distinguishes a deliberate reference import from older inferred
 # profiles. It is metadata, not authentication of a user-writable file.
-REFERENCE_MARK = b'Stockfish Overlay: user-supplied standard reference v1'
+REFERENCE_MARK = b'Stockfish Overlay: orientation-checked standard reference v2'
 
 
 class CalibrationError(ValueError):
@@ -196,6 +196,14 @@ class BoardTracker:
     @classmethod
     def learn_reference(cls, image, black_bottom=False, *, profile_path=None):
         """Learn a custom theme from an explicitly supplied starting-board image."""
+        bank, inferred = cls.propose_reference(image, black_bottom, profile_path=profile_path)
+        if inferred is not None:
+            raise OrientationError('Orientation uncertain. Choose the bottom side.')
+        return bank
+
+    @classmethod
+    def propose_reference(cls, image, black_bottom=None, *, profile_path=None):
+        """Return the templates and any orientation that needs independent confirmation."""
         # An independently recognized opening is stronger evidence than
         # comparing brightness across unlike pieces. Conversely a recognizable
         # midgame must never be relabelled as a new set of opening pieces.
@@ -204,17 +212,21 @@ class BoardTracker:
                         trust_highlights=False, remember_theme=False)
         except CalibrationError:
             known = None
+        inferred = None
         if known is None:
             features = cls.features(image)
             orientations = (True, False) if black_bottom is None else (black_bottom,)
-            banks = [found for side in orientations
+            banks = [(found, side) for side in orientations
                      if (found := cls._learn_start(features, side, explicit=True)) is not None]
-            bank = banks[0] if len(banks) == 1 else None
+            bank, inferred = banks[0] if len(banks) == 1 else (None, None)
         else:
             bank = known.templates if known.board.board_fen() == chess.STARTING_BOARD_FEN else None
+            if known.learned_start:
+                inferred = known.black_bottom
         if bank is None:
             raise CalibrationError('The reference pieces do not match the selected orientation and starting position.')
-        return bank
+        # Brightness alone cannot identify which army the user calls White.
+        return bank, inferred if black_bottom is None else None
 
     @classmethod
     def _learn_start(cls, features, black_bottom, *, explicit=False):

@@ -434,3 +434,21 @@ The calibration controls were rendered offscreen at four scales from 100%
 through 200% (`ui-calibration*`). Native interaction remains pending.
 Investigate dark notifications that resemble the underlying ink and compact
 labels covering part of a bishop in the 960 × 458 study view.
+
+### Orientation of an unfamiliar reference
+
+`018e5b3` fixed stale cache reuse. The independent reviewer then
+demonstrated that brightness alone could turn 1. Nf3 d5 into 1. e4 Nc6
+if the custom White artwork was darker. The local reproducer failed in
+both orientations (`inverse-red1.log`). An unfamiliar explicit import now
+needs a one-time bottom-side confirmation on the actual crop. A conflict
+with the supported lighter White convention fails closed. Settings also
+offers deliberate recalibration for a mislabeled reference. The new marker
+ignores earlier implicit and development v1 caches. See
+[recognition](architecture.md#recognition-contract) for the limits.
+110 tests passed at 90% branch-inclusive coverage across ten modules
+(`theme-choices1.log`). After a failing v1 profile probe, 36 related
+checks passed, including cancellation by Return and recovery without
+rereading replaced pixels (`legacy-theme-v1-red.log`,
+`orientation-provenance2.log`, `ui-side150/reference-side.png`).
+Dark notification and compact layout probes continue.

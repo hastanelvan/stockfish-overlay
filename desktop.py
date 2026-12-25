@@ -1,11 +1,55 @@
-"""Process-local Qt setup shared by the study window and offscreen rendering."""
+"""Process-local Qt setup and shared study and practice dialogs."""
 
 import os
 import stat
 from pathlib import Path
 
-from PySide6.QtGui import QFont, QFontDatabase
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont, QFontDatabase, QPixmap
+from PySide6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+
+
+class ReferenceDialog(QDialog):
+    """Ask about an unfamiliar reference without preselecting an army."""
+
+    def __init__(self, parent, image, tr):
+        super().__init__(parent)
+        self.side = None
+        self.setWindowTitle(tr('Verify the starting position'))
+        layout = QVBoxLayout(self)
+        message = QLabel(tr('Check every starting square. Which side is at the bottom of this image?'))
+        message.setWordWrap(True)
+        layout.addWidget(message)
+        preview = QLabel()
+        preview.setAccessibleName(tr('Piece theme reference image'))
+        preview.setPixmap(QPixmap.fromImage(image))
+        layout.addWidget(preview, 0, Qt.AlignmentFlag.AlignHCenter)
+        row = QHBoxLayout()
+        self.white = QPushButton(tr('White'))
+        self.black = QPushButton(tr('Black'))
+        self.cancel = QPushButton(tr('Cancel'))
+        self.white.clicked.connect(lambda: self.choose(False))
+        self.black.clicked.connect(lambda: self.choose(True))
+        self.cancel.clicked.connect(self.reject)
+        for button in (self.white, self.black, self.cancel):
+            button.setAutoDefault(False)
+            row.addWidget(button)
+        self.cancel.setDefault(True)
+        self.cancel.setFocus()
+        layout.addLayout(row)
+        self.setMinimumWidth(366)
+
+    def choose(self, black_bottom):
+        self.side = black_bottom
+        self.accept()
+
+
+def confirm_reference_side(parent, image):
+    dialog = ReferenceDialog(parent, image, parent.language.text)
+    try:
+        return dialog.side if dialog.exec() == QDialog.DialogCode.Accepted else None
+    finally:
+        dialog.deleteLater()
 
 
 def _windows_font_folder() -> Path | None:

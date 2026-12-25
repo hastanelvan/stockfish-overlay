@@ -15,9 +15,11 @@ import chess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QTabWidget
 
+from desktop import ReferenceDialog
 from engine import EngineBinary
 from preferences import Options
 from release_info import ENGINE_DIGEST, VERSION
@@ -98,6 +100,14 @@ def run(engine, output):
         tabs.setCurrentIndex(tabs.count() - 1)
         grab(dialog, 'reference')
         dialog.close()
+        sys.path.insert(0, str(ROOT / 'tests'))
+        from test_tracker import render
+
+        pixels = render(chess.Board(), True)
+        image = QImage(pixels.data, 480, 480, 480 * 3, QImage.Format.Format_RGB888)
+        side = ReferenceDialog(window, image.scaled(240, 240), window.text)
+        grab(side, 'reference-side')
+        side.close()
         editor = PositionDialog(
             window, window.options, [PositionChoice(study.board, True, True)], from_image=True
         )

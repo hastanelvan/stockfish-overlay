@@ -138,6 +138,15 @@ matches, a user can still mislabel a set by supplying the wrong board. Only
 select a known standard opening. A saved profile contains small per-piece
 features. It excludes the original image and its path.
 
+For unfamiliar references, the preview asks which side is at the bottom.
+Cancel is the default. Inverted brightness is unsupported. A mismatch with
+the lighter White army stops calibration. The preview and the samples use
+one decode. Older unmarked and development v1 profiles are ignored, since
+only v2 requires this independent orientation check. If the wrong opening
+was confirmed, select the correct image in Settings → Images and check
+**Relearn a mislabeled set from scratch**. This one attempt ignores the saved
+reference. Cancel or validation failure preserves the previous file.
+
 The locator sees only the selected source. Its short-lived image and cached digest
 remain in process memory. It writes no capture file. Full scans are asynchronous,
 so the status is sampled and a changed source may take a polling interval to detect.
