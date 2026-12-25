@@ -1,0 +1,142 @@
+{
+  "revision": "67f7ff234f46ee85cbd22398c220cbdd0cda7ecc",
+  "archive": "23a5e279b0b4eb7975d73f3554b3e6a5f30099c6faa9d7014e67f3d81563c0ce",
+  "files": {
+    "install.bat": "a830ef81becbe913d3b855980745ea30e73b77870e118bbe495d6c65cd6fc760",
+    "install.py": "83b7d645a258a04eb3762e7b446342eb326daf01798b42a68635907c483dd11c",
+    "requirements-build.txt": "d0eae2f7cb8add9522bf693f7183fcd040567895eb46e0b87165fec73348fe9d",
+    "requirements.txt": "f9046ca3b8cc593d14bea6715c3d958c7922f2555141be86e4b7797eede85138",
+    "run_auto.bat": "413ca0e1754a6cc1a080ebc71f0aa723b028c9c3a41c37a1e541eda64a3309b6",
+    "run.bat": "a3171ccd82a304d84af1f7bb1736cdc5b199263fa6cffc94c9a55ff26c115311",
+    "run_study.bat": "e5a2e4ff6531e960ed862771c510955817df9df5d7b19d94c09ec45a8c2f93ff"
+  },
+  "offline": true,
+  "utc_date": "2026-12-25",
+  "checks": [
+    {
+      "base_version": "3.11.9",
+      "first_s": 31.497,
+      "second_s": 7.094,
+      "reused": true,
+      "environment": {
+        "version": "3.11.9",
+        "platform": "win-amd64",
+        "packages": {
+          "pip": "26.3.1",
+          "setuptools": "84.2.1",
+          "chess": "1.11.2",
+          "numpy": "2.4.6",
+          "opencv-python-headless": "4.14.0.94",
+          "PySide6-Essentials": "6.12.1",
+          "shiboken6": "6.12.1"
+        }
+      },
+      "boundary_checks": true,
+      "log_sha256": [
+        "b10032e6b5602e95444921821de3da9f5aaa7e6e96b0623ea6abe4a386f36ced",
+        "2ab471b8453161e3ddcb3d6d700d732fbe2a593ce9fec90779ac0ae04f35976e"
+      ],
+      "base_executable_sha256": "5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec"
+    },
+    {
+      "base_version": "3.12.10",
+      "first_s": 34.067,
+      "second_s": 6.648,
+      "reused": true,
+      "environment": {
+        "version": "3.12.10",
+        "platform": "win-amd64",
+        "packages": {
+          "pip": "26.3.1",
+          "setuptools": "84.2.1",
+          "chess": "1.11.2",
+          "numpy": "2.5.5",
+          "opencv-python-headless": "4.14.0.94",
+          "PySide6-Essentials": "6.12.1",
+          "shiboken6": "6.12.1"
+        }
+      },
+      "boundary_checks": true,
+      "log_sha256": [
+        "0e90b3f512e69247cd139324656002c3ba2e23d31d94e432469214716d216e69",
+        "2ab471b8453161e3ddcb3d6d700d732fbe2a593ce9fec90779ac0ae04f35976e"
+      ],
+      "base_executable_sha256": "4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a"
+    },
+    {
+      "base_version": "3.13.17",
+      "first_s": 29.025,
+      "second_s": 7.323,
+      "reused": true,
+      "environment": {
+        "version": "3.13.17",
+        "platform": "win-amd64",
+        "packages": {
+          "pip": "26.3.1",
+          "setuptools": "84.2.1",
+          "chess": "1.11.2",
+          "numpy": "2.5.5",
+          "opencv-python-headless": "4.14.0.94",
+          "PySide6-Essentials": "6.12.1",
+          "shiboken6": "6.12.1"
+        }
+      },
+      "boundary_checks": true,
+      "log_sha256": [
+        "72d37d2b4156afd2a6d34591e33f1235436af592a2f25282da8de66ff1a4b215",
+        "2ab471b8453161e3ddcb3d6d700d732fbe2a593ce9fec90779ac0ae04f35976e"
+      ],
+      "base_executable_sha256": "7c2fc2b303a4ee3cc14cc17b47bc6e8bca98c78792edd123b846a560da44b203"
+    },
+    {
+      "base_version": "3.14.10",
+      "first_s": 28.835,
+      "second_s": 5.903,
+      "reused": true,
+      "environment": {
+        "version": "3.14.10",
+        "platform": "win-amd64",
+        "packages": {
+          "pip": "26.3.1",
+          "setuptools": "84.2.1",
+          "chess": "1.11.2",
+          "numpy": "2.5.5",
+          "opencv-python-headless": "4.14.0.94",
+          "PySide6-Essentials": "6.12.1",
+          "shiboken6": "6.12.1"
+        }
+      },
+      "boundary_checks": true,
+      "log_sha256": [
+        "1bc22d385fcafe1342d6d827fe3a61092ea1a87cf342cfca5d75fcc698887b42",
+        "2ab471b8453161e3ddcb3d6d700d732fbe2a593ce9fec90779ac0ae04f35976e"
+      ],
+      "base_executable_sha256": "d718435b892db4ad5b547d12fec61be7baa7faf7a58d857ea58053be24c7a000"
+    },
+    {
+      "base_version": "3.15.2",
+      "first_s": 26.507,
+      "second_s": 5.95,
+      "reused": true,
+      "environment": {
+        "version": "3.15.2",
+        "platform": "win-amd64",
+        "packages": {
+          "pip": "26.3.1",
+          "setuptools": "84.2.1",
+          "chess": "1.11.2",
+          "numpy": "2.5.5",
+          "opencv-python-headless": "4.14.0.94",
+          "PySide6-Essentials": "6.12.1",
+          "shiboken6": "6.12.1"
+        }
+      },
+      "boundary_checks": true,
+      "log_sha256": [
+        "bfa340df23ad9bd5ea2eec4847a0f87b03fd897e7d566a82398ec82980923c36",
+        "2ab471b8453161e3ddcb3d6d700d732fbe2a593ce9fec90779ac0ae04f35976e"
+      ],
+      "base_executable_sha256": "d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd"
+    }
+  ]
+}

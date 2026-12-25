@@ -1,0 +1,691 @@
+# Engineering log through the source setup review
+
+This file preserves the chronological findings and superseded results.
+Each entry refers to the code and test inputs available at that point.
+Read the [current checkpoint](development-status.md) before continuing.
+
+## Phase 0 · 2026-12-25
+
+Local branch `feature/v0.2.0-quality` started at `a38983f` (v0.1.0-beta.3). Commit
+`9c77c7f` preserves the owner's 14 tracked changes and previously untracked roadmap.
+No prior staged changes or stashes were present. The owner backup in
+`%LOCALAPPDATA%\StockfishOverlay\checkpoints\20261225-094217` matched the base, status,
+binary diff and roadmap. SHA-256 of the diff starts with `d88643271db6ece1` and the
+roadmap with `cf950997e9ed30fe`. A reverse check succeeded without applying anything.
+All 29 source and asset files were also copied and hashed separately.
+
+Raw local evidence is under `%LOCALAPPDATA%\Temp\sfo-v1-944164b8` for this run. This is a
+temporary location. The checkout is under OneDrive. Output, build environments and fixtures
+use separate folders to reduce lock contention. A sync client can still deny a rename on
+an open file. Preserve the old file and report the failure. Never operate on a different
+project's environment or a live desktop for testing.
+
+| Windows x64 CPython 3.15.2 · Qt offscreen · Stockfish 19 | Passed | Failed | Skipped | Seconds | Evidence |
+| --- | ---: | ---: | ---: | ---: | --- |
+| beta.3 from Git archive | 51 | 0 | 0 | 44.934 | `beta3-tests.log` |
+| Preserved working tree | 65 | 0 | 1 | 51.587 | `owner-tests.log` |
+
+The directory-symlink test requires a Windows privilege unavailable here. Junctions, including
+a dangling target and a parent alias, ran. Stockfish archive SHA-256 matched the CI pin and
+the upstream release metadata. Only the named engine member was extracted for testing.
+The existing environment has chess 1.11.2, NumPy 2.5.5, opencv-python-headless 4.14.0.94,
+PySide6 Essentials and shiboken6 6.12.1. These results cover synthetic fixtures and offscreen
+event delivery. No interactive use, clean system install or hosted run is implied.
+
+The preserved snapshot already fixes section boundaries for changed rights and hidden
+corrections, tied promotion sequences, failed initial capture, detector close waits, manual
+quit fallback and several environment alias cases. See the [original evidence](../ROADMAP.md#phase-1-validation).
+
+### Audit register at intake
+
+| Severity and category | Reproduction or inspection | Acceptance |
+| --- | --- | --- |
+| High · confirmed chess defect | Partial FEN, duplicate rights and zero fullmove normalized silently. A missing king reached fake UCI. | Standard six-field import, structurally valid board and bounded counters before analysis. |
+| High · confirmed engine defect | A later PV without a score inherited the previous move's +0.90. A bound hid a subsequent exact score. | Scores and moves come from the same record. Keep depth, side, terminal state and practice choice explicit. |
+| High · confirmed lifecycle defect | New engine path or failed search left the old manual result. Late suggestions replaced a hidden-board warning. Stop retained a child engine. | Invalidate stale success and failure, cancel work and prove process exit. |
+| High · confirmed vision defect | Covering e2 for six ticks erased a pawn. Flipping after a double push lost legal en passant. Flipping after fivefold repetition lost the draw. | Suspend on obstruction. Preserve the full position over visual changes. |
+| High · confirmed recognition defect | Two boards returned an arbitrary location. A flipped start was legal backwards. A covered king was learned as a new piece. | Reject competing boards and unknown direction. Protect theme integrity. |
+| Medium · confirmed recovery defect | A four-pixel shift left the old crop at confidence 1. A truncated theme archive raised BadZipFile. | Refit drift and tolerate corrupt caches. |
+| High · potential installer/security defect | Discovery can probe a linked environment before the later install check. Dependency ranges permit unaudited versions. | Exercise checks before probing and verify inputs through installation and recovery. |
+| Medium · architectural weakness | UI owns parsing, engine policy, presentation and capture timing. | Unit-test independent state, engine, and recognition contracts. |
+| Medium · performance risk | Repeated color masks, grid fitting and square features process large images. | Profile comparable workloads before optimization. |
+| High · licensing gap | MIT project sources import GPL chess. Qt binaries and piece artwork add obligations. | Verify license texts, attribution and corresponding source for actual contents before publishing. |
+| High · missing features | No internal playable study board, PGN workflow, evaluation bar, scored rank markers or self-contained delivery. | Gates 8–13 in the roadmap. |
+| Medium · documentation | Historical checks cover older artifacts. | Publish precise current scope, verification and unresolved risks locally. |
+
+Independent reproductions are in `vision-audit-bb51b5` and `lifecycle-audit-cd2512`.
+Next work starts with state validation and engine lifecycle, followed by recognition recovery
+and the study board. Native desktop, clean Windows, hosted CI and full-duration soak remain open.
+
+## Phase 1 · Chess and UCI
+
+The first program checkpoint after `9c77c7f` adds standard FEN validation, legal move
+input, a separate UCI worker, per-record analysis, deadlines, cancellation, stale-result
+guards and retry. The last complete search depth is retained when it includes the selected
+move. The practice recommendation and objective ranks are distinct. A first regression
+run reproduced 17 assertion failures. Recorded UCI cases exposed score inheritance,
+mixed depths, missing cancellation and delayed quit. Incomplete engine sweeps caused a
+real Stockfish test failure during coverage. After the fix 90 searches at three strengths
+and three time limits each returned three legal choices at one depth and the child exited 0.
+
+The Windows 3.15.2 coverage rerun passed 84 tests with one privilege skip (64.894 s,
+85% branch-inclusive across the measured modules). A startup timeout also produced a
+ResourceWarning. The handshake now waits for child termination before closing the loop.
+The repeated seven-process trace showed no remaining children or ResourceWarning and
+all 41 targeted tests passed in 27.734 s. Python 3.15 still warns about two deprecated
+asyncio APIs inside chess 1.11.2. Python 3.16 is outside the supported matrix.
+
+Evidence includes `repro2-position.log`, `repro-uci.log`, `real-uci-sweeps.log`,
+`engine-sweeps2.log`, `phase1-engine2.log`, `resources-1.log`, `resources-2.log`,
+`engine-confirm.log` and `bench-owner.json`. The independent installer review confirmed
+pre-check probing of linked environment and Scripts entries, and duplicated aliases
+(`installer-review-83574439`). The chess and engine checkpoint is `fe7e98d`.
+
+## Phases 1 and 12 · Source installer
+
+Preflight checks now precede discovery and bootstrap. Environment identity is checked
+before replacement and cleanup. Source inputs have hashes and the chess build backend is
+pinned. A first hardening run exposed a batch expansion error for missing directories.
+After correction 16 installer tests passed, with the directory-symlink privilege skip,
+in 36.722 s. Four archive tests passed and the actual Stockfish 19 archive and executable
+digests were verified. The workflow keeps the original five jobs and read-only permissions.
+
+Signed x64 CPython 3.11.9, 3.12.10, 3.13.17, 3.14.10 and 3.15.2 each installed twice from a
+verified local package directory with no package index. Separate Unicode paths included
+spaces, parentheses, an ampersand and an exclamation mark. Every second run reused its
+environment, and interpreter and imports matched. NumPy was 2.4.6 on 3.11 and 2.5.5
+elsewhere. Historical interpreter patches are compatibility fixtures, not runtime advice.
+Raw logs are `installer-repro.log`, `installer-harden{1,2}.log`, `verify-archive.log`,
+`downloads.log` and `matrix1/install-*.log`. Full suite matrix and clean-machine distribution
+remain separate gates. Next work covers orientation, obstruction and recovery.
+
+## Phases 2–5 · Recognition and performance
+
+The source installer checkpoint is `10d0b71`. The next checkpoint locates and refits
+boards across resolutions. Selecting an authorized display with an engine starts
+tracking. Ambiguous or obscured positions suspend suggestions, preserve history and
+require stable verification. An explicit correction begins a new history section.
+Automatic orientation uses the opening, legal evidence or a uniquely plausible
+highlight. A midgame picture still leaves rights, counters and history uncertain.
+Manual orientation, turn, castling and reference controls remain available.
+
+Reproductions include reversed starting positions on reread, stale DPI geometry and
+incorrectly labeled raster inputs. The final targeted run passed 67 tests in 15.819 s.
+The synthetic matrix went from 50 to 72 completed sequences out of 72. All 288 moves
+matched on retest and none of seven negative images was accepted. See the measured
+costs, limitations and raw samples in [benchmarks](benchmarks.md). Raw local logs
+include `auto-resync-repro.log`, `recorded-repro.log`, `recorded2.log`,
+`vision-check3.log` (explicit reset regression), `vision-check4.log` and
+`masks-soft.log`. Offscreen validation includes negative display origins and
+simulated disconnection. Physical monitor and genuine recorded-game checks are open.
+
+The recognition checkpoint is `731d983`. Independent re-review exposed SAN/UCI
+ambiguity and unscored engine ranking. The first regression run had seven failures
+and one error. `22e447e` distinguishes bishop SAN from coordinates, rejects nonstandard
+castling aliases and illegal stacks, stops variations at forced draws, preserves
+partial MultiPV ranks, and handles cancellation before or during startup. Shutdown
+keeps its child handle until confirmed exit. Offscreen close tests wait for an
+actual search. 58 targeted tests passed in 21.119 s. See `phase1-lifecycle-cd2512-0735`,
+`engine-review-red.log` and `engine-review-fix3.log`.
+
+Follow-up review in `vision-retest-b61327` found out-of-bounds grab attempts when a
+display moved, a missed board near a source edge, ambiguous last-move marks, a
+covered singleton learned as a new theme, invisible PNG content and an aligned
+obstruction. Switching piece references also erased a draw. Revalidation now gates
+each crop, rejects competing boards at both edges and preserves the stack across a
+theme switch. Last-move marks require explicit source trust to infer a turn or en
+passant. They no longer establish orientation. The follow-up passed 78 targeted
+tests in 16.268 s and repeated 72/72 synthetic sequences and 7/7 negative rejections
+(`vision-review1.log`, `vision-grid4.json`). Architecture, study, distribution,
+licensing and clean-machine acceptance remain open.
+
+## Phases 6, 7 and 11 · Architecture and offline documents
+
+Commit `7ee615d` is the reviewed vision follow-up. The three-cycle offscreen stability
+pilot ran for 20.713 seconds with no remaining children. A longer run on an immutable
+archive of that commit began at 07:46:44 UTC on 2026-12-25. It targets 81,000 seconds,
+with one game per minute. Evidence is `soak-7ee615d/measurements.jsonl` and
+`soak-7ee615d.log`. It cannot establish 24 hours or cover subsequently added features.
+
+The [architecture decision](architecture.md) retains Python and Qt. The offline
+model supports legal variations, navigation, six-field FEN, multiple games, recorded
+SAN histories, comments, annotations and atomic session files. The initial library
+probe in `pgn-probes.log` reproduced silent token drops, null moves and incorrect
+numbering. Independent review in `study-domain-cd2512-0753` found three valid-looking
+saves that failed to reopen. Normalized header, variation and move number limits now
+agree with the reader. Serialization is checked before replacing a saved document.
+False SAN captures and engine continuations beyond a forced outcome are rejected.
+44 focused tests passed in 0.930 s with 96% branch-inclusive coverage over seven
+domain and persistence modules (`study-cov3.log`, `study-cov3-report.txt`).
+The offscreen board, native verification, packaging and release gates remain open.
+
+## Phases 8–11 · Local study board
+
+Commit `85cf94f` is the document model baseline. The new `run_study.bat` window
+adds a legal board, English and Turkish controls, keyboard and pointer input,
+two themes, FEN, history and game files, reference examples, an optional
+evaluation bar, ranked candidates and a read-only principal variation viewer.
+One engine produces the complete White-perspective display. A custom engine
+selection lasts only for the current study process. The existing practice
+launchers remain available.
+
+Independent review evidence is in `study-qt-cd2512-0822` and
+`study-review-35b0ec`. Saving while reopening the same document previously
+loaded stale bytes. Close during a read could prompt twice or adopt cancelled
+content. An obsolete cleanup error could replace a checkmate result. Those
+interleavings have regression tests. Escaped header tooltips and scrollable
+plain annotations keep PGN text out of rich UI markup and within the sidebar.
+Review also exposed an exchanged back rank mistaken for a new theme and
+overlapping promotion indicators. Automatic learning now requires matching
+opposite-color silhouettes. A newly learned set in an image requires review.
+The label placement tests protect shifted arrowheads. All 240 targeted marker
+layouts passed the independent geometry probe (`marker-check2/report.log`).
+
+The [study image retest](benchmarks.md#offscreen-study-board) recovered 40
+unique orientations and ten orientation prompts, with 30/30 negative
+rejections. The prior 72-sequence matrix again recognized 288/288 transitions
+(`vision-grid5.json`). Offscreen widget images are in `studio06`. The first
+full run exposed a missing import in the practice status message
+(`studio-all1.log`). After correction, 180 passed and one symlink-privilege test
+was skipped in 73.397 s on Windows x64 Python 3.15.2 with Stockfish 19. Overall
+branch-inclusive coverage was 90% rounded across 27 modules
+(`studio-all2.log`, `studio-all2-report.txt`). This count includes the installer
+module at 55%, with child-process execution outside the coverage sampler.
+Ruff passed on the 16 new UI, test and render files. The wider lint pass,
+dependency review, desktop packaging, five-version retest and final QA remain.
+
+## Phase 12 · Local executable selection and font sources
+
+The study milestone is `e16040a`. Reproduction in `saved-engine1.log` showed
+that choosing a practice source could run an executable from mutable settings.
+The previous path now only seeds the explicit local file picker. The three windows
+recognize the packaged Stockfish path and keep its pinned hash on reselection.
+The offscreen fallback also trusted an environment-supplied Windows directory
+(`font-probe1.log`). It now queries Windows directly and excludes reparse points.
+Qt 6.12.1 remains affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt).
+We restrict loaded fonts and require a patched Qt or a documented residual-risk
+decision before release. The OSV query returned no IDs for 12 Python package/version
+pairs. Its scope excludes some bundled native components. Evidence is in
+`upstream/osv-{query,response}.json`, `selection-guard1.log` (92 passed)
+and `font-guard1.log` (57 passed, overlapping suites). No desktop install was run.
+
+## Phases 1, 9, 11, 14 · Independent chess review
+
+Review at `532ce60` found two histories that failed to reopen after a reread
+lost a fivefold repetition or a halfmove clock, an impossible en passant
+predecessor, impossible material, ambiguous duplicate variations and adjacent
+numeric result tokens. See `fidelity-532ce60-0913`, `chess-review-red1.log`
+and `chess-review-added1.log`. The corrected writer preserves the verified
+stack, checks both plies and starts a new section only for compatible fresh
+evidence. It preserves literal FEN targets. The historical interval test now
+uses a playable rook position with the same text assertion. Its original
+bare-kings case checks that a post-draw move cannot alter memory or disk.
+
+The text and image paths now share material checks. The selected RAV survives
+backtracking through identical moves. A terminal first ply overrides an
+inconsistent engine estimate before ranking. Under
+[FIDE articles 5.2.2 and 9.6](https://handbook.fide.com/chapter/E012023),
+the app handles automatic draws, distinguishes claims and proves a narrow
+class of locked king-and-pawn positions dead. A separate exhaustive test
+visited 1,152 reachable states of one wall. General dead positions and
+historical reachability of arbitrary diagrams remain outside this proof.
+
+Offscreen Windows x64 Python 3.15.2 runs passed 118 tests
+(`chess-review-green2.log`) and 48 with the additional graph and ranking cases
+(`chess-wall-enumeration1.log`). Coverage of seven domain and persistence
+modules reached 96% including branches in 98 tests (`chess-cov4`).
+These suites overlap. Packaging and final full-suite evidence follow separately.
+
+## Phases 12–14 · Portable build tooling
+
+The chess milestone is `ee74f63`. The [offline Windows builder](windows.md)
+locks 23 inputs by hash. The MSVC/NMake build excludes Intel IPP and FFmpeg
+after independent redistribution review. Early builds exposed missing math
+constants, an omitted DLPack header and eleven embedded private paths.
+Two clean builds (`ocv8`, `ocv9-Temiz ikinci`) produced identical 6,505,984-byte
+modules with SHA-256 `1cfd8f3e357f6f61e866c6937b220ee2fb6ab846b4d582d6d3b7ac8ae43b6e74`.
+Keep the optional type-stub warning in the compile logs. The reduced
+module matched the 72-sequence corpus (288 moves, seven negatives) and
+the study-widget corpus (40 unique, ten prompts, 30 rejected negatives).
+See `lean-8-vision-first.json` and `lean-8-study-first.json`.
+
+The initial launcher left both diagnostic children alive briefly after an
+induced parent exit. With the private Windows job, neither was alive after
+100 ms (`launcher-abort01.log`, `launcher-control03.log`). The offscreen
+stage verified 334 files before and after a real depth-10 engine diagnostic
+(`stage4.log`). The first source selection test rejected the extensionless
+license. The corrected run passed 25 packaging tests in 0.141 s
+(`windows-stage-test3.log`). Distribution rights, signing, native desktop
+and clean-system installation remain open. No executable was published.
+
+Two offscreen stability runs remain in progress in separate private copies.
+`soak-7ee615d/measurements.jsonl` covers synthetic tracking for a planned
+22 h 30 min. `study-soak-ee74f63/measurements.jsonl` covers the embedded
+study sample for a planned 20 h 30 min. Neither constitutes a 24-hour test
+or a test of any later revision.
+
+## Phase 13 · Independent review of the first standalone sample
+
+At `bdd9e00`, a clean checkout build and a separate rebuild from its source
+companion produced identical ZIP checksums (`bdd9e00-01/review.json` and the
+Unicode-path sibling). **Superseded sample**. Review found an undeclared
+dependency on the host's Concurrency Runtime, a partial cache file on disk
+failure and missing CPython notices. See `portable-review-0e9d3a7b`,
+`dep-red1.log` and `msvc-redist-1.log`.
+
+The repaired build selects a matched hash-pinned VC145 runtime family from
+the installed build tools and drops Tcl's unused libtommath. All six DLLs
+had valid Authenticode signatures here. The embedded workload confirmed
+all six load from the package itself. DUMPBIN found no unresolved ordinary
+or delayed dependencies across 71 native files (`stage5/checks/imports.json`,
+`stage5/checks/embedded.log`). CPython HACL* and macholib notices were
+verified. Cache publication is exclusive and follows synchronization and
+verification. Thirty tests passed in 0.313 s (`windows-stage-test4.log`).
+The independent reviewer reran the six cache tests and confirmed the previous
+payload fails the new import check. Clean-host, signing, Qt source match
+and distribution rights remain open.
+
+## Phase 13 · Windows Installer
+
+`4ec95d9` is the verified portable input for **superseded** installer
+prototypes. The first two file-only MSI builds had identical digests. A
+reviewer verified extracted files and found eleven defective table variants
+that escaped the first audit. Microsoft SDK 10.0.26100.0 validation of a
+copy identified 22 errors and 670 warnings, including missing error and
+files-in-use UI. The installed SDK supplied a signed cabinet. A private
+registration-free IValidate host ran its ICE checks with UI disabled.
+The first console attempt lacked registered COM. A sandboxed run had
+100 service-access errors and was discarded as a validation result. See
+`ice-01` through `ice-03` and `msi-independent-ffc4c191`.
+
+Revised `msi-03` validated 334/334 files, 27 populated tables, 46 file
+versions, 288 file hashes and 81 empty-directory removal rules. The reviewer
+confirmed rejection of all eleven mutations. `ice-04` completed 104 checks
+with zero errors, 334 per-user ICE91 and six advertising ICE84 warnings.
+See `read-msi03` and `msi-recheck-5d2f00c0`. Later changes rejected three
+special folder aliases and the old source archive missing the MSI recipes
+(`msi-unpaired-old.log`). Both tools import without site packages. All 44
+packaging tests passed in 2.614 s (`msi-pack3.log`).
+
+Rebuild all three artifacts from one revision. Test the [disposable guest
+checklist](windows.md#disposable-windows-acceptance) before any delivery.
+There is no observed Windows installation, repair, removal or upgrade here.
+
+## Phase 14 · Study result boundary
+
+`a313307` paired a 221-file source companion with its 334-file portable
+tree. Both installer tools ran from the companion under CPython 3.11
+with site packages disabled. All 334 MSI members matched, including
+46 versioned files. See `a313307-01/review.json`, `a313307-msi/installer.json`
+and `a313307-read/verified.json`. These are interim packaging results.
+
+A direct study controller request bypassed worker validation for positions
+reporting forced outcomes. Extra material, a nonzero halfmove clock after
+a double push and a null-move history each produced a false draw. Study
+now verifies the diagram and the supporting history before publishing a
+terminal snapshot. Diagram-only exploration still classifies hypothetical
+continuations of a dead position. One early fix broke that exhaustive test.
+The unchanged test and new regressions passed in the 79-test retest
+(`study-inconsistent-red.log`, `study-inconsistent-green.log` and
+`study-inconsistent-green2.log`, 4.704 s for the final run).
+
+### Source setup recovery
+
+Closing the log pipe just after rename left the old environment in a
+backup. A disposable environment created with `--system-site-packages`
+was also accepted for verification. Both are reproduced in
+`install-print-failure-red.log` and `installer-inherited-1.log`. Moved
+the rename into the recovery block. Require one explicit isolated
+`pyvenv.cfg` for reuse. Bootstrap with the standard library only.
+An inherited fixture was refused before probing while the isolated 3.11
+environment proceeded to the probe (`installer-inherited-post.log`).
+`installer-after1.log` recorded 27 passes and one symlink privilege
+skip in 27.764 s. Coverage of `install.py` reached 95% with branches.
+The test directory uses only synthetic dependencies and private environments.
+
+### Search output, cleanup and recorded evidence
+
+`4c5f9f2` includes the source setup repair. An independent review found
+mixed MultiPV sweeps, an omitted mating bestmove, a lost reference after
+manual shutdown timeouts, cancellation during snapshot creation and a
+detached illegal history. See `uci-fidelity-a313307-1021`,
+`uci-iteration-red.log`, `manual-ownership-red.log` and
+`invalid-prefix-red.log`. The shutdown failure is a simulated loss of
+ownership. A live leak was not demonstrated.
+
+The engine now breaks sweeps at invalid rank-one records, includes proven
+mate, checks cancellation before displaying output and retains one-shot
+sessions until exit. A manual retry uses the shared asynchronous closer.
+On 90 new Stockfish 19 searches at ten positions, three time limits and
+three strengths, 81 returned three scored lines and nine returned the
+single legal move. All PVs replayed and the engine exited zero
+(`case-sweep-1.log`). The independent reviewer rechecked all five fixes,
+including a second close timeout, then found a normalized castling field
+could hide a malformed root in incremental validation. Raw root checks
+now precede prefix reuse. `history-uci-covered.log` recorded 140 passes in
+19.037 s and 96% branch-inclusive coverage over analysis, engine, game
+history, notation, positions, study and study engine. See also
+`uci-review-4c5f9f2-1038` and `initial-rights-cache-red.log`.
+
+### Depth cutoff and process measurements
+
+The [measurements](benchmarks.md#offline-study--windows-x64--2026-12-25)
+cover six fresh study processes at `ee8e496` and a separate engine check.
+In `rank-check01.log` a new best move at depth 13 left two lines despite a
+complete prior depth. The trace in `depth-diagnostic1.log` reproduced the
+cutoff. Study now uses the last fully comparable set and practice preserves
+the latest choice. The recorded failure in `sicilian-red.log` passed along
+with 61 related tests in 22.333 s. See `sicilian-green.log` and
+[90 post-fix searches](evidence/engine-sweeps.json). `study-perf-source01.log`
+retains the failed instrumentation attempt. `study-perf-source02` contains
+the six verified trials. Neither run measured a physical desktop.
+
+### Qt provenance
+
+`ab5ffdd` contains the ranked study fallback and its benchmarks.
+[Windows SDK comparison](windows.md#optional-qt-verification) at this
+checkpoint verified 33 publisher signatures and 13 pairs of signed
+content. The 20 wheel files match the interim portable payload. All
+24,392 inventoried source files outside 49 documented metadata
+differences matched directly or with Windows line endings. The three
+synthetic audit controls passed. Local evidence is in `qt-sdk-audit2`,
+`qt-inventory-tests1.log`, `qt-sdk-lock-evidence.log` and
+[qt-sdk.json](evidence/qt-sdk.json). Qt Base, SVG and Image Formats have
+stronger provenance. The Qt advisory, binding build inputs and actual
+distribution rights remain open.
+The overlapping package suite passed all 47 checks in 1.475 s
+(`qt-coverage-close.log`). No package was installed.
+
+### Visibility and recovery
+
+At `c602be6` a covered frame could vote for a legal move. Of 120
+[interruption sequences](benchmarks.md#obstruction-and-recovery), 37
+advanced under cover and 20 could not calibrate. Both the development
+wheel and reduced OpenCV now pass all 120. Each observation has to pass
+the same grid, visibility and piece checks. Both builds also reproduced
+72 tracking cases, 288 moves, seven negative controls, 40 uniquely
+oriented study images, ten orientation prompts and 30 rejections.
+Focused offscreen verification passed 75 tests, 91% branch-inclusive
+coverage across five vision modules (`vision-confirm1.log`,
+`vision-confirm1-report.txt`, `lean-8-*-occluded.log`). The independent
+reviewer's JPEG and badge regressions are covered. A separate false
+opening learned from symmetric rook and knight exchanges can contaminate
+future imports. Isolate provisional profiles before accepting the UI.
+
+### Reference integrity and offline calibration
+
+`4177fba` contains the two-observation visibility check. On that revision,
+a legal 24-ply sequence with both pairs of rooks and knights exchanged
+silently became a new game, including castling rights. Tracking now holds
+unfamiliar pieces for a deliberate reference. Study requires checking the
+image after any edit. Both applications ignore inferred caches, keep previous
+history and can import an explicit starting image in either orientation.
+The Images settings page works without capture. Both entry points check the
+previous profile before replacing it. An unrecognized set still depends on
+an accurate user-supplied opening.
+
+The independent audit reproduced the problem and verified both orientations,
+cache isolation, cancellation, JPEG quality 83 and a four-ply resumption with
+en passant (`vision-trust-review-6625f5`). It also identified a second explicit
+import that overwrote a correct profile. The regression failed in both
+orientations (`reference-override-red.log`). After correction, 105 checks
+passed with 90% branch-inclusive coverage of nine modules
+(`theme-override-final1.log`). The follow-up focus test and 55 overlapping
+checks passed after repeated scans stopped hiding the active button
+(`focus-theme-red1.log`, `theme-focus-final2.log`). The first combined command
+also misspelled the language test module. Corrected runs include `test_language`.
+The calibration controls were rendered offscreen at four scales from 100%
+through 200% (`ui-calibration*`). Native interaction remains pending.
+Investigate dark notifications that resemble the underlying ink and compact
+labels covering part of a bishop in the 960 × 458 study view.
+
+### Orientation of an unfamiliar reference
+
+`018e5b3` fixed stale cache reuse. The independent reviewer then
+demonstrated that brightness alone could turn 1. Nf3 d5 into 1. e4 Nc6
+if the custom White artwork was darker. The local reproducer failed in
+both orientations (`inverse-red1.log`). An unfamiliar explicit import now
+needs a one-time bottom-side confirmation on the actual crop. A conflict
+with the supported lighter White convention fails closed. Settings also
+offers deliberate recalibration for a mislabeled reference. The new marker
+ignores earlier implicit and development v1 caches. See
+[recognition](architecture.md#recognition-contract) for the limits.
+110 tests passed at 90% branch-inclusive coverage across ten modules
+(`theme-choices1.log`). After a failing v1 profile probe, 36 related
+checks passed, including cancellation by Return and recovery without
+rereading replaced pixels (`legacy-theme-v1-red.log`,
+`orientation-provenance2.log`, `ui-side150/reference-side.png`).
+Dark notification and compact layout probes continue.
+
+### Notification recovery and timing
+
+`a56e436` contains the reference-side guard. A separate reviewer probe
+showed a dark circular badge could pass for a piece. Five affected piece
+types failed the local control (`dark-badge-red.log`). In a new 120-case
+matrix, 50 moves were confirmed while obstructed. Seven existing tests
+caught sparse endgame regressions in the first correction
+(`dark-badge1.log`). The retest passed all 95 focused checks, both
+120-sequence obstruction matrices, all 288 moves in 72 location cases,
+seven negative controls and the 80 study images with unchanged prompt
+counts (`dark-badge2.log`, `badges2.json`, `visibility-extra2.json`,
+`vision-badges2.json`, `study-badge2.json`). The smaller OpenCV build
+also passed the new 120-case matrix. See the
+[cost and raw timings](benchmarks.md#cost-of-the-visibility-checks).
+The three slow UCI responses did not recur over 80 traced searches.
+Next measure whether the foreground medians and color reductions can
+be consolidated without changing a feature or a recognition decision.
+
+### Batched features
+
+`6294d3c` was archived as `ink-controlled`. Batched edge samples,
+RGB reductions and the area precheck produced byte-identical arrays
+or identical rejections in all 436 comparisons. The first alternating
+timing experiment included repeated template construction. With identical
+prepared banks, every one of 40 pairs was faster for each workload.
+[Raw data and caveats](benchmarks.md#batching-square-samples) accompany
+the original and corrected timings. Local scripts are preserved in
+`ink-diagnostic-scripts`. All 111 focused tests passed, with 92% over
+five modules including branches (`edge-median-coverage1.log`).
+The compact candidate layout and final package checks remain.
+
+### Compact board and move selection
+
+`593c143` obscured the Italian study pieces at short heights and covered
+four arrow endpoints in a long-score stress run. The first layout trial
+still obscured seven endpoints. Prioritizing endpoints over distance,
+using space on open files and trimming padding resolved all seven.
+Selecting a piece clears study arrows until deselection, with no change
+to the bar or side panel. All 34 board and study UI tests passed
+(`label-final1-green.log`). The [paired checks](benchmarks.md#candidate-labels-on-compact-boards)
+matched every input before comparison. Raw files use `labels-eval-*.json`.
+Offscreen grids are in `label-grid1`. Long labels on small boards can still
+cover pieces. Check the height of the position and line dialogs next.
+
+### Position confirmation and short displays
+
+Six failing subcases in `short-screen-red2.log` reproduced stale previews
+and dialog sizes larger than a simulated 770 × 440 client area. A shared
+display constraint and a pending state keep controls accessible in both
+languages. Invalid edits hide the old position. The reader no longer imports
+widgets or SVG rendering (`import-boundary-after.log`). All 36 focused UI
+tests passed. The wider run exposed a separate outdated shutdown fixture
+(`short-dialogs-all1.log`). See `short-dialogs-green1` for offscreen examples.
+Native frame and accessibility checks still require a dedicated desktop.
+
+The GUI smoke test waited eight seconds for a search on an unknown
+synthetic set. A probe confirmed `CONFIRM` and zero starts. The test
+now checks that refusal, supplies a separate flipped reference and
+drives an observed tick before closing during real analysis. Both
+shutdown paths still require a joined worker, a child exit code of
+zero and no stale overlay. All 95 checks in the expanded run passed
+(`smoke-trust-red1.log`, `short-dialogs-all2.log`). Independent review
+uses the immutable `3849e29` runtime snapshot in `acceptance-3849`.
+
+### Static checks and lifecycle fixtures
+
+Ruff reported 68 findings. Local import order, adjacent-coordinate iteration,
+test formatting and the explicit offscreen guard now pass without exclusions.
+`quality-ast1.log` compares the syntax before and after cleanup. The three
+optional Windows QA wheels passed an offline pip hash check. Of 89 checks,
+85 passed, one required symlink privilege and three used uncalibrated
+synthetic pieces. An explicitly tagged opposite-side reference now exercises
+the intended worker states. All 24 focused checks passed on retry
+(`quality-regress1.log`, `quality-regress2.log`). A full matrix remains.
+Independent review confirmed the root validation fix and identified incomplete
+score ordering, false rewinds and obstructed underpromotions for correction.
+
+### Partial engine scores
+
+Independent review at `3849e29` found that an absent third score let
+an automatic draw outrank a known advantage. Another probe produced an
+impossible terminal result from a playable root. All 22 failing subcases
+were reproduced. Exact scores sort in their available slots, a proven
+first-move mate retains priority and a contradictory mate-zero row
+cannot certify a sweep. The selected practice move keeps its own score.
+All 76 focused checks passed (`partial-score-red1.log`,
+`partial-score-green1.log`). Next address ambiguous replay history.
+
+### Recorded-game rewinds
+
+The independent reviewer saved a fabricated `2. Ng1 Ng8` after rewinding
+`1. Nf3 Nf6`. Four cycles reached a false fivefold draw. Four navigation
+regressions failed and two additional tests caught premature recovery after
+one clear sample. The tracker now detects prior placements after gaps,
+skipped pairs and contradictory intermediate frames. The UI suspends until
+two clear observations or an explicit correction. All 107 focused checks
+passed, including genuine single-ply repetitions, flipped rewinds, stored
+history and ordinary two-ply catch-up (`navigation-red1.log`,
+`resume-red1.log`, `navigation-green2.log`). Check obstructed piece identities
+next. Original evidence is in `vision-check-3849-09158378`.
+
+### Obstructed promotions and clean rooks
+
+An independent capture-free test produced a saved `1...b1=N` for a bishop.
+The new tests reproduced 21 failing subcases across import, history, two
+orientations, compressed or repeated icons and unobstructed rooks. Thin
+matching strokes on a different square can now corroborate a rook's flat
+interior. The classifier checks the separation of competing scores and
+the central pattern of dark strokes. Trial one still confirmed 22 covered
+white pieces. Both directions of the added white-rook regression failed
+before the final adjustment. All 139 focused checks and all 320
+[promotion scenarios](benchmarks.md#promotions-under-cover) passed.
+The 271 px compressed sage example still needs a better source image.
+Raw logs include `piece-identity-red1.log`, `promotion-white-red2.log`,
+`piece-identity-cross3.log` and `promotions-identity3.json`.
+Review the final tracker independently and repeat the release checks
+against the selected source and embedded runtime.
+
+### Rapid backward navigation
+
+On `8dbae60` the Windows 3.15.2 offscreen run recorded 319 passes, a
+directory-symlink privilege skip and 92.95% combined branch and statement
+coverage over 28 runtime modules (`all-8dba.log`). The reviewer verified
+the earlier fixes but reproduced a spurious `2...Nb8` during rapid
+backward steps. The tracker discarded one-frame votes and forgot that
+they showed earlier positions. It now records a possible rewind across
+interruption, obstruction, a replacement vote and a single returning
+frame. The last verified board still needs two clear samples. Five red
+subcases and a normal short forward sequence were exercised. All 98
+focused checks passed (`brief-frames-red2.log`, `brief-frames-green1.log`).
+A jump that looks exactly like a legal single move with no conflicting
+observation can remain indistinguishable. Next check marks near the edge
+of very similar custom pieces. See `vision-recheck-8dba-488e1334`.
+
+### Fine details on custom pieces
+
+The geometric promotion dot changed a draw to a rook ending and wrote
+the wrong move to disk. The two added tests reproduced 13 failures
+(`custom-dot-red1.log`). Close symbol scores now require local outline
+agreement. All 144 focused tests passed (`custom-dot-cross1.log`).
+The [edge test](benchmarks.md#similar-custom-pieces) went from 28 to
+176 correct recovery scenarios, including 64 previously incorrect
+promotion identities. The full cross-version and packaging runs remain.
+
+### Immediate mate reports
+
+Review at `46d9bfd` verified partial ordering, invalid roots, terminal
+draws and a saved branch with en passant, castling and underpromotion.
+A deliberately malformed peer reported mate in one for e4 from the
+starting position. Nine failing subcases were reproduced. The score
+collector now verifies immediate mate from the mover's perspective
+before accepting a complete sweep. The opposite perspective and actual
+mate remain covered. All 98 focused tests passed (`mate-one-red1.log`,
+`mate-one-green1.log`). No such defect was observed in Stockfish itself.
+
+### Documentation and reproducible checks
+
+The [study example](evidence/study-preview.json) used the actual engine at
+depth 16. An offscreen render of the Qt widgets at `8dbae60` recorded 44
+PNG files across 100%, 125%, 150% and 200% scaling. Selected views received
+visual review, including both orientations, themes, languages and dialogs.
+The review included all three examples linked in the README. The private
+records are `screenshot-review1.json` and `screenshot-input-check1.log`.
+Native desktop validation remains open.
+
+The release notes, technical notes, English and Turkish guide, security
+policy and contributor guide now describe the candidate. GitHub private
+reporting was disabled at the read-only check. The five-minor workflow adds
+lint on 3.15 only. The isolated equivalent using the cached pinned wheels
+passed locally (`ci-qa-1.log`). Of 107 local links across 13 Markdown files,
+none were unresolved (`docs-links1.log`). PowerShell parsed 13 examples
+and workflow blocks. No hosted run or change to repository settings occurred.
+Next verify domain edge cases and seal a candidate for the complete matrix.
+
+### Pawn origins
+
+FEN and PGN accepted impossible 32-piece diagrams that practice rejected.
+Both paths accepted a doubled pawn with no opposing piece missing. The
+shared check now constrains starting files, captures, ranks and the last
+double push. The initial four tests produced 24 failing subcases
+(`pawn-red1.log`). The five focused tests include 1,760 comparisons with
+an independent enumeration. All 115 affected checks passed
+(`pawn-cross2.log`). All 5,660 seeded legal positions remained valid.
+The [paired comparison](benchmarks.md#pawn-validation) measures an extra
+11.7 microseconds per position overall. Historical reachability remains
+outside the validation contract.
+
+### Independent rechecks and image diagnostics
+
+The two independent rechecks matched `23070d2` for the runtime files.
+The vision reviewer verified four rapid rewind cycles, six marked
+promotions, clean recovery and both pawn controls
+(`vision-check-46d9-b168eaa8`). The rules reviewer verified underpromotion
+mate versus stalemate, both score perspectives, 16 promotion branches
+after en passant, study round trips and four hidden Qt cases
+(`review-study-23070d2-1325`). No live data or native desktop was used.
+
+A remaining image diagnostic attributed a mark on g8 to b1 or f1 from
+the final failed orientation or theme. Four failing subcases reproduced
+this. An uncertain candidate now gives a general recovery message in
+both languages. A specific orientation and single set retain the square.
+All 114 affected tests passed (`unclear-red1.log`, `unclear-green1.log`).
+Five fresh offline source installations and five reuse attempts passed
+with the earlier setup inputs (`matrix2`). The two oldest Python versions
+brought older pip from ensurepip. Review those advisories before sealing.
+
+### Source installer and project isolation
+
+The expanded [OSV check](evidence/osv-pip-review.json) covers 14 pairs.
+Six distinct advisories matched pip 24.0 and 25.0.1. The source setup
+pins pip 26.3.1 and setuptools 84.2.1 before building chess. The bootstrap
+still requires trusted inputs. The reviewer confirmed the two wheels
+and tested the backend independently (`pip-review-a9da4209`).
+
+An offline dry run reported a planned upgrade from 24.0 while setup
+claimed the environment matched (`pip-reuse-red1.log`). The check now
+requires a supported report with an empty plan for both pin files.
+A Python 3.11.9 rehearsal forced an unavailable package, restored all
+five recorded hashes, upgraded to 26.3.1 with a preserved backup and
+reused the result (`prep-pip-upgrade1/stages.txt`). A PowerShell
+harness initially misbound a log argument. Verification resumed from
+the intact rollback before proceeding.
+
+An independent fixture saw a synthetic foreign module directory and
+46 cache files. Both practice launcher tests also picked up a foreign
+cache prefix. The setup process now clears those paths and inherited
+pip build controls. The launchers align with Study's isolation flags.
+Ten failing installer checks, two failing launcher subcases and three
+additional configuration failures preceded the fixes. The final focused
+suite had 44 passes and one directory-symlink privilege skip
+(`setup-env-green1.log`). Repeat the five local source installs before
+sealing the standalone build.

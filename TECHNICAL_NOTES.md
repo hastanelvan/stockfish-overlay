@@ -166,6 +166,16 @@ trackers from the setup process before invoking a build backend. All
 three launchers ignore Python environment overrides, exclude user site
 packages and disable bytecode writes.
 
+The [five-version setup record](docs/evidence/source-setup.json) covers
+Windows x64 Python 3.11.9, 3.12.10, 3.13.17, 3.14.10 and 3.15.2. The
+two setup runs per version used offline local inputs, separate working
+directories with Turkish characters, spaces, parentheses, `&` and `!`,
+and an empty destination for each first installation. The test supplied
+conflicting module, cache and build variables referring to a disposable
+neighboring directory. No such directory was created. Logs and timing
+include normal installation work and Windows file scanning. These are
+source installations. Windows Installer requires separate verification.
+
 A matching environment must report an empty offline installation plan
 for both lists and pass `pip check` and imports. A successful dry run with
 proposed changes is insufficient. Setup preserves an outdated environment in a

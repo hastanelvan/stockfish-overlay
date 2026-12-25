@@ -26,8 +26,11 @@ determine release readiness.
 | 15 · Release | Reconcile documentation with artifacts, checksums, measurements and open risks. Prepare local commits only. Report each unverified gate. |
 
 Measurements precede optimization. Study and presentation depend on the state and engine contracts.
-Security review and independent testing run throughout. The following notes preserve the earlier
-quality work and describe its historical scope.
+Security review and independent testing run throughout. The [engineering log](docs/engineering-log.md)
+records the evidence leading up to candidate qualification. See the [architecture](docs/architecture.md),
+[measurements](docs/benchmarks.md), [security findings](SECURITY.md),
+[third-party notices](THIRD_PARTY_NOTICES.md) and [Windows acceptance procedure](docs/windows.md)
+for the remaining gates. The following notes preserve the earlier quality work and its historical scope.
 
 ## v0.2.0 engineering quality update
 
