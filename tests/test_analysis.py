@@ -174,6 +174,57 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual([line.depth for line in result.lines], [13, 13, 13])
         self.assertEqual(result.recommended.evaluation.cp, 28)
 
+    def test_broken_first_row_breaks_the_sweep_but_telemetry_does_not(self):
+        board = chess.Board()
+        old = ('e4', 'd4', 'c4')
+        new = ('b3', 'Nf3', 'g3')
+
+        def row(rank, san):
+            score = chess.engine.PovScore(chess.engine.Cp(100 - rank), True)
+            return dict(depth=10, multipv=rank, pv=[board.parse_san(san)], score=score)
+
+        for pv in (None, [], [chess.Move.from_uci('e2e5')], [chess.Move.null()]):
+            with self.subTest(pv=pv):
+                iteration = Iteration(board, 3)
+                for rank, san in enumerate(old, 1):
+                    iteration.add(row(rank, san))
+                broken = row(1, new[0])
+                if pv is None:
+                    broken.pop('pv')
+                else:
+                    broken['pv'] = pv
+                iteration.add(broken)
+                for rank, san in enumerate(new[1:], 2):
+                    iteration.add(row(rank, san))
+                best = board.parse_san('e4')
+                iteration.finish(best)
+                self.assertEqual(tuple(line.san for line in iteration.snapshot(best, 3).lines), old)
+                for rank, san in enumerate(new, 1):
+                    iteration.add(row(rank, san))
+                    iteration.add(dict(depth=11, nodes=3000, currmove=board.parse_san('e4')))
+                self.assertEqual(tuple(line.san for line in iteration.snapshot(best, 3).lines), new)
+
+    def test_proven_mate_overrules_missing_or_bound_only_rows_for_both_sides(self):
+        original = chess.Board('7k/8/5KQ1/8/8/8/8/8 w - - 0 50')
+        for board, best, other, score in (
+            (original, 'Qg7#', 'Qf5', 'M1'), (original.mirror(), 'Qg2#', 'Qf4', '-M1')
+        ):
+            for count in (1, 3):
+                for include in (True, False):
+                    with self.subTest(score=score, count=count, include=include):
+                        iteration = Iteration(board, count)
+                        move = board.parse_san(best)
+                        iteration.add(dict(multipv=1, pv=[board.parse_san(other)], lowerbound=True))
+                        if include:
+                            iteration.add(dict(multipv=2, pv=[move]))
+                        iteration.finish(move)
+                        snapshot = iteration.snapshot(move, count)
+                        self.assertEqual(snapshot.evaluation.text, score)
+                        self.assertEqual(snapshot.recommended, snapshot.lines[0])
+                        self.assertEqual(snapshot.lines[0].san, best)
+                        self.assertEqual(snapshot.lines[0].pv, (best,))
+                        self.assertLessEqual(len(snapshot.lines), count)
+
     def test_resource_caps(self):
         class TestEngine:
             options = {

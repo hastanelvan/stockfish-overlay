@@ -108,6 +108,20 @@ def valid_diagram(board: chess.Board) -> bool:
     )
 
 
+def _state(board):
+    return board.fen(en_passant='fen', promoted=True)
+
+
+def _verify_moves(board, replay, moves):
+    for move in moves:
+        if game_outcome(replay) or move not in replay.generate_legal_moves():
+            raise ValueError(INVALID)
+        replay.push(move)
+    if _state(replay) != _state(board):
+        raise ValueError(INVALID)
+    return board
+
+
 def validate_position(board: chess.Board) -> chess.Board:
     """Check structural validity. This cannot prove historical reachability."""
     if not valid_diagram(board):
@@ -116,13 +130,39 @@ def validate_position(board: chess.Board) -> chess.Board:
         # Board.push is deliberately unchecked. UCI replays the history from
         # the root, so a plausible final diagram alone is insufficient.
         replay = validate_position(board.root())
-        for move in board.move_stack:
-            if game_outcome(replay) or move not in replay.generate_legal_moves():
-                raise ValueError(INVALID)
-            replay.push(move)
-        if replay.fen(en_passant='fen', promoted=True) != board.fen(en_passant='fen', promoted=True):
-            raise ValueError(INVALID)
+        return _verify_moves(board, replay, board.move_stack)
     return board
+
+
+def validate_transition(board: chess.Board, previous: chess.Board | None) -> chess.Board:
+    """Reuse an internally verified position for adjacent navigation and tracking.
+
+    Only an identical root and move prefix can share validation. A screen reread,
+    branch change or jump to an unrelated game starts from its own evidence.
+    """
+    if previous is None or not board.move_stack:
+        return validate_position(board)
+    if not valid_diagram(board):
+        raise ValueError(INVALID)
+    current = board.move_stack
+    known = previous.move_stack
+    delta = len(current) - len(known)
+    common = min(len(current), len(known))
+    # FEN normalizes invalid castling flags. Check the raw root before
+    # comparing representations of two otherwise identical histories.
+    root = validate_position(board.root())
+    if (
+        not -1 <= delta <= 2
+        or current[:common] != known[:common]
+        or _state(root) != _state(previous.root())
+    ):
+        return validate_position(board)
+    if delta == -1:
+        replay = previous.copy(stack=1)
+        replay.pop()
+    else:
+        replay = previous.copy() if delta else previous
+    return _verify_moves(board, replay, current[common:])
 
 
 def parse_fen(text: str) -> chess.Board:

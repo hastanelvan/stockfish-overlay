@@ -51,6 +51,28 @@ class UciLifecycleTests(unittest.TestCase):
         self.assertEqual(results[0][0]['uci'], 'g1f3')
         self.assertTrue(all(r['score'] not in ('+0.60', '+0.40') for r in results[0]))
 
+    def test_missing_first_pv_does_not_combine_same_depth_searches(self):
+        _, worker, results, errors, _ = self.launch('broken_sweep')
+        snapshots = []
+        worker.snapshot.connect(snapshots.append)
+        worker.run()
+        self.assertFalse(errors)
+        self.assertEqual([line['uci'] for line in results[0]], ['e2e4', 'd2d4', 'c2c4'])
+        self.assertEqual([line.evaluation.cp for line in snapshots[0].lines], [20, 10, 0])
+        self.assertEqual(snapshots[0].evaluation.text, '+0.2')
+
+    def test_mate_outside_partial_sweep_is_visible(self):
+        _, worker, results, errors, _ = self.launch('mate_outside_pv')
+        worker.position = chess.Board('7k/8/5KQ1/8/8/8/8/8 w - - 0 50')
+        snapshots = []
+        worker.snapshot.connect(snapshots.append)
+        worker.run()
+        self.assertFalse(errors)
+        self.assertEqual(results[0][0]['uci'], 'g6g7')
+        self.assertEqual(snapshots[0].lines[0].san, 'Qg7#')
+        self.assertEqual(snapshots[0].evaluation.text, 'M1')
+        self.assertEqual(snapshots[0].lines[0], snapshots[0].recommended)
+
     def test_crash_is_reported_without_suggestions_and_session_recovers(self):
         session, worker, results, errors, _ = self.launch('crash')
         worker.run()

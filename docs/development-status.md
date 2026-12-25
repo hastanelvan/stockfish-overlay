@@ -338,3 +338,27 @@ environment proceeded to the probe (`installer-inherited-post.log`).
 `installer-after1.log` recorded 27 passes and one symlink privilege
 skip in 27.764 s. Coverage of `install.py` reached 95% with branches.
 The test directory uses only synthetic dependencies and private environments.
+
+### Search output, cleanup and recorded evidence
+
+`4c5f9f2` includes the source setup repair. An independent review found
+mixed MultiPV sweeps, an omitted mating bestmove, a lost reference after
+manual shutdown timeouts, cancellation during snapshot creation and a
+detached illegal history. See `uci-fidelity-a313307-1021`,
+`uci-iteration-red.log`, `manual-ownership-red.log` and
+`invalid-prefix-red.log`. The shutdown failure is a simulated loss of
+ownership. A live leak was not demonstrated.
+
+The engine now breaks sweeps at invalid rank-one records, includes proven
+mate, checks cancellation before displaying output and retains one-shot
+sessions until exit. A manual retry uses the shared asynchronous closer.
+On 90 new Stockfish 19 searches at ten positions, three time limits and
+three strengths, 81 returned three scored lines and nine returned the
+single legal move. All PVs replayed and the engine exited zero
+(`case-sweep-1.log`). The independent reviewer rechecked all five fixes,
+including a second close timeout, then found a normalized castling field
+could hide a malformed root in incremental validation. Raw root checks
+now precede prefix reuse. `history-uci-covered.log` recorded 140 passes in
+19.037 s and 96% branch-inclusive coverage over analysis, engine, game
+history, notation, positions, study and study engine. See also
+`uci-review-4c5f9f2-1038` and `initial-rights-cache-red.log`.

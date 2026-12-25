@@ -1,5 +1,6 @@
 """Independent-review reproductions for irreversible moves, hidden state and forced outcomes."""
 
+import random
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +11,7 @@ import chess.engine
 from analysis import Iteration, Snapshot
 from game_history import GameHistory
 from notation import export_pgn, parse_history, parse_pgn
-from positions import legal_move, parse_fen, validate_position
+from positions import legal_move, parse_fen, validate_position, validate_transition
 from study import Study
 
 
@@ -75,8 +76,75 @@ class RecordTests(unittest.TestCase):
         self.assertFalse(self.history.unsaved)
         self.assertEqual(self.history.text, original)
 
+    def test_detached_tail_cannot_hide_an_invalid_prefix(self):
+        board = chess.Board()
+        for san in ('Nf3', 'Nf6', 'Ng1', 'Ng8') * 4:
+            board.push_san(san)
+        board.push_san('e4')
+        with self.assertRaises(ValueError):
+            self.history.record(board, 1, self.folder)
+        self.assertIsNone(self.history.path)
+        self.assertEqual(self.history.text, '')
+        self.assertFalse(self.history.unsaved)
+
 
 class BoundaryTests(unittest.TestCase):
+    def test_adjacent_navigation_agrees_with_replay_without_changing_either_stack(self):
+        rng = random.Random(5873)
+        positions = [chess.Board()]
+        for _ in range(88):
+            following = positions[-1].copy()
+            if following.is_game_over():
+                break
+            following.push(rng.choice(list(following.legal_moves)))
+            positions.append(validate_position(following))
+        self.assertEqual(len(positions), 89)
+        for prior, board in zip(positions, positions[1:], strict=False):
+            moves = board.move_stack.copy()
+            self.assertIs(validate_transition(board, prior), board)
+            self.assertIs(validate_transition(board, board), board)
+            self.assertIs(validate_transition(prior, board), prior)
+            self.assertEqual(board.move_stack, moves)
+            self.assertEqual(prior.move_stack, moves[:-1])
+            changed = board.copy()
+            changed.fullmove_number += 1
+            with self.assertRaises(ValueError):
+                validate_transition(changed, prior)
+        self.assertIs(validate_transition(positions[82], positions[80]), positions[82])
+        self.assertIs(validate_transition(positions[65], positions[3]), positions[65])
+
+    def test_changed_root_branch_and_forced_outcome_invalidate_reuse(self):
+        first = chess.Board()
+        first.push_san('e4')
+        variation = chess.Board()
+        variation.push_san('d4')
+        self.assertIs(validate_transition(variation, first), variation)
+        different = chess.Board()
+        different.fullmove_number = 9
+        different.push_san('e4')
+        self.assertIs(validate_transition(different, first), different)
+        dead = chess.Board('7k/8/8/8/8/8/R7/K7 w - - 149 80')
+        beyond = dead.copy()
+        beyond.push_san('Ra3')
+        beyond.push_san('Kg7')
+        with self.assertRaises(ValueError):
+            validate_transition(beyond, dead)
+        with self.assertRaises(ValueError):
+            validate_transition(chess.Board(None), first)
+
+    def test_normalized_fen_does_not_hide_invalid_castling_at_the_root(self):
+        previous = chess.Board()
+        board = previous.copy()
+        board.castling_rights |= chess.BB_A3
+        board.push_san('e4')
+        self.assertTrue(board.is_valid())
+        self.assertFalse(board.root().is_valid())
+        self.assertEqual(board.root().fen(), previous.fen())
+        with self.assertRaises(ValueError):
+            validate_position(board)
+        with self.assertRaises(ValueError):
+            validate_transition(board, previous)
+
     def test_every_reachable_continuation_of_the_wall_is_mate_free(self):
         # Independently enumerate the reachable king pairs using legal
         # move generation alone. Ignore clocks and repetitions to allow

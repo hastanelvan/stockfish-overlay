@@ -5,11 +5,12 @@ from __future__ import annotations
 from enum import Enum
 
 import chess
-from PySide6.QtCore import QObject, QThread, QTimer, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from analysis import Snapshot
 from engine import Analyzer, EngineBinary, EngineSession
-from i18n import Message
+from engine import EngineCloser as _Retire
+from positions import validate_transition
 from preferences import Options
 
 
@@ -22,19 +23,6 @@ class Phase(Enum):
     TERMINAL = 'Game over.'
     ERROR = 'Engine unavailable'
     STOPPING = 'Finishing analysis…'
-
-
-class _Retire(QThread):
-    def __init__(self, session):
-        super().__init__()
-        self.session = session
-        self.error = None
-
-    def run(self):
-        try:
-            self.session.close()
-        except Exception as error:
-            self.error = Message('Engine shutdown error: {}', error)
 
 
 class StudyEngine(QObject):
@@ -68,7 +56,9 @@ class StudyEngine(QObject):
             return
         self._cancel()
         try:
-            snapshot = Snapshot.terminal(board, verify_history=True) if board is not None else None
+            if board is not None:
+                validate_transition(board, self.board)
+            snapshot = Snapshot.terminal(board) if board is not None else None
         except ValueError:
             board = None
             snapshot = None

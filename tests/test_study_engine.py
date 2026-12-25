@@ -198,6 +198,21 @@ class EngineControlTests(unittest.TestCase):
         self.assertEqual(self.control.phase, Phase.UNAVAILABLE)
         self.assertIsNone(self.control.snapshot)
 
+    def test_nonterminal_tail_does_not_hide_prior_automatic_draw(self):
+        board = chess.Board()
+        for san in ('Nf3', 'Nf6', 'Ng1', 'Ng8') * 4:
+            board.push_san(san)
+        board.push_san('e4')
+        self.assertIsNone(board.outcome())
+        with self.assertRaises(ValueError):
+            Snapshot.terminal(board, verify_history=True)
+        for binary, paused in ((None, False), (self.binary, True), (self.binary, False)):
+            with self.subTest(binary=binary, paused=paused):
+                self.control.request(board, binary, self.opt, paused=paused)
+                self.assertEqual(self.control.phase, Phase.UNAVAILABLE)
+                self.assertIsNone(self.control.board)
+                self.assertTrue(self.control.idle)
+
     def test_cancellation_during_validation_prevents_start(self):
         session = MagicMock()
         worker = Analyzer(self.board, self.binary, 0.1, session)

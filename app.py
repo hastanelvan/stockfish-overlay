@@ -9,19 +9,13 @@ import sys
 from pathlib import Path
 
 import chess
-from engine import (
-    Analyzer, EngineSession as EngineSession, human_move as human_move, last_capture,
-    strength_options as strength_options,
-)
-from i18n import InterfaceLanguage, Message
-from positions import legal_move, parse_fen
-from release_info import bundled_engine, selected_engine
 from PySide6.QtCore import QPoint, QPointF, QRect, QSettings, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -30,10 +24,21 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
-    QDoubleSpinBox,
     QVBoxLayout,
     QWidget,
 )
+
+from engine import (
+    Analyzer,
+    EngineCloser,
+    last_capture,
+)
+from engine import EngineSession as EngineSession
+from engine import human_move as human_move
+from engine import strength_options as strength_options
+from i18n import InterfaceLanguage, Message
+from positions import legal_move, parse_fen
+from release_info import bundled_engine, selected_engine
 
 
 class StrengthChooser(QComboBox):
@@ -204,6 +209,8 @@ class MainWindow(QMainWindow):
         self.overlay = Overlay()
         self.picker: RegionPicker | None = None
         self.worker: Analyzer | None = None
+        self._closer: EngineCloser | None = None
+        self._close_when_idle = False
 
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -349,6 +356,10 @@ class MainWindow(QMainWindow):
         return parse_fen(self.fen_entry.text())
 
     def analyze(self):
+        if self.worker is not None and self.worker.isRunning():
+            return
+        if not self._release_engine():
+            return
         path = self.engine_path.text().strip().strip('"')
         if not Path(path).is_file():
             QMessageBox.warning(self, self.language.text('Stockfish not found'), self.language.text('Select the Stockfish executable first.'))
@@ -360,8 +371,6 @@ class MainWindow(QMainWindow):
             board = self._input_board()
         except ValueError as exc:
             QMessageBox.warning(self, self.language.text('FEN error'), self.language.text(exc))
-            return
-        if self.worker is not None and self.worker.isRunning():
             return
         self.clear_result()
         self.analyze_button.setEnabled(False)
@@ -377,10 +386,42 @@ class MainWindow(QMainWindow):
         self.worker.start()
 
     def analysis_finished(self):
-        if self.sender() is self.worker:
+        if self.sender() is self.worker and self._closer is None:
             self.analyze_button.setEnabled(True)
             self.strength.setEnabled(True)
             self.human_like.setEnabled(True)
+
+    def _release_engine(self, *, closing=False):
+        """Retry a one-shot worker's failed cleanup before replacement or close."""
+        if self._closer is not None:
+            self._close_when_idle |= closing
+            return False
+        if self.worker is None or self.worker.session is None or self.worker.session.engine is None:
+            return True
+        self.clear_result()
+        self._close_when_idle = closing
+        self.analyze_button.setEnabled(False)
+        self.language.bind(self.status_label.setText, 'Finishing analysis…')
+        self._closer = EngineCloser(self.worker.session)
+        self._closer.finished.connect(self._engine_released)
+        self._closer.start()
+        return False
+
+    def _engine_released(self):
+        if self.sender() is not self._closer:
+            return
+        error = self._closer.error
+        self._closer = None
+        closing, self._close_when_idle = self._close_when_idle, False
+        self.analyze_button.setEnabled(True)
+        self.strength.setEnabled(True)
+        self.human_like.setEnabled(True)
+        if error is not None:
+            self.language.bind(self.status_label.setText, error)
+        elif closing:
+            self.close()
+        else:
+            self.language.bind(self.status_label.setText, 'Ready')
 
     def analysis_done(self, uci, san, score):
         if self._current_analysis is None or self.sender() is not self._current_analysis:
@@ -418,6 +459,9 @@ class MainWindow(QMainWindow):
                 event.ignore()
                 self.language.bind(self.status_label.setText, 'The engine is shutting down. Try closing again in a few seconds.')
                 return
+        if not self._release_engine(closing=True):
+            event.ignore()
+            return
         super().closeEvent(event)
 
 

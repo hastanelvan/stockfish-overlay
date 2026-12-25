@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from positions import MAX_COUNTER, game_outcome, validate_position
+from positions import MAX_COUNTER, game_outcome, validate_position, validate_transition
 from storage import atomic_write
 
 
@@ -23,9 +23,11 @@ class GameHistory:
         )
 
     def record(self, board, move_count, directory):
-        # A confirmed observation can contain two moves. Replay just those moves.
+        # Confirm the supplied history before isolating the observed move(s).
         if type(move_count) is not int or not 1 <= move_count <= len(board.move_stack):
             raise ValueError('Invalid history move count.')
+        if len(board.move_stack) > move_count:
+            validate_transition(board, self.last_position)
         tail = validate_position(board.copy(stack=move_count))
         observed = tail.root()
         continuous = self.matches_position(observed)

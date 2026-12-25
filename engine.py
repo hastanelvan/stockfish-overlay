@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
 import hashlib
 import math
 import os
-from pathlib import Path
 import subprocess
+from dataclasses import dataclass
+from pathlib import Path
 from threading import Event, Thread
 
 import chess
@@ -161,6 +161,21 @@ class EngineSession:
         self.closing = False
 
 
+class EngineCloser(QThread):
+    """Retire an idle session off the GUI thread. The owner retains it on failure."""
+
+    def __init__(self, session):
+        super().__init__()
+        self.session = session
+        self.error = None
+
+    def run(self):
+        try:
+            self.session.close()
+        except Exception as error:
+            self.error = Message('Engine shutdown error: {}', error)
+
+
 def resource_options(engine, threads, hash_mb):
     result = {}
     for key, setting, limit in (('Threads', threads, 16), ('Hash', hash_mb, 512)):
@@ -204,6 +219,7 @@ class Analyzer(QThread):
         self.human_like = human_like
         self.last_move = last_move
         self.session = session
+        self._owns_session = session is None
         self.position = fen.copy() if isinstance(fen, chess.Board) else fen
         self.executable = executable
         self.seconds = seconds
@@ -287,16 +303,25 @@ class Analyzer(QThread):
         if self.human_like:
             selected = human_move(board, selected, iteration.scores(), self.last_move)
         result = iteration.snapshot(selected, count)
+        if self.cancelled.is_set():
+            return
         self.snapshot.emit(result)
         # Existing Elo and training modes may intentionally select a lower-ranked line.
         practice = [result.recommended, *(line for line in result.lines if line != result.recommended)]
         results = [display_line(line) for line in practice[:count]]
+        if self.cancelled.is_set():
+            return
         self.variations.emit(results)
+        if self.cancelled.is_set():
+            return
         first = results[0]
         self.success.emit(first['uci'], first['san'], first['score'])
 
     def run(self):
-        session = self.session if self.session is not None else EngineSession()
+        # A failed close must not discard the last reference to a live child.
+        if self.session is None:
+            self.session = EngineSession()
+        session = self.session
         failed = False
         try:
             self._analyse(session)
@@ -310,7 +335,7 @@ class Analyzer(QThread):
                 else:
                     self.failure.emit(Message('Unexpected error: {}', error))
         finally:
-            if self.session is None or failed:
+            if self._owns_session or failed:
                 try:
                     session.close()
                 except (OSError, RuntimeError, TimeoutError) as error:

@@ -82,12 +82,14 @@ class Snapshot:
         Study also rejects moves beyond an earlier forced outcome. Diagram
         exploration can still classify hypothetical continuations of a dead board.
         """
-        if not valid_diagram(board):
+        if verify_history:
+            validate_position(board)
+        elif not valid_diagram(board):
             raise ValueError(INVALID)
         outcome = game_outcome(board)
         if outcome is None:
             return None
-        if board.move_stack and (verify_history or outcome.termination == chess.Termination.FIVEFOLD_REPETITION):
+        if not verify_history and outcome.termination == chess.Termination.FIVEFOLD_REPETITION:
             validate_position(board)
         return cls(board.fen(), (), None, outcome)
 
@@ -107,16 +109,23 @@ class Iteration:
         self.complete: dict[int, chess.engine.InfoDict] = {}
 
     def add(self, info: chess.engine.InfoDict):
-        pv = info.get('pv')
-        if not pv or pv[0] not in self.board.legal_moves:
+        # Progress messages between PVs (time, current move, nodes) do
+        # not mark a new sweep. A score without a legal first move does.
+        if not any(field in info for field in ('pv', 'score', 'multipv')):
             return
         depth = info.get('depth', 0)
         rank = info.get('multipv', 1)
+        if 'depth' not in info and self.depth > 0 and rank == 1:
+            self.rows.clear()
+            return
         if depth < self.depth or not 1 <= rank <= self.capacity:
             return
         if depth > self.depth or rank == 1:
             self.rows.clear()
             self.depth = depth
+        pv = info.get('pv')
+        if not pv or pv[0] not in self.board.legal_moves or rank != len(self.rows) + 1:
+            return
         self.rows[rank] = info
         if len(self.rows) == self.capacity:
             exact = {move for move, score, _ in self.records() if score is not None}
@@ -125,12 +134,12 @@ class Iteration:
 
     def finish(self, selected: chess.Move):
         """Prefer one fully scored depth to a mixture of earlier and later lines."""
-        if self.capacity == 1 or not self.complete:
+        if not self.complete:
             return
         complete_moves = {row['pv'][0] for row in self.complete.values()}
         # A new bestmove may only occur in the partial iteration. In that
         # case report fewer choices rather than associating older alternatives.
-        if selected in complete_moves or selected not in self.scores():
+        if selected in complete_moves or (self.capacity > 1 and selected not in self.scores()):
             self.rows = self.complete
             self.depth = self.rows[1].get('depth', 0)
 
@@ -157,10 +166,10 @@ class Iteration:
         after.push(move)
         result = game_outcome(after)
         if not result:
-            return score
+            return score, False
         if result.winner is None:
-            return chess.engine.PovScore(chess.engine.Cp(0), self.board.turn)
-        return chess.engine.PovScore(chess.engine.Mate(1), result.winner)
+            return chess.engine.PovScore(chess.engine.Cp(0), self.board.turn), False
+        return chess.engine.PovScore(chess.engine.Mate(1), result.winner), True
 
     def snapshot(self, selected: chess.Move, count: int) -> Snapshot:
         terminal = Snapshot.terminal(self.board)
@@ -170,12 +179,20 @@ class Iteration:
             raise ValueError('Stockfish did not return a legal move.')
         # Sort exact scores from the mover's perspective. A bound or missing
         # score is incomparable, so preserve that sweep's reported MultiPV ranks.
-        ranked = [(move, self._candidate_score(move, score), info) for move, score, info in self.records()]
-        if all(score is not None for _, score, _ in ranked):
+        ranked = [(move, *self._candidate_score(move, score), info) for move, score, info in self.records()]
+        if not any(row[0] == selected for row in ranked):
+            # bestmove can arrive before its PV, especially after interruption.
+            # Derive only an immediate forced outcome, never borrow another score.
+            score, mate = self._candidate_score(selected, None)
+            if score is not None or not ranked:
+                ranked.append((selected, score, mate, {'pv': [selected]}))
+        if all(score is not None for _, score, _, _ in ranked):
             ranked.sort(key=lambda row: row[1].pov(self.board.turn), reverse=True)
+        # A proven checkmate outranks even a bound-only or missing score.
+        ranked.sort(key=lambda row: row[2], reverse=True)
         lines = []
         recommended = None
-        for move, score, info in ranked:
+        for move, score, _, info in ranked:
             replay = self.board.copy()
             pv = []
             for ply in info['pv'][:24]:
@@ -189,8 +206,5 @@ class Iteration:
             lines.append(line)
         if recommended is None:
             san = self.board.san(selected)
-            score = self._candidate_score(selected, None)
-            recommended = Line(selected.uci(), san, Evaluation.from_score(score) if score else None, (san,))
-            if not lines:
-                lines.append(recommended)
+            recommended = Line(selected.uci(), san, None, (san,))
         return Snapshot(self.board.fen(), tuple(lines[:count]), recommended)

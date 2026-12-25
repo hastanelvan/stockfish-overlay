@@ -1,7 +1,7 @@
 """Deterministic, deliberately imperfect UCI peer. Used only as a test child."""
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 
 def emit(text):
@@ -27,6 +27,19 @@ def run(mode, signal_path):
             if mode == 'crash':
                 return 44
             if mode in ('stall', 'stop'):
+                continue
+            if mode == 'mate_outside_pv':
+                emit('info depth 10 multipv 1 score cp 30 pv g6f5')
+                emit('bestmove g6g7')
+                continue
+            if mode == 'broken_sweep':
+                emit('info depth 10 multipv 1 score cp 20 pv e2e4')
+                emit('info depth 10 multipv 2 score cp 10 pv d2d4')
+                emit('info depth 10 multipv 3 score cp 0 pv c2c4')
+                emit('info depth 10 multipv 1 score cp 100')
+                emit('info depth 10 multipv 2 score cp 90 pv g1f3')
+                emit('info depth 10 multipv 3 score cp 80 pv g2g3')
+                emit('bestmove e2e4')
                 continue
             bound = ' upperbound' if mode == 'bound' else ''
             emit(f'info depth 1 multipv 1 score cp 90{bound} pv e2e4 e7e5')
