@@ -1,0 +1,110 @@
+{
+  "version": "1.0.0-rc.1",
+  "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5",
+  "engine": "Stockfish 19",
+  "sha256": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+  "settings": {
+    "language": "en",
+    "dark": true,
+    "bar_visible": true,
+    "bar_right": false,
+    "bar_width": 46,
+    "candidates_visible": true,
+    "candidate_count": 3,
+    "indicator_width": 9,
+    "opacity": 85,
+    "label_size": 13,
+    "alternative_colors": false,
+    "time_ms": 2500,
+    "depth": 16,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "candidates": [
+    {
+      "uci": "d2d3",
+      "san": "d3",
+      "evaluation": {
+        "cp": 17,
+        "mate": null,
+        "result": null
+      },
+      "pv": [
+        "d3",
+        "a6",
+        "O-O",
+        "d6",
+        "Re1",
+        "Ba7",
+        "a4",
+        "h6",
+        "b4",
+        "O-O",
+        "h3",
+        "Ne7",
+        "Nbd2",
+        "Ng6",
+        "d4",
+        "c6",
+        "Bf1",
+        "Re8"
+      ],
+      "depth": 16
+    },
+    {
+      "uci": "b2b4",
+      "san": "b4",
+      "evaluation": {
+        "cp": 6,
+        "mate": null,
+        "result": null
+      },
+      "pv": [
+        "b4",
+        "Be7",
+        "d3",
+        "O-O",
+        "O-O",
+        "a6",
+        "Bb3",
+        "h6",
+        "Re1",
+        "d5",
+        "exd5",
+        "Nxd5",
+        "Nxe5",
+        "Nxe5",
+        "Rxe5",
+        "c6"
+      ],
+      "depth": 16
+    },
+    {
+      "uci": "d2d4",
+      "san": "d4",
+      "evaluation": {
+        "cp": 0,
+        "mate": null,
+        "result": null
+      },
+      "pv": [
+        "d4",
+        "exd4",
+        "cxd4",
+        "Bb4+",
+        "Bd2",
+        "Bxd2+",
+        "Nbxd2",
+        "d5",
+        "exd5",
+        "Nxd5",
+        "Qb3",
+        "Na5",
+        "Qa4+",
+        "Nc6",
+        "Bxd5"
+      ],
+      "depth": 16
+    }
+  ]
+}

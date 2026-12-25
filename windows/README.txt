@@ -9,7 +9,8 @@ unsigned build is on hold. License rights are unchanged. Keep Windows protection
    Retain app, runtime, engine and licenses alongside Stockfish Overlay.exe.
 3. Open Stockfish Overlay.exe. The study board works offline. It starts with
    the included Stockfish 19 engine. No Python installation or account is needed.
-4. Try the Italian Game example, paste a complete FEN or open a PGN or saved
+4. Use TR or EN at the top to change the interface language.
+   Try the Italian Game example, paste a complete FEN or open a PGN or saved
    study. For an image, check the orientation, turn and any missing rights.
    A screenshot alone cannot establish all move history.
 5. Save your work explicitly. Keep your .sfo, PGN and FEN files outside this
@@ -48,7 +49,7 @@ Windows korumalarını açık tutun.
 Arşivin SHA-256 değerini güvenilir bir kopyayla karşılaştırın. ZIP'in tamamını
 yeni ve kısa bir yerel klasöre çıkarın. Stockfish Overlay.exe dosyasını açın.
 Stockfish 19 pakete dahildir. Python kurmanız veya hesap açmanız gerekmez.
-Ayarlar üzerinden Türkçeyi seçebilirsiniz. İtalyan Açılışı örneğini deneyin.
+Üstteki TR düğmesiyle Türkçeye geçin. İtalyan Açılışı örneğini deneyin.
 FEN, PGN veya kaydettiğiniz bir çalışmayı açabilirsiniz. Görüntü içe aktarırken
 tahta yönünü, hamle sırasını ve eksik hakları doğrulayın.
 

@@ -36,6 +36,16 @@ jobs:
           call install.bat || exit /b 1
           call install.bat || exit /b 1
           .venv\Scripts\python.exe -I -c "import os, sys; print(sys.version); sys.exit('.'.join(map(str,sys.version_info[:2])) != os.environ['EXPECTED_MINOR'])"
+      - name: Lint project and tests with the pinned QA environment
+        if: matrix.python == '3.15'
+        shell: pwsh
+        run: |
+          $qa = Join-Path $env:RUNNER_TEMP ("overlay-qa-" + [guid]::NewGuid())
+          & .venv\Scripts\python.exe -I -B -m venv $qa
+          if ($LASTEXITCODE) { throw 'QA environment creation failed' }
+          & "$qa\Scripts\python.exe" -I -B -m pip --isolated install --no-cache-dir --no-deps --only-binary=:all: --require-hashes -r requirements-qa.txt
+          if ($LASTEXITCODE) { throw 'QA dependency verification failed' }
+          & "$qa\Scripts\ruff.exe" check --no-cache .
       - name: Verify and extract Stockfish 19
         shell: pwsh
         run: |

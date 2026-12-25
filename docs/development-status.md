@@ -607,3 +607,22 @@ collector now verifies immediate mate from the mover's perspective
 before accepting a complete sweep. The opposite perspective and actual
 mate remain covered. All 98 focused tests passed (`mate-one-red1.log`,
 `mate-one-green1.log`). No such defect was observed in Stockfish itself.
+
+### Documentation and reproducible checks
+
+The [study example](evidence/study-preview.json) used the actual engine at
+depth 16. An offscreen render of the Qt widgets at `8dbae60` recorded 44
+PNG files across 100%, 125%, 150% and 200% scaling. Selected views received
+visual review, including both orientations, themes, languages and dialogs.
+The review included all three examples linked in the README. The private
+records are `screenshot-review1.json` and `screenshot-input-check1.log`.
+Native desktop validation remains open.
+
+The release notes, technical notes, English and Turkish guide, security
+policy and contributor guide now describe the candidate. GitHub private
+reporting was disabled at the read-only check. The five-minor workflow adds
+lint on 3.15 only. The isolated equivalent using the cached pinned wheels
+passed locally (`ci-qa-1.log`). Of 107 local links across 13 Markdown files,
+none were unresolved (`docs-links1.log`). PowerShell parsed 13 examples
+and workflow blocks. No hosted run or change to repository settings occurred.
+Next verify domain edge cases and seal a candidate for the complete matrix.

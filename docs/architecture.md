@@ -67,7 +67,9 @@ Require independent review and parity of the regression suite before replacing c
   depth. With no complete sweep, a bound or missing score retains its
   reported slot. Sort comparable scores from the mover's perspective,
   including draws established by the rules. A proven first-move mate
-  outranks an unknown line. A legal PV cannot certify mate at its root.
+  outranks an unknown line. A mate in one for the mover must leave the
+  opponent checkmated. A claimed mate at the root cannot have a legal
+  continuation. An opponent's mate in one would require another ply.
 * `engine.py` owns one UCI session at a time. A worker takes an independent board
   copy. A cancellation event and watchdog stop delayed searches. The session retains
   its handle until the child exits. Presentation invalidates by worker identity and
