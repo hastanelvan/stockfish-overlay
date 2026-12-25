@@ -639,3 +639,22 @@ an independent enumeration. All 115 affected checks passed
 The [paired comparison](benchmarks.md#pawn-validation) measures an extra
 11.7 microseconds per position overall. Historical reachability remains
 outside the validation contract.
+
+### Independent rechecks and image diagnostics
+
+The two independent rechecks matched `23070d2` for the runtime files.
+The vision reviewer verified four rapid rewind cycles, six marked
+promotions, clean recovery and both pawn controls
+(`vision-check-46d9-b168eaa8`). The rules reviewer verified underpromotion
+mate versus stalemate, both score perspectives, 16 promotion branches
+after en passant, study round trips and four hidden Qt cases
+(`review-study-23070d2-1325`). No live data or native desktop was used.
+
+A remaining image diagnostic attributed a mark on g8 to b1 or f1 from
+the final failed orientation or theme. Four failing subcases reproduced
+this. An uncertain candidate now gives a general recovery message in
+both languages. A specific orientation and single set retain the square.
+All 114 affected tests passed (`unclear-red1.log`, `unclear-green1.log`).
+Five fresh offline source installations and five reuse attempts passed
+with the earlier setup inputs (`matrix2`). The two oldest Python versions
+brought older pip from ensurepip. Review those advisories before sealing.

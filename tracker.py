@@ -32,6 +32,10 @@ class OrientationError(CalibrationError):
     pass
 
 
+class _SquareError(CalibrationError):
+    """A square name is meaningful only within one orientation and piece set."""
+
+
 @dataclass
 class Recognition:
     board: chess.Board
@@ -116,6 +120,9 @@ class BoardTracker:
                 (direction, candidate) for direction in orientations
                 if (candidate := self._learn_start(features, direction)) is not None]
             if len(learned_banks) != 1:
+                if isinstance(last_error, _SquareError) and (self.auto_orientation or len(banks) > 1):
+                    # The last rejected candidate may use the wrong side or theme.
+                    raise CalibrationError('Some pieces are unclear. Check for obstructions and the piece set.')
                 if last_error is not None:
                     raise last_error
                 raise CalibrationError('Piece theme not recognized.')
@@ -542,7 +549,7 @@ class BoardTracker:
         for i, occupied in enumerate(occupancy):
             if not occupied:
                 if features[i][:,:,0].mean() > EMPTY_LIMIT:
-                    raise CalibrationError(Message('{}: unclear piece or marker.', chess.square_name(self.square_at(i))))
+                    raise _SquareError(Message('{}: unclear piece or marker.', chess.square_name(self.square_at(i))))
                 symbols.append(None)
                 continue
             ranked = sorted((values[i], symbol) for symbol, values in costs.items())
@@ -558,12 +565,12 @@ class BoardTracker:
                 self._template_symbols, self._template_brightness, strict=True
             ) if kind == symbol)
             if opposite - best < _SMALL_GAP or deviation > (.18 if own_color else .09):
-                raise CalibrationError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
+                raise _SquareError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
             # A legal promotion does not resolve which piece was drawn.
             # Require separation even when both candidates are poor matches.
             if (best > (.04 if own_color else .03) or runner_up - best < .0015
                     or best > .68 * runner_up or self._detail_obscured(features[i], symbol, runner_up - best)):
-                raise CalibrationError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
+                raise _SquareError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
             symbols.append(symbol)
             errors.append(best)
         return tuple(symbols), errors

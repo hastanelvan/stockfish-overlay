@@ -342,6 +342,7 @@ TURKISH = {
     'The screenshot must be RGB.': 'Ekran görüntüsü RGB olmalı.',
     'The board image must be square and at least 160 pixels wide.': 'Tahta görüntüsü kare olmalı ve en az 160 piksel olmalı.',
     '{}: unclear piece or marker.': '{}: taş veya işaret net okunamadı.',
+    'Some pieces are unclear. Check for obstructions and the piece set.': 'Bazı taşlar net okunamadı. Görüntüyü kapatan öğeleri ve taş takımını kontrol et.',
     '{}: unclear piece color. Retrying.': '{}: taş rengi belirsiz; yeniden deneniyor.',
     '{}: piece not recognized. Read the board again.': '{}: taş net tanınamadı; yeniden okut.',
     'Invalid position. Check board orientation and piece theme.': 'Tanınan konum geçerli değil. Tahta yönünü ve taş temasını kontrol et.',

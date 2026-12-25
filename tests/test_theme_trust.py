@@ -18,6 +18,7 @@ from test_tracker import render, render_svg
 from auto_app import AutoWindow
 from desktop import ReferenceDialog, confirm_reference_side
 from engine import Analyzer
+from i18n import translate
 from piece_templates import import_reference_image, save_reference
 from preferences import Options
 from recognition import State
@@ -179,6 +180,28 @@ class ThemeTrustTests(unittest.TestCase):
                         self.assertIsNone(original.error)
                         choices = [c.board.board_fen() for c in original.choices if c.flipped == flipped]
                         self.assertEqual(choices, [after.board_fen()])
+
+    def test_an_unverified_orientation_or_theme_cannot_name_a_failed_square(self):
+        reference = self.png('opening.png', render(chess.Board()))
+        bank = import_reference_image(reference, None, self.cache, choose_side=lambda _: False)
+        position = chess.Board('6B1/8/8/1k6/8/8/8/5K2 b - - 0 1')
+        for flipped in (False, True):
+            frame = render(position, flipped)
+            x, y = (90, 450) if flipped else (390, 30)
+            cv2.circle(frame, (x - 13, y - 4), 5, (236, 238, 240), -1, cv2.LINE_AA)
+            with self.subTest(flipped=flipped, mode='automatic'):
+                reader = DocumentReader(self.png('marked.png', frame), self.cache)
+                reader.run()
+                self.assertEqual(reader.choices, [])
+                self.assertIsNone(reader.study)
+                self.assertEqual(reader.error, 'Some pieces are unclear. Check for obstructions and the piece set.')
+                self.assertIn('taş takımını', translate(reader.error, 'tr'))
+            with self.subTest(flipped=flipped, mode='multiple themes'):
+                with self.assertRaisesRegex(CalibrationError, 'Some pieces are unclear'):
+                    BoardTracker(frame, flipped, profile_path=self.cache, remember_theme=False)
+            with self.subTest(flipped=flipped, mode='known'):
+                with self.assertRaisesRegex(CalibrationError, '^g8:'):
+                    BoardTracker(frame, flipped, templates=bank, remember_theme=False)
 
     def test_a_dot_cannot_change_a_draw_to_an_analyzed_rook_ending(self):
         reference = self.png('reference.png', render(chess.Board(), True))
