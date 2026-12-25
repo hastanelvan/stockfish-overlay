@@ -1,0 +1,95 @@
+"""Check for unexplained flat regions on a cropped two-color study board."""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+
+# Fraction of a cell left after removing coordinates, antialiasing and known dots.
+# Larger patches can obscure an empty square without looking like a piece.
+EMPTY_LIMIT = 0.025
+
+
+def _paired_highlights(backgrounds, bases, changed, features):
+    empty = [i for i in changed if features[i][:, :, 0].mean() <= EMPTY_LIMIT]
+    if not empty:
+        return True
+    # A last move can recolor its empty origin and occupied destination.
+    # A common alpha blend scales the difference of the original two colors
+    # by (1 - alpha), even when individual channels change in opposite directions.
+    if len(empty) == 1:
+        origin = empty[0]
+        for target in changed:
+            if target == origin or features[target][:, :, 0].mean() <= 0.06:
+                continue
+            before = bases[origin] - bases[target]
+            after = backgrounds[origin] - backgrounds[target]
+            scale = np.clip((after @ before) / max(1.0, before @ before), 0.0, 1.0)
+            if np.max(np.abs(after - scale * before)) < 12:
+                return True
+    return False
+
+
+def _has_panel(rgb, pitch, bases):
+    """Find near-solid rectangles including ones covering the interior of a dark piece."""
+    # Use both extrema. A genuinely flat region stays flat across a whole
+    # neighborhood, unlike antialiased strokes and a check halo.
+    radius = max(1, round(0.055 * pitch))
+    kernel = np.ones((2 * radius + 1,) * 2, np.uint8)
+    span = cv2.absdiff(cv2.dilate(rgb, kernel), cv2.erode(rgb, kernel))
+    flat = cv2.inRange(span, (0, 0, 0), (3, 3, 3))
+    _, _, stats, _ = cv2.connectedComponentsWithStats(flat, connectivity=4)
+    height, width = rgb.shape[:2]
+    ink = {}
+    for x, y, w, h, area in stats[1:]:
+        if min(w, h) < 2 or area < 0.95 * w * h:
+            continue
+        left, top = max(0, x - radius), max(0, y - radius)
+        right, bottom = min(width, x + w + radius), min(height, y + h + radius)
+        dx, dy = (right - left) / pitch, (bottom - top) / pitch
+        if min(dx, dy) < 0.2 or dx * dy < 0.05:
+            continue
+        # A full empty tile is rectangular by design. Its color is checked
+        # against the grid and any paired highlights in unobscured().
+        if 0.85 <= dx <= 1.1 and 0.85 <= dy <= 1.1:
+            continue
+        cx, cy = x + w // 2, y + h // 2
+        col, row = cx * 8 // width, cy * 8 // height
+        # JPEG blocks and edge labels can split a tile into smaller flat
+        # rectangles. A fragment inside its own cell with the expected
+        # background color is evidence for the grid.
+        if (
+            left >= col * width / 8 - 2
+            and right <= (col + 1) * width / 8 + 2
+            and top >= row * height / 8 - 2
+            and bottom <= (row + 1) * height / 8 + 2
+            and np.max(np.abs(rgb[cy, cx] - bases[8 * row + col])) <= 12
+        ):
+            continue
+        if max(dx, dy) < 0.59:
+            # Rooks and blocky themes can contain small solid rectangles.
+            # Look for corroborating flat paint elsewhere before rejecting.
+            color = tuple(map(int, rgb[cy, cx]))
+            if color not in ink:
+                if len(ink) >= 32:
+                    return True
+                same = cv2.inRange(rgb, tuple(c - 5 for c in color), tuple(c + 5 for c in color))
+                ink[color] = cv2.countNonZero(cv2.bitwise_and(same, flat))
+            if ink[color] - area >= max(2, 0.003 * pitch * pitch):
+                continue
+        return True
+    return False
+
+
+def unobscured(image, backgrounds, features):
+    """Require a plausible grid and no unsupported overlay. Input is at most 512 px."""
+    parity = np.indices((8, 8)).sum(axis=0).ravel() % 2
+    colors = np.stack([np.median(backgrounds[parity == i], axis=0) for i in (0, 1)])
+    if np.max(np.abs(colors[0] - colors[1])) < 28:
+        return False
+    bases = colors[parity]
+    shifts = backgrounds - bases
+    changed = np.flatnonzero(np.abs(shifts).max(axis=1) > 24)
+    return _paired_highlights(backgrounds, bases, changed, features) and not _has_panel(
+        image[:, :, :3], min(image.shape[:2]) / 8, bases
+    )

@@ -1,13 +1,14 @@
 """Screen-recognition references from the Cburnett pieces shipped in python-chess."""
 from functools import lru_cache
 
-from i18n import Message
 import chess
 import chess.svg
 import numpy as np
 from PySide6.QtCore import QByteArray, QRectF
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
+
+from i18n import Message
 
 
 @lru_cache(maxsize=1)
@@ -40,7 +41,8 @@ def template_sets(extractor):
                 )
                 painter.setClipping(False)
         pixels = np.frombuffer(sheet.constBits(), dtype=np.uint8).reshape(cell * 8, cell * 8, 3)
-        features = extractor(pixels)
+        # The internal reference sheet has no alternating board grid.
+        features = extractor(pixels, reference_sheet=True)
         for index in range(len(symbols) * 2):
             references[symbols[index % len(symbols)]].append(features[index])
     return (references,)

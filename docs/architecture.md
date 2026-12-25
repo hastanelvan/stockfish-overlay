@@ -71,7 +71,8 @@ Require independent review and parity of the regression suite before replacing c
   request generation, even when the same position recurs.
 * `board_locator.py` votes on an image-relative grid, refits native boundaries and
   rejects competing candidates. `recognition.py` bounds recorded inputs and maps
-  physical pixels to logical display coordinates. `tracker.py` and
+  physical pixels to logical display coordinates. `board_visibility.py`
+  tests the checker colors, paired highlights and flat regions. `tracker.py` and
   `piece_templates.py` own calibration, legal transitions and orientation.
 * `auto_app.py` selects an authorized display and orchestrates recognition. It owns
   the short-lived worker for each full scan. It rejects late generations and each
@@ -117,7 +118,8 @@ may only establish the turn for a source the user trusts. A midgame image defaul
 to no castling rights without evidence. It cannot reveal clocks or repetitions.
 The user can correct the side and rights, supply a theme reference or use exact FEN.
 The UI suspends engine presentation on the first mismatch. Legal changes require
-two stable observations. A loss of visibility clears transient evidence, preserves
+two independently classified observations with matching piece identities.
+A loss of visibility clears transient evidence, preserves
 the last verified position, and requires revalidation. No legal match or tied
 sequences keep suggestions suspended. Explicit corrections create a history boundary.
 A theme or orientation change alone never resets the move stack.

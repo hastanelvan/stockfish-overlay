@@ -1,17 +1,19 @@
 """Recognize the visible chess position and track subsequent legal moves."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
 import tempfile
 import zipfile
 import zlib
+from dataclasses import dataclass
+from pathlib import Path
 
+import chess
+import cv2
+import numpy as np
+
+from board_visibility import EMPTY_LIMIT, unobscured
 from i18n import Message
 from positions import game_outcome, valid_castling, valid_diagram
-import chess
-import numpy as np
-import cv2
 
 
 class CalibrationError(ValueError):
@@ -192,7 +194,8 @@ class BoardTracker:
         for i, feature in enumerate(features):
             square = cls._image_square(i, black_bottom)
             piece = standard.piece_at(square)
-            if bool(piece) != bool(feature[:, :, 0].mean() > .06):
+            coverage = feature[:, :, 0].mean()
+            if (piece and coverage <= .06) or (not piece and coverage > EMPTY_LIMIT):
                 return None
             if piece:
                 bank.setdefault(piece.symbol(), []).append(feature)
@@ -263,6 +266,7 @@ class BoardTracker:
         matrix=(np.sum(vectors*vectors,axis=1)[:,None]+np.sum(self._template_vectors**2,axis=1)[None,:]
                 -2*np.einsum('ik,jk->ij',vectors,self._template_vectors))/576
         brightness=data[:,:,:,1].sum(axis=(1,2))/np.maximum(data[:,:,:,0].sum(axis=(1,2)),1.)
+        self._brightness = brightness
         matrix += .35*(brightness[:,None]-self._template_brightness[None,:])**2
         costs={symbol:matrix[:,[i for i,s in enumerate(self._template_symbols) if s==symbol]].min(axis=1)
                for symbol in self.templates}
@@ -326,7 +330,7 @@ class BoardTracker:
         return mask.astype(np.uint8), background, alpha
 
     @staticmethod
-    def features(image):
+    def features(image, *, reference_sheet=False):
         """Background-independent silhouettes and foreground brightness, 24x24."""
         if image.ndim != 3 or image.shape[2] < 3:
             raise CalibrationError('The screenshot must be RGB.')
@@ -339,7 +343,14 @@ class BoardTracker:
         if max(h, w) > 512:
             h = w = 512
             image = cv2.resize(image, (w, h), interpolation=cv2.INTER_AREA)
+        original = image
+        if max(h, w) < 480 and (h % 8 or w % 8):
+            # Rounding each cell separately can shift repeated silhouettes
+            # by a pixel at odd sizes. Resample the whole grid just once.
+            h = w = 480
+            image = cv2.resize(image, (w, h), interpolation=cv2.INTER_CUBIC)
         features = []
+        backgrounds = []
         for row in range(8):
             for col in range(8):
                 tile = image[round(row*h/8):round((row+1)*h/8),
@@ -351,6 +362,7 @@ class BoardTracker:
                     tile[-edge:,-edge:].reshape(-1,3)])
                 background = np.median(corners, axis=0)
                 mask_full, background, alpha = BoardTracker._foreground(tile, background, edge)
+                backgrounds.append(background)
                 margin_y, margin_x = max(2,round(th*.12)), max(2,round(tw*.12))
                 mask_full[:margin_y] = mask_full[-margin_y:] = 0
                 mask_full[:,:margin_x] = mask_full[:,-margin_x:] = 0
@@ -374,6 +386,8 @@ class BoardTracker:
                 mask = cv2.resize(mask_full,(24,24),interpolation=cv2.INTER_AREA)
                 brightness = cv2.resize(mask_full*tile.mean(axis=2)/255,(24,24),interpolation=cv2.INTER_AREA)
                 features.append(np.stack([mask,brightness],axis=-1))
+        if not reference_sheet and not unobscured(original, np.asarray(backgrounds), features):
+            raise CalibrationError('Image unclear. Waiting for the pieces to settle.')
         return features
 
     def appearance_error(self, board, features):
@@ -413,25 +427,41 @@ class BoardTracker:
             result.append((moves, board))
         return result
 
-    def _read_placement(self, features):
+    def _classify(self, features):
         occupancy = self.occupancy(features)
         costs = self.costs(features)
-        board = chess.Board(None)
+        symbols = []
         errors = []
         for i, occupied in enumerate(occupancy):
             if not occupied:
-                if features[i][:,:,0].mean() > .08:
+                if features[i][:,:,0].mean() > EMPTY_LIMIT:
                     raise CalibrationError(Message('{}: unclear piece or marker.', chess.square_name(self.square_at(i))))
+                symbols.append(None)
                 continue
             ranked = sorted((values[i], symbol) for symbol, values in costs.items())
             own_color = ranked[0][1].isupper()
             opposite = min(error for error,symbol in ranked if symbol.isupper() != own_color)
-            if opposite - ranked[0][0] < .012:
+            # A round badge may preserve the silhouette and nearest symbol
+            # while replacing the piece's ink. Light artwork picks up more
+            # background color at its antialiased edges than dark artwork.
+            ink = self._brightness[i]
+            deviation = min(abs(ink - v) for symbol, v in zip(
+                self._template_symbols, self._template_brightness, strict=True
+            ) if symbol == ranked[0][1])
+            if opposite - ranked[0][0] < .012 or deviation > (.18 if own_color else .125):
                 raise CalibrationError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
             if ranked[0][0] > .07 or ranked[1][0] - ranked[0][0] < .0015:
                 raise CalibrationError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
-            board.set_piece_at(self.square_at(i), chess.Piece.from_symbol(ranked[0][1]))
+            symbols.append(ranked[0][1])
             errors.append(ranked[0][0])
+        return tuple(symbols), errors
+
+    def _read_placement(self, features):
+        symbols, errors = self._classify(features)
+        board = chess.Board(None)
+        for i, symbol in enumerate(symbols):
+            if symbol:
+                board.set_piece_at(self.square_at(i), chess.Piece.from_symbol(symbol))
         # In orthodox chess, 32 surviving pieces rule out any capture.
         # No pawn can have changed file or passed its opposite number.
         if board.occupied.bit_count() == 32:
@@ -596,22 +626,27 @@ class BoardTracker:
             return None
         # A changed frame must pass recognition before repeats can use this shortcut.
         self._confirmed_frame = self._rejected_frame = None
-        features = self.features(image)
-        observed = self.occupancy(features)
+        # Both frames must independently pass the piece, color and background
+        # checks. A nearest-template guess from a bad frame is never a vote.
+        try:
+            features = self.features(image)
+            symbols, _ = self._classify(features)
+        except CalibrationError:
+            self.last_position_matches = False
+            self.last_candidate = None
+            self.streak = 0
+            self.missed += 1
+            if self.missed < 2:
+                return None
+            self._rejected_frame = image.copy()
+            return Recognition(self.board.copy(), [], 'Image unclear. Waiting for the pieces to settle.')
+        observed = tuple(s is not None for s in symbols)
         self.last_observed = observed
-        costs = self.costs(features)
-        symbols = tuple(min(costs, key=lambda symbol: costs[symbol][i]) if full else None
-                        for i, full in enumerate(observed))
 
         def matches(board):
-            if observed != self.expected(board):
-                return False
             for i, symbol in enumerate(symbols):
-                if symbol is not None:
-                    expected = board.piece_at(self.square_at(i)).symbol()
-                    if costs[expected][i] > min(.07, costs[symbol][i] + .0015):
-                        return False
-                elif features[i][:,:,0].mean() > .08:
+                piece = board.piece_at(self.square_at(i))
+                if (piece.symbol() if piece else None) != symbol:
                     return False
             return True
 

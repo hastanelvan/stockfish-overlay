@@ -96,6 +96,28 @@ were rejected. The positive-file decode and recognition mean was 119.86 ms on
 this run. This corpus now informs development and uses the same artwork as
 the reference. Independent real-world accuracy remains unmeasured.
 
+### Obstruction and recovery
+
+The [pre-fix tracker](evidence/visibility-original.json) at `c602be6` and
+the [retest](evidence/visibility-checked.json) use the same 120 sequences.
+Each starts with a synthetic opening of known orientation, presents an
+obstruction for three frames, checks recovery, then covers the position
+after e4. A move under cover or after only one clear frame fails the
+sequence. A second clear frame must confirm exactly e4. Ten patches include
+a full empty tile, a title strip and light, dark, black and white panels.
+Two renderers, both orientations and sizes of 271, 487 and 779 px exercise
+the tracker directly. This test supplies the board crop. It does not test
+desktop capture, location or how an unfamiliar set is confirmed by a user.
+
+Originally 63 sequences passed, 37 advanced while covered and 20 could not
+calibrate the 271 px geometric opening. All 120 passed after separating
+visibility from classification, checking both observations, aligning
+fractional cells and rejecting unexplained paint. A quality-83 JPEG with
+last-move highlights and a simulated circular notification are additional
+regressions. These are development cases. Small, transparent or textured
+obstructions, or ones matching a legitimate shape and color, can still
+be indistinguishable. Verify uncertain positions against a known game.
+
 ## Offline study · Windows x64 · 2026-12-25
 
 The [source sample](evidence/study-source.json) identifies the application files
@@ -156,6 +178,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 
 ```powershell
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
+& $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
 & $py -B tools/study_matrix.py --output "$out/study-images.json"
 & $py -B tools/benchmark.py --samples 16 --label local --output "$out/local.json" --profile "$out/local.prof"
 & $py -B tools/study_benchmark.py --samples 6 --idle-ms 5000 --output "$out/study"

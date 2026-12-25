@@ -43,7 +43,7 @@ SHIBOKEN = {
 """.split()
 }
 MODULES = """
-    analysis app auto_app board_layout board_locator board_view desktop engine game_history i18n
+    analysis app auto_app board_layout board_locator board_view board_visibility desktop engine game_history i18n
     notation piece_templates positions preferences recognition release_info storage study study_app
     study_engine study_files study_import study_style study_widgets study_workspace tracker
 """.split()

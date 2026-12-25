@@ -391,3 +391,19 @@ stronger provenance. The Qt advisory, binding build inputs and actual
 distribution rights remain open.
 The overlapping package suite passed all 47 checks in 1.475 s
 (`qt-coverage-close.log`). No package was installed.
+
+### Visibility and recovery
+
+At `c602be6` a covered frame could vote for a legal move. Of 120
+[interruption sequences](benchmarks.md#obstruction-and-recovery), 37
+advanced under cover and 20 could not calibrate. Both the development
+wheel and reduced OpenCV now pass all 120. Each observation has to pass
+the same grid, visibility and piece checks. Both builds also reproduced
+72 tracking cases, 288 moves, seven negative controls, 40 uniquely
+oriented study images, ten orientation prompts and 30 rejections.
+Focused offscreen verification passed 75 tests, 91% branch-inclusive
+coverage across five vision modules (`vision-confirm1.log`,
+`vision-confirm1-report.txt`, `lean-8-*-occluded.log`). The independent
+reviewer's JPEG and badge regressions are covered. A separate false
+opening learned from symmetric rook and knight exchanges can contaminate
+future imports. Isolate provisional profiles before accepting the UI.

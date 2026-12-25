@@ -6,14 +6,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 import chess
+import cv2
 import numpy as np
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication
+from test_tracker import render, render_svg
 
 from auto_app import AutoWindow
 from board_locator import BoardLocator, BoardRegion
 from engine import Analyzer
-from test_tracker import render, render_svg
 from tracker import BoardTracker, CalibrationError
 
 
@@ -99,6 +100,117 @@ class GeometryTests(unittest.TestCase):
 
 
 class ProfileTests(unittest.TestCase):
+    def test_compressed_background_blocks_and_opposite_color_highlights_are_valid(self):
+        board = chess.Board()
+        for san in ('Nf3', 'd5', 'g3', 'Bg4'):
+            board.push_san(san)
+        for flipped in (False, True):
+            image = render_svg(board, flipped, board.peek())
+            ok, data = cv2.imencode('.jpg', cv2.cvtColor(image, cv2.COLOR_RGB2BGR),
+                                    [cv2.IMWRITE_JPEG_QUALITY, 83])
+            self.assertTrue(ok)
+            decoded = cv2.cvtColor(cv2.imdecode(data, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+            view = BoardTracker(decoded, None, remember_theme=False)
+            self.assertEqual(view.black_bottom, flipped)
+            self.assertEqual(view.board.board_fen(), board.board_fen())
+
+    def test_rounded_badge_cannot_confirm_a_knight(self):
+        board = chess.Board()
+        view = BoardTracker(render_svg(board), None, remember_theme=False)
+        for move in (None, 'Nf3'):
+            if move:
+                board.push_san(move)
+            bad = render_svg(board)
+            cv2.circle(bad, (88, 32), 15, (71, 86, 99), -1, cv2.LINE_AA)
+            cv2.line(bad, (80, 26), (93, 39), (223, 216, 205), 2, cv2.LINE_AA)
+            with self.assertRaises(CalibrationError):
+                BoardTracker(bad, None, remember_theme=False)
+            for _ in range(3):
+                view.observe(bad)
+                self.assertFalse(view.last_position_matches)
+                self.assertFalse(view.board.move_stack)
+        clean = render_svg(board)
+        self.assertIsNone(view.observe(clean))
+        self.assertEqual(view.observe(clean).moves, ['g1f3'])
+
+    def test_fractional_pitch_can_learn_repeated_pieces_and_follow_a_move(self):
+        for flipped in (False, True):
+            with self.subTest(flipped=flipped):
+                board = chess.Board()
+
+                def resized(position, side=flipped):
+                    return cv2.resize(render(position, side), (271, 271), interpolation=cv2.INTER_AREA)
+
+                tracker = BoardTracker(resized(board), None, remember_theme=False)
+                self.assertEqual(tracker.black_bottom, flipped)
+                board.push_san('e4')
+                self.assertIsNone(tracker.observe(resized(board)))
+                self.assertEqual(tracker.observe(resized(board)).moves, ['e2e4'])
+
+    def test_occluded_frame_does_not_vote_for_a_move_with_the_same_piece_guesses(self):
+        initial = chess.Board()
+        advanced = initial.copy()
+        advanced.push_san('e4')
+        for draw in (render_svg, render):
+            for flipped in (False, True):
+                with self.subTest(draw=draw.__name__, flipped=flipped):
+                    tracker = BoardTracker(draw(initial, flipped), None, remember_theme=False)
+                    clean = draw(advanced, flipped)
+                    dirty = clean.copy()
+                    dirty[262:278, 75:105] = (35, 40, 46)
+                    self.assertIsNone(tracker.observe(dirty))
+                    self.assertIsNone(tracker.observe(clean))
+                    self.assertFalse(tracker.last_position_matches)
+                    self.assertEqual(tracker.board.fen(), initial.fen())
+                    self.assertEqual(tracker.observe(clean).moves, ['e2e4'])
+                    self.assertEqual(tracker.board.fen(), advanced.fen())
+
+    def test_an_unexplained_patch_cannot_validate_an_empty_square(self):
+        board = chess.Board()
+        for draw in (render, render_svg):
+            clean = draw(board)
+            for w, h in ((60, 60), (16, 14), (120, 60)):
+                with self.subTest(draw=draw.__name__, width=w):
+                    frame = clean.copy()
+                    x = 60 if w >= 60 else 90 - w // 2
+                    frame[270 - h // 2:270 + h // 2, x:x + w] = (35, 40, 46)
+                    tracker = BoardTracker(clean, None, remember_theme=False)
+                    for _ in range(5):
+                        seen = tracker.observe(frame)
+                        self.assertFalse(seen and seen.moves)
+                        self.assertFalse(tracker.last_position_matches)
+                    self.assertEqual(tracker.board.fen(), chess.STARTING_FEN)
+                    with self.assertRaises(CalibrationError):
+                        BoardTracker(frame, None, remember_theme=False)
+                    tracker.observe(clean)
+                    self.assertTrue(tracker.last_position_matches)
+
+    def test_fading_highlights_can_agree_on_one_transition(self):
+        board = chess.Board()
+        tracker = BoardTracker(render_svg(board), None)
+        board.push_san('e4')
+        self.assertIsNone(tracker.observe(render_svg(board, lastmove=board.peek())))
+        self.assertEqual(tracker.observe(render_svg(board)).moves, ['e2e4'])
+        self.assertEqual(tracker.board.fen(), board.fen())
+
+    def test_flat_opaque_panel_can_look_like_a_dark_piece(self):
+        for draw in (render_svg, render):
+            for flipped in (False, True):
+                with self.subTest(draw=draw.__name__, flipped=flipped):
+                    initial = chess.Board()
+                    reference = draw(initial, flipped)
+                    tracker = BoardTracker(reference, None, remember_theme=False)
+                    y = 450 if flipped else 30
+                    for size in (16, 42):
+                        panel = reference.copy()
+                        r = size // 2
+                        panel[y-r:y+r, 30-r:30+r] = (35, 40, 46)
+                        tracker.observe(panel)
+                        self.assertFalse(tracker.last_position_matches)
+                        tracker.observe(reference)
+                        self.assertTrue(tracker.last_position_matches)
+                        self.assertEqual(tracker.board.fen(), initial.fen())
+
     def test_drawing_or_stale_highlight_does_not_rotate_the_opening(self):
         board = chess.Board()
         board.push_san('e4')
@@ -256,6 +368,26 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.window.tracker.board.fen(), board.fen())
         self.assertEqual(self.window.tracker.board.move_stack, board.move_stack)
         self.assertTrue(self.window.history.matches_position(board))
+
+    def test_single_hidden_tile_suspends_the_score_and_blocks_unverified_moves(self):
+        board = chess.Board()
+        before = self.start.call_count
+        for move in (None, 'e4'):
+            if move:
+                board.push_san(move)
+            covered = render_svg(board)
+            covered[240:300, 60:120] = (35, 40, 46)
+            self.feed(covered, 6)
+            self.assertFalse(self.window.last_capture_ok)
+            self.assertFalse(self.window.overlay.moves)
+            self.assertNotIn('+0.4', self.window.status.text())
+            self.assertFalse(self.window.tracker.board.move_stack)
+            self.assertEqual(self.start.call_count, before)
+        self.feed(render_svg(board))
+        self.assertFalse(self.window.tracker.board.move_stack)
+        self.feed(render_svg(board))
+        self.assertEqual(self.window.history.text, '1. e4')
+        self.assertEqual(self.start.call_count, before + 1)
 
     def test_capture_gap_breaks_streak_and_clears_presentation(self):
         board = chess.Board()
