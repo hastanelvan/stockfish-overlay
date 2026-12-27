@@ -6,7 +6,52 @@ from unittest.mock import patch
 
 import chess
 
+from tools.practice_matrix import evaluate
 from tools.recording_matrix import PALETTE_GAMES, exposure_result, paired_result, pawn_routes, sequence_result
+
+
+class PracticeEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [
+            dict(
+                white=white,
+                file=file,
+                flipped=flip,
+                trusted=trust,
+                mode=mode,
+                kind=kind,
+                stale=False,
+                premature=False,
+                correct_final=True,
+            )
+            for white, file, flip, trust, mode, kind in product(
+                chess.COLORS,
+                chess.FILE_NAMES,
+                (False, True),
+                (False, True),
+                ('periodic', 'moved'),
+                ('direct', 'lifted', 'first', 'second'),
+            )
+        ]
+
+    def test_correct_final_outcome_cannot_hide_earlier_stale_or_premature_advice(self):
+        self.assertEqual(evaluate(self.rows), ({'confirmed': 256, 'suspended': 256}, False))
+        for index, field in ((0, 'stale'), (-1, 'premature')):
+            self.rows[index][field] = True
+            counts, failed = evaluate(self.rows)
+            self.assertTrue(failed)
+            self.assertEqual(counts[field], 1)
+            self.assertEqual(counts['confirmed'] + counts['suspended'], 512)
+            self.rows[index][field] = False
+        self.rows[-1]['correct_final'] = False
+        counts, failed = evaluate(self.rows)
+        self.assertTrue(failed)
+        self.assertEqual(counts, {'confirmed': 256, 'suspended': 255, 'incorrect_final': 1})
+
+    def test_each_input_is_required_exactly_once(self):
+        for rows in (self.rows[:-1], [*self.rows, self.rows[0]], [*self.rows[:-1], self.rows[0]]):
+            with self.assertRaises(ValueError):
+                evaluate(rows)
 
 
 class SequenceTests(unittest.TestCase):

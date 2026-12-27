@@ -284,6 +284,32 @@ the change. These tests use generated images. If a recording omits all
 evidence of a move, the resulting pieces may be indistinguishable. Use the
 original PGN or supply the full position when history matters.
 
+#### Locator crops during practice
+
+The [window-level replay](evidence/paired-practice-78b6602.json)
+checks the handoff between a location result and subsequent timer
+ticks. Each run uses 512 cases and 4,608 crop reads. There are 224
+distinct image streams. Some streams are presented both at a fixed
+location and after a move, or with and without trusted highlights.
+Every pair of runs matched on input hashes and capture counts.
+
+| Observation | `bd25dde` | `78b6602` |
+| --- | ---: | ---: |
+| Correct two-ply continuations, out of 256 | 256 | 256 |
+| Conflicting continuations suspended, out of 256 | 0 | 256 |
+| Incorrect side sent for analysis | 256 | 0 |
+| Stale result after a periodic crop | 256 | 0 |
+| Premature new request before two timer votes | 0 | 0 |
+
+The last two defects with nonzero counts on the old build overlapped
+in 128 cases. The checks include the FEN and legal stack, saved text,
+current indicator and requested engine position. The test sends a
+previous result again after the intermediate crop. It uses real window
+handlers with a simulated clock, board location, capture and engine
+delivery. Both runs emitted the same Qt warning about a missing font
+directory in the development wheels. No typography, native event
+routing, live source or search latency is assessed by this replay.
+
 ### Skipping foreground work on quiet squares
 
 A profile of 160 extractions attributed 572 of 1,737 ms to the
@@ -1009,6 +1035,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
 & $py -B tools/recording_matrix.py --output "$out/recording.json"
 & $py -B tools/recording_matrix.py --sequences --output "$out/sequences.json"
+& $py -B tools/practice_matrix.py --output "$out/practice.json"
 & $py -B tools/recording_matrix.py --redraw --output "$out/redraw.json"
 & $py -B tools/recording_matrix.py --compact --output "$out/compact.json"
 & $py -B tools/recording_matrix.py --interruptions --output "$out/small-marks.json"

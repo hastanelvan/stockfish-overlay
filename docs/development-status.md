@@ -17,8 +17,11 @@ count. A forced conclusion now resolves a stale unfinished label.
 See the [format check](engineering-log.md#27-december--pgn-mainline-metadata).
 
 **Tracking corrections.** The revised [locator and retry checks](engineering-log.md#27-december--periodic-tracking-and-deferred-corrections)
-passed the focused suites and independent reproductions. Recheck both
-automatic practice and the Study window using an updated package.
+passed the focused suites and independent reproductions. The
+[practice replay](benchmarks.md#locator-crops-during-practice)
+on `78b6602` suspended all 256 conflicting paths and preserved
+256 legal controls. Recheck both practice and Study using an updated
+package.
 
 The [extraction comparison](evidence/feature-extraction.json) at
 `22f885d` found identical features or identical rejection on 666

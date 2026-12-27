@@ -1986,3 +1986,16 @@ The [private receipts](evidence/hold-bd25dde.json) apply to
   in `locator-blank-green-01`. The broader suites passed 207 on 3.15
   and 132 on 3.11 in `locator-blank-315-01` and `locator-blank-311-01`.
   These are synthetic offscreen crops with no real desktop input.
+
+### 27 December · Window-level replay
+
+The [paired cases](benchmarks.md#locator-crops-during-practice)
+cover both turns, eight pawn files, orientation changes, trusted marks,
+relocation and interrupted sequences. The same external driver ran
+against private copies of both source archives with its inputs
+verified before and after. `practice-bd25dde-01` exited 1.
+`practice-78b6602-01` exited 0. Both retain `measured.json`, raw log,
+exit code and a digest receipt. `paired-practice-check-01` compared all
+inputs and parsed the recorded moves. Seven test cases passed on
+each of Python 3.11 and 3.15 including checks for duplicate inputs
+and stale presentation despite a correct final board.
