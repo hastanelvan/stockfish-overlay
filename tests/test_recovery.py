@@ -21,7 +21,7 @@ from game_history import GameHistory
 from recognition import State
 from study_import import DocumentReader
 from tools.vision_matrix import tile_board
-from tracker import REFERENCE_MARK, BoardTracker, CalibrationError
+from tracker import REFERENCE_MARK, BoardTracker, CalibrationError, ObscuredFrame
 
 
 def badge(image, x, y, radius, color):
@@ -437,12 +437,28 @@ class ProfileTests(unittest.TestCase):
                     self.assertFalse(view.black_bottom)
                     self.assertEqual(view.board.board_fen(), board.board_fen())
 
+    def _cold_read_with_mark(self, board, covered, flipped, **kwargs):
+        if board.peek().uci() == 'h3g3':
+            # The equally colored e2 knight now exposes the mark on b5.
+            with self.assertRaises(ObscuredFrame):
+                BoardTracker(covered, flipped, turn=board.turn, **kwargs)
+            # Select e2 in the first frame only. This keeps the original
+            # position and marked b5 pixels but removes the comparable
+            # background. Exercise recovery with the original later frames.
+            covered = covered.copy()
+            peer = covered[31:61, 92:122]
+            peer[np.all(peer == peer[2, 2], axis=2)] = (210, 218, 171)
+        view = BoardTracker(covered, flipped, turn=board.turn, **kwargs)
+        self.assertTrue(view.last_position_matches)
+        self.assertEqual(view.board.board_fen(), board.board_fen())
+        return view
+
     def test_cold_read_can_recover_from_a_sharper_reversed_copy(self):
         for _, board, flipped, _, covered in self.marked_transitions():
             bigger = tile_board(board, 'cburnett', not flipped, 'slate', 480)
             for automatic in (False, True):
                 with self.subTest(move=board.peek(), automatic=automatic):
-                    view = BoardTracker(covered, flipped, turn=board.turn, castling=board.castling_xfen())
+                    view = self._cold_read_with_mark(board, covered, flipped, castling=board.castling_xfen())
                     fen = view.board.fen()
                     view.set_orientation(flipped, automatic=automatic)
                     self.assertIsNone(view.observe(bigger))
@@ -526,9 +542,13 @@ class ProfileTests(unittest.TestCase):
                 view.resync(clean)
                 self.assertTrue(view.last_position_matches)
                 self.assertEqual(view.board.move_stack, [board.peek()])
+
+    def test_cold_read_can_recover_when_the_mark_has_no_matching_copy(self):
+        for _, board, flipped, clean, covered in self.marked_transitions():
+            with self.subTest(move=board.peek()):
                 # A cold still can be readable despite the partial mark. A
                 # demonstrably better stroke match must restore the reference.
-                cold = BoardTracker(covered, flipped, turn=board.turn)
+                cold = self._cold_read_with_mark(board, covered, flipped)
                 cold.observe(clean)
                 self.assertTrue(cold.last_position_matches)
                 cold.observe(covered)
@@ -539,7 +559,7 @@ class ProfileTests(unittest.TestCase):
                 self.assertFalse(cold.last_position_matches)
                 # A clean, sharper copy of the very same position can
                 # recover even when the initial mark went undetected.
-                cold = BoardTracker(covered, flipped, turn=board.turn)
+                cold = self._cold_read_with_mark(board, covered, flipped)
                 sharper = tile_board(board, 'cburnett', flipped, 'slate', 480)
                 cold.observe(sharper)
                 self.assertTrue(cold.last_position_matches)

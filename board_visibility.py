@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from itertools import combinations
+
 import cv2
 import numpy as np
 
@@ -42,17 +44,26 @@ def _change(tiles, backdrop=0):
     return diff
 
 
-def _local_contrast(diff, *, resized_tint=False):
+def _local_contrast(diff, *, resized_tint=False, same_frame=False):
     """A translucent spot can erase both light and dark details in one place."""
-    if cv2.norm(diff, cv2.NORM_INF) < 2 * 24:
+    # Copies of the same artwork on the same background and scale have
+    # fewer sources of variation than a redraw. Their subpixel phase can
+    # still differ, so require the same localization in both cases.
+    if cv2.norm(diff, cv2.NORM_INF) < (24 if same_frame else 2 * 24):
         return False
+    if same_frame:
+        # Small file and rank labels differ between otherwise identical
+        # pieces. Require contrast beyond the four corners, keeping the
+        # middle of each edge where a badge can touch a piece's base.
+        if max(cv2.norm(diff[4:-4], cv2.NORM_INF), cv2.norm(diff[:, 4:-4], cv2.NORM_INF)) < 24:
+            return False
     # Test squared changes before the opposite signs cancel. Require
-    # 25 pixels' worth of stroke contrast and 90% of the change within
-    # a single 9x9 region (under a fifth of the reference interior).
+    # 90% of the change within one 9x9 region and the equivalent of
+    # six pixels of stroke contrast for copies or 25 across redraws.
     windows = cv2.sqrBoxFilter(diff, cv2.CV_32F, (9, 9), normalize=False)[4:-4, 4:-4]
     peak = cv2.minMaxLoc(windows)[1]
     total = round(cv2.norm(diff, cv2.NORM_L2SQR))
-    if peak < 25 * 24**2 or 10 * peak < 9 * total:
+    if peak < (6 if same_frame else 25) * 24**2 or 10 * peak < 9 * total:
         return False
     if resized_tint:
         # A resampled edge can darken one line and lighten the next.
@@ -132,6 +143,17 @@ class PieceSamples:
         strokes = np.rint((data[..., 0] - data[..., 1]) * 255).astype(np.uint8)
         for i, cell in enumerate(cells):
             self.samples.setdefault(symbols[cell], {})[cell] = (backgrounds[i], light[i], strokes[i], i)
+
+    def inconsistent_copies(self):
+        """Veto local damage without choosing which drawing is correct."""
+        for tiles in self.samples.values():
+            for (a, _, _, i), (b, _, _, j) in combinations(tiles.values(), 2):
+                if cv2.norm(a, b, cv2.NORM_INF) > 4:
+                    continue
+                diff = cv2.absdiff(self.gray[i], self.gray[j])
+                if _local_contrast(diff, same_frame=True):
+                    return True
+        return False
 
     def _exposure(self, previous):
         """Estimate a small channel shift shared by both square colours."""

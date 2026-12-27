@@ -166,7 +166,9 @@ class BoardTracker:
             self._set_templates(bank)
             placement = chess.Board()
             learned = True
-        self._adopt(placement, image, turn, castling, en_passant, features)
+        symbols = [p.symbol() if (p := placement.piece_at(self.square_at(i))) else None for i in range(64)]
+        samples = self._piece_samples(image, symbols, features)
+        self._adopt(placement, image, turn, castling, en_passant, samples)
         self.learned_start = learned
         if learned and remember_theme and saved is None:
             try:
@@ -735,9 +737,16 @@ class BoardTracker:
         previous, peak = errors(old)
         return factor * mean < previous and factor * worst < peak
 
+    def _piece_samples(self, image, symbols, features):
+        samples = PieceSamples(image, symbols, features)
+        # Only the built-in set guarantees one design per piece and color.
+        if self._uses_builtin() and samples.inconsistent_copies():
+            raise ObscuredFrame('Image unclear. Waiting for the pieces to settle.')
+        return samples
+
     def _check_visible(self, image, features):
         reading = self._classify(features, image)
-        samples = PieceSamples(image, reading[0], features)
+        samples = self._piece_samples(image, reading[0], features)
         for symbol, old, new in samples.patches(self._verified_pieces):
             # Resampling can improve stroke scores under a patch. Across
             # scales, permit recovery only on the same diagram with more
@@ -1070,7 +1079,7 @@ class BoardTracker:
         self._rejected_frame = image.copy()
         return Recognition(self.board.copy(), [], reason, needs_confirmation=True)
 
-    def _adopt(self, board, image, turn, castling, en_passant, features):
+    def _adopt(self, board, image, turn, castling, en_passant, samples):
         standard = board.board_fen() == chess.STARTING_BOARD_FEN
         if castling is None:
             castling = 'KQkq' if standard else '-'
@@ -1138,8 +1147,7 @@ class BoardTracker:
         self._interrupted = False
         self._possible_rewind = False
         self._confirmed_frame = self._rejected_frame = None
-        symbols = [p.symbol() if (p := board.piece_at(self.square_at(i))) else None for i in range(64)]
-        self._verified_pieces = PieceSamples(image, symbols, features)
+        self._verified_pieces = samples
         self.partial_state = not standard
         self.turn_assumed = assumed
         self.last_observed = self.expected(board)
@@ -1198,7 +1206,7 @@ class BoardTracker:
             board = candidate.board
         else:
             board, _ = self._placement(reading)
-        return self._adopt(board, image, turn, castling, en_passant, features)
+        return self._adopt(board, image, turn, castling, en_passant, samples)
 
     def _abandon_candidate(self):
         """Keep evidence of backward navigation even after one short-lived frame."""
