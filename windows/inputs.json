@@ -54,6 +54,24 @@
     "role": "source"
   },
   {
+    "filename": "CVE-2026-124650-qtbase-6.12.diff",
+    "sha256": "812f1e21def071abf5289fb6a117c055bafcbece00c1b7a16426d5a32cae1e40",
+    "url": "https://download.qt.io/official_releases/qt/6.12/CVE-2026-124650-qtbase-6.12.diff",
+    "role": "source"
+  },
+  {
+    "filename": "3441b633c2fe2c494e958780ba0f4227b1327634.tar.gz",
+    "sha256": "bccc6197cd8c3ac2a439e26d6bf41506fe49c430cf3d593269a15379f24266ee",
+    "url": "https://github.com/ninja-build/ninja/archive/3441b633c2fe2c494e958780ba0f4227b1327634.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "shiboken6_generator-6.12.1-cp310-abi3-win_amd64.whl",
+    "sha256": "97c0ddc754d6a2c9618bc472289006f12acad4caa05bd63c0d9f62beff5129c8",
+    "url": "https://files.pythonhosted.org/packages/68/86/37b80bac9928aa679114d64ca7e0eab8adaca6870d86186ea0fb17739813/shiboken6_generator-6.12.1-cp310-abi3-win_amd64.whl",
+    "role": "build"
+  },
+  {
     "filename": "qtsvg-everywhere-src-6.12.1.tar.xz",
     "sha256": "6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1",
     "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtsvg-everywhere-src-6.12.1.tar.xz",
@@ -129,6 +147,12 @@
     "filename": "python-3.15.3-embed-amd64.zip.spdx.json",
     "sha256": "7525b5159488197fee28d74baf85444bc4e94cd9edc8a74347f0427d81d4d330",
     "url": "https://www.python.org/ftp/python/3.15.3/python-3.15.3-embed-amd64.zip.spdx.json",
+    "role": "source"
+  },
+  {
+    "filename": "cython-3.3.2.tar.gz",
+    "sha256": "e789d9fd939b74fb8c572fc2b689e3b14bd141ba95243693a546064c8179a1d3",
+    "url": "https://files.pythonhosted.org/packages/98/de/dff7f5fcfd06a947b16bbd66568e3e8f291cd9a17c35fd04b43b5a7ad3bf/cython-3.3.2.tar.gz",
     "role": "source"
   },
   {

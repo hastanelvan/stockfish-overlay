@@ -130,6 +130,48 @@ def check_references(files: dict[str, str]):
         raise ValueError(f'Missing Qt license texts: {sorted(missing)}')
 
 
+def numpy_licenses(files: dict[str, str]) -> dict[str, str]:
+    """Bind the notices to the sdist, including the bundled LAPACK and FFT code."""
+    records = files['PKG-INFO'].split('\n\n', 1)[0].splitlines()
+    names = [
+        clean_name(line.removeprefix('License-File: ')) for line in records if line.startswith('License-File: ')
+    ]
+    required = {
+        'LICENSE.txt',
+        'numpy/linalg/lapack_lite/LICENSE.txt',
+        'numpy/fft/pocketfft/LICENSE.md',
+        'numpy/_core/src/highway/LICENSE',
+        'numpy/random/LICENSE.md',
+    }
+    if (
+        len(set(names)) != len(names)
+        or len(names) != 17
+        or not required.issubset(names)
+        or not all(files.get(key, '').strip() for key in names)
+    ):
+        raise ValueError('Missing or unexpected NumPy license texts.')
+    return {name: files[name] for name in names}
+
+
+def numeric_notices(output: Destination, cache: Path, inputs: dict[str, Input]):
+    numpy = inputs['numpy-2.5.5.tar.gz']
+    files = collect(
+        numpy,
+        cache,
+        lambda path: (
+            path in ('LICENSE.txt', 'PKG-INFO')
+            or (path.startswith('numpy/') and LICENSE_NAME.fullmatch(posixpath.basename(path)) is not None)
+        ),
+    )
+    text_file(output, 'licenses/numpy.txt', combine(numpy, numpy_licenses(files)))
+    cython = inputs['cython-3.3.2.tar.gz']
+    expected = {'COPYING.txt', 'LICENSE.txt'}
+    files = collect(cython, cache, expected.__contains__)
+    if set(files) != expected:
+        raise ValueError('Missing Cython license texts.')
+    text_file(output, 'licenses/cython.txt', combine(cython, files))
+
+
 def python_notices(output: Destination, cache: Path, inputs: dict[str, Input]):
     runtime = 'python-3.15.3-embed-amd64.zip'
     with inputs[runtime + '.spdx.json'].open(cache) as verified:

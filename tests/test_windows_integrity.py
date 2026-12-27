@@ -162,3 +162,26 @@ class NoticeTests(unittest.TestCase):
         self.assertTrue(all(map(qt_notice, docs)))
         self.assertFalse(qt_notice('tests/qt_attribution.json'))
         self.assertFalse(qt_notice('src/3rdparty/codec.c'))
+
+    def test_numpy_notices_match_the_sdist_declarations(self):
+        from tools.windows_notices import numpy_licenses
+
+        names = [
+            'LICENSE.txt',
+            'numpy/linalg/lapack_lite/LICENSE.txt',
+            'numpy/fft/pocketfft/LICENSE.md',
+            'numpy/_core/src/highway/LICENSE',
+            'numpy/random/LICENSE.md',
+            *(f'numpy/lib{i}/LICENSE' for i in range(12)),
+        ]
+        docs = {name: 'notice' for name in names}
+        headers = ''.join(f'License-File: {name}\n' for name in names)
+        self.assertEqual(numpy_licenses(docs | {'PKG-INFO': headers}), docs)
+        for changed in (
+            docs | {'PKG-INFO': headers, names[1]: ''},
+            docs | {'PKG-INFO': headers + 'License-File: LICENSE.txt\n'},
+            docs | {'PKG-INFO': headers.replace('lib4/', 'missing/')},
+            docs | {'PKG-INFO': headers.replace('lib4/', '../')},
+        ):
+            with self.assertRaises(ValueError):
+                numpy_licenses(changed)

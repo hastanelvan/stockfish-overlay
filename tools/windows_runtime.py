@@ -11,6 +11,7 @@ from tools import stockfish_archive
 from tools.msvc import REDIST, redistributables
 from tools.package_inputs import ROOT, Destination, Input, clean_name, digest, manifest, reparse
 from tools.windows_launcher import EXE
+from tools.windows_qt_inputs import QT, SHIBOKEN
 from tools.windows_vision import SOURCE
 
 SITE = 'runtime/Lib/site-packages/'
@@ -26,22 +27,6 @@ EMBED = set(
     libcrypto-3.dll libffi-8.dll libssl-3.dll
 """.split()
 )
-QT = {
-    'PySide6/' + name
-    for name in """
-    Qt6Core.dll Qt6Gui.dll Qt6Widgets.dll Qt6Svg.dll QtCore.pyd QtGui.pyd QtWidgets.pyd QtSvg.pyd
-    __init__.py _config.py _git_pyside_version.py pyside6.abi3.dll
-    plugins/imageformats/qgif.dll plugins/imageformats/qico.dll plugins/imageformats/qjpeg.dll
-    plugins/imageformats/qsvg.dll plugins/imageformats/qwebp.dll plugins/iconengines/qsvgicon.dll
-    plugins/platforms/qwindows.dll plugins/platforms/qoffscreen.dll plugins/styles/qmodernwindowsstyle.dll
-""".split()
-}
-SHIBOKEN = {
-    'shiboken6/' + name
-    for name in """
-    Shiboken.pyd __init__.py _config.py _git_shiboken_module_version.py shiboken6.abi3.dll
-""".split()
-}
 MODULES = """
     analysis app auto_app board_layout board_locator board_view board_visibility desktop engine game_history i18n
     notation piece_templates positions preferences recognition release_info storage study study_app
