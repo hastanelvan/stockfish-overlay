@@ -244,14 +244,18 @@ def _stop_tree(api, job, root_process):
 
 def run(command, *, cwd, env, stdin, stdout, stderr, creationflags, timeout):
     """Run one fixed executable. No shell, unbounded wait, breakaway or inherited environment."""
+    if os.name != 'nt' or c.sizeof(HANDLE) != 8:
+        raise ValueError('Windows x64 required.')
+    budgets = {
+        subprocess.DETACHED_PROCESS: 3600,
+        subprocess.CREATE_NO_WINDOW: 3600,
+        subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS: 10800,
+    }
     if (
-        os.name != 'nt'
-        or c.sizeof(HANDLE) != 8
-        or not command
-        or creationflags not in (subprocess.DETACHED_PROCESS, subprocess.CREATE_NO_WINDOW)
+        not command
         or stdin != subprocess.DEVNULL
         or stderr != subprocess.STDOUT
-        or not 0 < timeout <= 3600
+        or not 0 < timeout <= budgets.get(creationflags, 0)
         or not Path(command[0]).is_absolute()
         or not Path(cwd).is_absolute()
         or not env

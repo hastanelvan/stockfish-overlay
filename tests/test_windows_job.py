@@ -90,6 +90,22 @@ class JobTests(unittest.TestCase):
             self.exercise(PARENT, flags=subprocess.CREATE_NO_WINDOW)
         self.assert_tree_stopped()
 
+    def test_only_low_priority_offline_builds_get_a_longer_budget(self):
+        flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS
+        for mode, timeout in (
+            (subprocess.CREATE_NO_WINDOW, 3601),
+            (subprocess.DETACHED_PROCESS, 3601),
+            (flags, 10801),
+            (flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, 20),
+        ):
+            self.log = self.home / f'rejected-{mode}.log'
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                self.exercise('pass', flags=mode, timeout=timeout)
+        self.log = self.home / 'build.log'
+        result = self.exercise('print("complete")', flags=flags, timeout=9000)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(self.log.read_text().strip(), 'complete')
+
     def test_streams_environment_and_original_exit_status(self):
         program = """
 import os,sys
