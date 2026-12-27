@@ -107,6 +107,144 @@ class RecordedPositionTests(unittest.TestCase):
         self.assertEqual(len(tracker.board.move_stack), 2)
         self.assertEqual(tracker.resync(start, castling='Qq').castling_xfen(), 'Qq')
 
+    def test_an_old_diagram_can_be_a_new_forward_move(self):
+        cases = (
+            ('Nf3 Nf6 Ng1 Ng8', 'Nf3', 'Nf6 Rg1 Ng8 Rh1 Nf6 Ng1 Ng8'),
+            ('Nf3 Nf6 Ng1 Ng8', 'Nf3 Nf6', 'Rg1 Ng8 Rh1 Nf6 Ng1 Ng8'),
+            ('Nf3 Nf6 Ng1', 'Ng8', 'Nf3 Nf6 Rg1 Ng8 Rh1 Nf6 Ng1'),
+            ('Nf3 Nf6', 'Ng1 Ng8', 'Nf3 Nf6 Rg1 Rg8 Rh1 Rh8'),
+        )
+        for setup, past, hidden in cases:
+            for flipped in (False, True):
+                with self.subTest(setup=setup, past=past, flipped=flipped):
+                    tracker, game = self.tracked(setup, trusted=False)
+                    verified = game.copy()
+                    for move in past.split():
+                        game.push_san(move)
+                    glimpse = render_svg(game, flipped=flipped)
+                    self.assertIsNone(tracker.observe(glimpse, preview=flipped))
+                    if flipped:
+                        tracker.interrupt()
+                    for move in hidden.split():
+                        game.push_san(move)
+                    self.assertEqual(verified.board_fen(), game.board_fen())
+                    self.assertNotEqual(verified.castling_xfen(), game.castling_xfen())
+                    returned = render_svg(game)
+                    reports = [tracker.observe(returned) for _ in range(3)]
+                    self.assertTrue(any(r and r.needs_confirmation for r in reports))
+                    self.assertFalse(tracker.last_position_matches)
+                    self.assertEqual(tracker.board.move_stack, verified.move_stack)
+                    self.assertEqual(tracker.board.fen(), verified.fen())
+                    confirmed = tracker.resync(returned, game.turn, game.castling_xfen())
+                    self.assertEqual(confirmed.castling_xfen(), game.castling_xfen())
+                    self.assertFalse(confirmed.move_stack)
+
+    def test_rewinding_to_an_earlier_occurrence_does_not_prove_which_cycle_returned(self):
+        for count in (1, 2):
+            with self.subTest(count=count):
+                tracker, game = self.tracked('Nf3 Nf6 Ng1 Ng8', trusted=False)
+                original = game.copy()
+                tracker.interrupt()
+                cycle = 'Nf3 Nf6 Rg1 Ng8 Rh1 Nf6 Ng1 Ng8'.split()
+                for move in cycle[:count]:
+                    game.push_san(move)
+                glimpse = render_svg(game)
+                tracker.observe(glimpse)
+                self.assertTrue(tracker.observe(glimpse).needs_confirmation)
+                for move in cycle[count:]:
+                    game.push_san(move)
+                self.assertEqual(game.board_fen(), original.board_fen())
+                self.assertNotEqual(game.castling_xfen(), original.castling_xfen())
+                for _ in range(3):
+                    tracker.observe(render_svg(game))
+                    self.assertFalse(tracker.last_position_matches)
+                    self.assertEqual(tracker.board.move_stack, original.move_stack)
+
+    def test_a_past_placement_must_also_explain_its_trusted_move(self):
+        for witness, rest, flip, votes in (
+            ('Rg1 Ng8 Rh1', 'Nf6', True, 1),
+            ('Rg1 Ng8 Rh1', 'Nf6', False, 2),
+            ('Ng1 Ng8', 'Nf3 Nf6 Rg1 Ng8 Rh1 Nf6', True, 2),
+        ):
+            with self.subTest(witness=witness, flip=flip):
+                tracker, game = self.tracked('Nf3 Nf6')
+                verified = game.copy()
+                for move in witness.split():
+                    game.push_san(move)
+                marked = render_svg(game, flipped=flip, lastmove=game.peek())
+                for _ in range(votes):
+                    tracker.observe(marked)
+                tracker.interrupt()
+                for move in rest.split():
+                    game.push_san(move)
+                self.assertEqual(game.board_fen(), verified.board_fen())
+                self.assertEqual(game.castling_xfen(), 'Qkq')
+                for _ in range(3):
+                    tracker.observe(render_svg(game, flipped=not flip, lastmove=game.peek()))
+                    self.assertFalse(tracker.last_position_matches)
+                    self.assertEqual(tracker.board.fen(), verified.fen())
+                # Explicit rights can still start a new section.
+                fresh = tracker.resync(render_svg(game), game.turn, game.castling_xfen())
+                self.assertEqual(fresh.castling_xfen(), 'Qkq')
+
+    def test_repeated_position_is_still_ambiguous_after_rotation_or_an_earlier_rewind(self):
+        for prefix in ('rotation', 'earlier'):
+            for stable in (False, True):
+                with self.subTest(prefix=prefix, stable=stable):
+                    tracker, game = self.tracked('Nf3 Nf6 Ng1 Ng8', trusted=False)
+                    verified = game.copy()
+                    if prefix == 'rotation':
+                        tracker.observe(render_svg(game, flipped=True), preview=True)
+                    else:
+                        for move in 'Nf3 Nf6 Ng1'.split():
+                            game.push_san(move)
+                        for _ in range(2):
+                            tracker.observe(render_svg(game))
+                        game.push_san('Ng8')
+                    game.push_san('Nf3')
+                    if stable:
+                        tracker.interrupt()
+                        for _ in range(2):
+                            tracker.observe(render_svg(game))
+                    else:
+                        tracker.observe(render_svg(game, flipped=True), preview=True)
+                    for move in 'Nf6 Rg1 Ng8 Rh1 Nf6 Ng1 Ng8'.split():
+                        game.push_san(move)
+                    self.assertEqual(game.board_fen(), verified.board_fen())
+                    self.assertEqual(game.castling_xfen(), 'Qkq')
+                    for _ in range(3):
+                        tracker.observe(render_svg(game))
+                        self.assertFalse(tracker.last_position_matches)
+                        self.assertEqual(tracker.board.move_stack, verified.move_stack)
+
+    def test_a_prior_position_keeps_the_move_at_the_history_boundary(self):
+        tracker, board = self.tracked('e4 e5 Nf3 Nf6')
+        board.pop()
+        board.pop()
+        self.assertEqual(board.peek().uci(), 'e7e5')
+        for flip in (False, True):
+            image = render_svg(board, flipped=flip, lastmove=board.peek())
+            symbols = [None] * 64
+            for i in range(64):
+                piece = board.piece_at(tracker._image_square(i, flip))
+                symbols[i] = piece.symbol() if piece else None
+            self.assertTrue(tracker._earlier_layout(symbols, (flip,), tracker._marks(image)))
+
+    def test_forward_check_handles_castling_on_both_plies_without_indexing_every_reply(self):
+        board = chess.Board('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1')
+        tracker = BoardTracker(render_svg(board), False, turn=board.turn, castling=board.castling_xfen())
+        for san in ('O-O', 'O-O-O'):
+            board.push_san(san)
+            for flip in (False, True):
+                symbols = []
+                for i in range(64):
+                    piece = board.piece_at(tracker._image_square(i, flip))
+                    symbols.append(piece.symbol() if piece else None)
+                self.assertTrue(tracker._could_advance(symbols, (False, True)))
+                self.assertFalse(tracker.transition_cache)
+        self.assertEqual(tracker.board.castling_xfen(), 'KQkq')
+        self.assertFalse(tracker.board.move_stack)
+
     def test_trusted_return_cannot_restore_castling_rights(self):
         games = (
             ('e4 e5 Bc4 Bc5 Kf1 Nf6 Ke2 Ng8 Ke1', ('Kkq', 'Qkq')),

@@ -1001,10 +1001,17 @@ class BoardTracker:
     def _marks(self, image):
         return self._highlighted_cells(image) if self.trust_highlights else None
 
-    def _alternative(self, layout, *, returning):
+    def _alternative(self, layout, marks, *, returning):
         """A plausible intervening diagram can lie outside our two-ply search."""
         if self._possible_rewind and self._earlier_layout(layout, (False, True)):
-            return False  # The separate rewind guard requires a return to the verified board.
+            if marks and not self._earlier_layout(layout, (False, True), marks):
+                return True  # The same pieces arrived by a different move.
+            if not returning:
+                return False  # The rewind guard already blocks new moves.
+            # A return to a repeated placement cannot establish which
+            # occurrence, rights or clocks the recording now shows.
+            current = self.board.board_fen()
+            return any(p.board_fen() == current for p in self._prior_positions())
         for symbols in (layout, layout[::-1]):
             other = self._piece_board(symbols)
             if returning and (
@@ -1083,7 +1090,7 @@ class BoardTracker:
         for layout, cells in self._pending_frames:
             match = self._path_step(path, layout)
             if match is None:
-                if self._alternative(layout, returning=not moves):
+                if self._alternative(layout, cells, returning=not moves):
                     return _PATH_CONFLICT
                 continue
             step, side, visible = match
@@ -1258,7 +1265,12 @@ class BoardTracker:
         self._interrupted = True
         if self.last_candidate is not None and not self._possible_rewind:
             sides = (False, True) if self.auto_orientation else (self.black_bottom,)
-            self._possible_rewind = self._earlier_layout(self.last_candidate, sides)
+            rotated = self.auto_orientation and self._matches(self.board, self.last_candidate, not self.black_bottom)
+            self._possible_rewind = not rotated and self._earlier_layout(self.last_candidate, sides)
+            if self._possible_rewind and self._could_advance(self.last_candidate, sides):
+                # The first glimpse also fits a new continuation. It never
+                # reached the two votes needed to establish a stable rewind.
+                self._conflict = self._conflict or _PATH_CONFLICT
         self.last_candidate = None
         self.streak = 0
 
@@ -1283,16 +1295,50 @@ class BoardTracker:
                 return False
         return True
 
-    def _earlier_layout(self, symbols, orientations):
+    def _could_advance(self, symbols, orientations):
+        """A past layout can also be the result of one move by each side."""
+        for side in orientations:
+            goal = self._piece_board(symbols if self.black_bottom == side else symbols[::-1])
+            # A forward visit to an earlier placement cannot require a capture
+            # or a pawn move. Each moving side vacates one square, or two for
+            # castling. Check only moves between the changed squares.
+            if self.board.pawns != goal.pawns or self.board.occupied.bit_count() != goal.occupied.bit_count():
+                continue
+            board = self.board.copy()
+            for color in (board.turn, not board.turn):
+                here, there = board.occupied_co[color], goal.occupied_co[color]
+                left, entered = here & ~there, there & ~here
+                if not left or not entered or game_outcome(board):
+                    break
+                castle = left.bit_count() == 2
+                move = next((m for m in board.generate_legal_moves(from_mask=left)
+                             if chess.BB_SQUARES[m.to_square] & entered and board.is_castling(m) == castle), None)
+                if move is None:
+                    break
+                board.push(move)
+                if self._matches(board, symbols, side):
+                    return True
+        return False
+
+    def _prior_positions(self):
         # Replaying a recording may return the pieces to an earlier layout
         # without playing the reverse moves. Compare only visible pieces.
         # A capture or pawn move precludes a legal return across that ply.
         # Also check the last two plies for direct backward navigation.
-        prior = self.board.copy(stack=max(2, self.board.halfmove_clock))
-        while prior.move_stack:
+        # Keep one more ply to check the oldest diagram's arrival move.
+        limit = max(2, self.board.halfmove_clock)
+        prior = self.board.copy(stack=limit + 1)
+        for _ in range(min(limit, len(prior.move_stack))):
             prior.pop()
-            if any(self._matches(prior, symbols, side) for side in orientations):
-                return True
+            yield prior
+
+    def _earlier_layout(self, symbols, orientations, marks=None):
+        for prior in self._prior_positions():
+            for side in orientations:
+                if self._matches(prior, symbols, side):
+                    move = self._move_from_marks(marks, prior, side)
+                    if not move or self._expected_mark(prior, move):
+                        return True
         return False
 
     def _confirm_rewind(self, image):
@@ -1443,6 +1489,9 @@ class BoardTracker:
             self._possible_rewind
             or (len(moves) == 2 or self._interrupted) and self._earlier_layout(symbols, (orientation,))
         ):
+            if len(moves) == 1 and not self._possible_rewind:
+                # A stable view can be the next move after a gap.
+                return self._confirm_evidence(image, _PATH_CONFLICT)
             return self._confirm_rewind(image)
         self.board, self.black_bottom = candidate, orientation
         self._conflict = None

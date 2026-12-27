@@ -191,6 +191,40 @@ class TrackingGapTests(unittest.TestCase):
     def test_relocated_crop_keeps_a_contradictory_intermediate_board(self):
         self.check_intermediate_crop(True)
 
+    def test_repeated_forward_preview_does_not_certify_an_old_castling_state(self):
+        self.relocalize()
+        self.sample(2)
+        for move in 'Nf3 Nf6 Ng1 Ng8'.split():
+            self.board.push_san(move)
+            self.sample(2)
+        window = self.window
+        verified = self.board.copy()
+        saved = window.history.path.read_bytes()
+        count = self.starts.call_count
+        self.board.push_san('Nf3')
+        self.locate(render_svg(self.board))
+        for move in 'Nf6 Rg1 Ng8 Rh1 Nf6 Ng1 Ng8'.split():
+            self.board.push_san(move)
+        self.sample(3)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertEqual(self.starts.call_count, count)
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.overlay.moves)
+        self.assertEqual(window.tracker.board.fen(), verified.fen())
+        self.assertEqual(window.history.path.read_bytes(), saved)
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_position()
+        self.sample(2)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertEqual(self.starts.call_count, count)
+        window.castling.setText(self.board.castling_xfen())
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_position()
+        self.sample(2)
+        self.assertEqual(window.state, State.READY)
+        self.assertEqual(window.worker.position.castling_xfen(), 'Qkq')
+        self.assertEqual(self.starts.call_count, count + 1)
+
     def reach_opening_without_short_castling(self):
         for move in 'Nf3 Nf6 Rg1 Ng8 Rh1 Nf6 Ng1 Ng8'.split():
             self.board.push_san(move)
