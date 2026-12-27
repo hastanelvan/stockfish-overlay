@@ -24,12 +24,24 @@ from positions import game_outcome, parse_fen, validate_position
 class EngineBinary:
     path: Path
     expected_sha256: str | None = None
+    bundled_path: Path | None = None
 
     def command(self) -> str:
         """Check the selected program on the worker, before every new process."""
         path = self.path.resolve()
         if os.name == 'nt' and path.suffix.lower() != '.exe':
             raise ValueError('Select a trusted Windows executable (.exe).')
+        # A custom selection may have become a hard link to the packaged
+        # engine. Never silently switch a selection between trust policies.
+        if self.bundled_path is not None:
+            selected = path.stat()
+            try:
+                installed = self.bundled_path.stat()
+            except FileNotFoundError:
+                pass  # A separately selected engine can run without the bundled one.
+            else:
+                if os.path.samestat(selected, installed):
+                    raise ValueError('Engine path changed. Select the engine again for verification.')
         if self.expected_sha256 is not None:
             with path.open('rb') as source:
                 actual = hashlib.file_digest(source, 'sha256').hexdigest()

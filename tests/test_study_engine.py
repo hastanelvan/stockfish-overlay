@@ -82,6 +82,59 @@ class EngineControlTests(unittest.TestCase):
                 self.assertEqual(selected_engine(home / 'engine/../engine/stockfish.exe'), installed)
                 self.assertIsNone(selected_engine(home / 'personal.exe').expected_sha256)
 
+    def test_bundled_identity_checked_on_launch_through_hardlink(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder).resolve()
+            with (
+                patch('release_info.__file__', str(home / 'app/release_info.py')),
+                patch('release_info.sys.executable', str(home / 'runtime/pythonw.exe')),
+                patch('chess.engine.SimpleEngine.popen') as launch,
+            ):
+                engine = home / 'engine/stockfish.exe'
+                engine.parent.mkdir()
+                engine.write_bytes(b'wrong digest, never executed')
+                alias = home / 'different name.exe'
+                alias.hardlink_to(engine)
+                personal = home / 'personal.exe'
+                personal.write_bytes(b'independently selected')
+                selected = selected_engine(personal)
+                self.assertEqual(Path(selected.command()), personal)
+                with self.assertRaisesRegex(ValueError, 'verification'):
+                    EngineSession().get(selected_engine(alias))
+                # Recheck in the worker even if selection predates the alias.
+                personal.unlink()
+                personal.hardlink_to(engine)
+                with self.assertRaisesRegex(ValueError, 'verification'):
+                    EngineSession().get(selected)
+                launch.assert_not_called()
+
+    def test_an_alias_of_a_verified_engine_starts_from_its_own_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder).resolve()
+            data = b'verified fixture, never executed'
+            with (
+                patch('release_info.__file__', str(home / 'app/release_info.py')),
+                patch('release_info.sys.executable', str(home / 'runtime/pythonw.exe')),
+                patch('release_info.ENGINE_DIGEST', hashlib.sha256(data).hexdigest()),
+            ):
+                engine = bundled_engine().path
+                engine.parent.mkdir()
+                engine.write_bytes(data)
+                alias = home / 'other.exe'
+                alias.hardlink_to(engine)
+                selection = selected_engine(alias)
+                self.assertEqual(selection, bundled_engine())
+                self.assertEqual(Path(selection.command()), engine)
+                alias.unlink()
+                alias.write_bytes(b'replaced after selection')
+                self.assertEqual(Path(selection.command()), engine)
+                engine.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    selection.command()
+                # Users can still run a separately selected trusted engine
+                # when the optional packaged engine is absent.
+                self.assertEqual(Path(selected_engine(alias).command()), alias)
+
     def test_presentation_clears_immediately_and_queued_results_are_obsolete(self):
         c = self.control
         with patch.object(Analyzer, 'start') as start:

@@ -136,6 +136,7 @@ TURKISH = {
     'Search stops at the first limit. Only run trusted programs. A custom engine is used for this session only.': 'İlk sınıra ulaşıldığında arama durur. Yalnızca güvenilir programları çalıştır. Seçtiğin motor sadece bu oturumda kullanılır.',
     'Select a trusted Stockfish executable': 'Güvenilir bir Stockfish programı seç',
     'Select a trusted Windows executable (.exe).': 'Güvenilir bir Windows programı (.exe) seç.',
+    'Engine path changed. Select the engine again for verification.': 'Motor yolu değişti. Doğrulamak için motoru yeniden seç.',
     'Windows executables (*.exe)': 'Windows programları (*.exe)',
     'Bundled engine verification failed. Reinstall from a verified package.': 'Yerleşik motor doğrulanamadı. Doğrulanmış bir paketten yeniden yükle.',
     'Studies and images (*.sfo *.pgn *.fen *.txt *.png *.jpg *.jpeg *.bmp *.webp *.gif)': 'Çalışmalar ve görüntüler (*.sfo *.pgn *.fen *.txt *.png *.jpg *.jpeg *.bmp *.webp *.gif)',
