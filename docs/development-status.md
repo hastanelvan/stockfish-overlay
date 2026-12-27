@@ -29,13 +29,14 @@ images. Median extraction fell from 8.866 to 7.764 ms in the local
 paired workload. Check packaged behavior before drawing conclusions
 about end-to-end latency.
 
-**Recognition at `91a5287`.** The [copy comparison](benchmarks.md#matching-pieces-in-the-same-frame)
-retained 1,024 ordinary moves and 768 clean redraws. Python 3.11
-and 3.15 each passed 283 focused tests. The paired recordings still
-missed 14 of 288 matched marks on palette changes, 42 of 999 on
-exposure changes and 9 of 287 angled marks. The reproducible
-`--oblique` driver at `b8159cb` passed nine outcome tests on each
-interpreter. Include it in the next packaged rehearsal.
+**Recognition at `fb2d985`.** After the [matching-piece check](benchmarks.md#matching-pieces-in-the-same-frame)
+and [small-area check](benchmarks.md#new-paint-inside-one-piece),
+1,024 moves and 768 clean redraws passed. Python 3.11 and 3.15 each
+passed 288 focused tests. The three matched trials still missed
+1 of 288 palette marks, 30 of 999 exposure marks and 3 of 287 angled
+marks. Include `--oblique` in the next packaged rehearsal. The Study
+loader refused all eight covered PNGs but accepted four of their
+quality-98 JPEG copies. Check compression separately.
 
 **Preparing the next standalone build.** The [offline comparison](evidence/digest-comparison.json)
 covers the four OpenSSL exclusions and Windows SHA-256. Both Python

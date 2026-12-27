@@ -526,6 +526,46 @@ trial shared a cache and showed order effects. The second isolates
 the caches but still shares the host. Treat this as a local cost
 estimate. It does not measure screen-to-result latency.
 
+#### New paint inside one piece
+
+The [small-area measurements](evidence/small-ink.json) compare
+`b8159cb` with `fb2d985` on the same host and inputs. A queen with no
+second copy could retain its outline under a partial cover. The revised
+check looks for a small interior region with four exactly flat 3 × 3
+neighborhoods. Check that the color is absent from other flat areas
+outside the tile. Only apply this veto to the built-in drawings. A custom
+queen with an intentional accent still followed the recorded move.
+
+| Direct crops at `fb2d985` | Matched controls | Newly suspended | Still missed |
+| --- | ---: | ---: | ---: |
+| Palette and highlights | 288 | 13 | 1 |
+| Exposure and size | 999 | 12 | 30 |
+| Angled marks | 287 | 6 | 3 |
+
+Each group returned 2. All earlier successful controls and suspensions
+remained intact. The ordinary, redraw and compact interruption data
+matched their earlier hashes. Of 4,176 additional clean renderings,
+170 failed other extraction checks. None of the other 4,006 triggered
+the new veto. This last trial checks the extracted features alone.
+
+On 144 prepared frames, ignoring duplicate fills earlier reduced
+the median cost of inspecting ink from 1.299 to 1.094 ms compared
+with the first implementation. For construction and two observations,
+the 574 pairs with independent caches gave a median of 41.770 ms before
+the small-area change and 41.873 ms after. P95 went from 50.151 to
+50.281 ms. The median of paired differences was −0.139 ms. The
+measurement does not establish a general speedup or slowdown.
+
+A separate Study check wrote four paired examples with and without
+margins and reopened each through the image loader. All 48 crops had
+the expected bounds. The eight clean PNGs and eight clean JPEGs at
+quality 98 each produced two unique readings and six choices including
+the expected position. All eight covered PNGs were refused. Four
+covered JPEGs at 98 were offered for import. At quality 90 the reader
+declined three clean frames and missed one cover. The figures describe
+these examples and the specific Qt encoder. They provide no general
+JPEG quality cutoff.
+
 ### Offscreen study board
 
 The [first run](evidence/studio-holdout1.json) rejected all 50 positive images.

@@ -2022,3 +2022,23 @@ Private logs include the original failures in `copies-red-02`,
 separates the stages. The first timing trial used one two-entry
 cache for both revisions. The comparison uses `peer-perf-02` with
 independent caches. No engine was timed.
+
+## 27 December · isolated interior paint
+
+`fb2d985` carries the visibility result with the extracted features until
+the reader knows which piece set it matched. The unmodified failure
+cases in `ink-still-red-01` show the cold import and repeated move
+defects. The original and selected-square versions of the old knight
+fixture must now both be refused. JPEG exposed a real cold start for
+testing recovery. The reviewer verified two learned designs and 30
+clean readings of 32 sparse and highlighted diagrams. The same two
+208 px check diagrams were rejected in both versions. The remaining
+[compression errors](benchmarks.md#new-paint-inside-one-piece) are open.
+
+The [evidence](evidence/small-ink.json) includes the two 288-test runs,
+direct crops, paired timing and a 48-file Study probe. `ink-study-01`
+retains synthetic files and readings. The private `precheck-rc7-01`
+stage used the same revision with projected version and pin changes.
+The reviewer rehashed both 298-file inventories. Two launcher builds
+from the unchanged inputs at `b8159cb` differed from the previous
+launcher only in 51 metadata bytes. Use a fresh inventory after sealing.
