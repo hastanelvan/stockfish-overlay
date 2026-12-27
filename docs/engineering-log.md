@@ -2127,3 +2127,46 @@ Pilot `opening-pilot-01` also found that the original test driver
 expected a capture while the app was deliberately paused. The final
 driver requires no further capture during this pause. Run both modes
 with the next embedded application.
+
+## 27 December · hold Windows rc.8
+
+`a4198fa` produced two [byte-identical sets](evidence/hold-a4198fa.json).
+Each of five isolated Windows interpreters passed 623 tests with one
+directory symlink privilege skip. Independent review matched both ZIPs,
+the MSI, its cabinet, all 298 targets, 225 project files, 20 upstream
+inputs and 89 Stockfish source items. The first validation wrapper
+expected the old filename and stopped before checking the MSI.
+`ice-a4198fa-02` checked the actual package with 104 SDK rules, zero
+errors, six ICE84 and 298 ICE91 warnings. These are file checks.
+No install or removal took place.
+
+The portable application reproduced all 512 practice outcomes, all 64
+castling holds and 128 subsequent turns. Practice used simulated worker
+requests. A separate comparison with Stockfish 19 using `go perft 2`
+agreed on 1,344 legal first moves and 56,896 replies across all 16 sets
+of rights and both turns. The first parser stopped on the engine's CPU
+and network diagnostics. The second recognized those specific lines and
+checked every move count and the engine exit. The UCI analysis sweep
+returned 252 lines, including 122 mate scores, with 2,945 legal plies.
+
+The sealed recording tests passed the eight long sequences, 768 redraws
+and 256 transition checks. Compact, interruption, exposure, palette and
+angled obstruction workloads exited 2 for incomplete results. For
+example, 30 of 999 readable exposure pairs missed a mark. See
+`recording-check-a4198fa.json` in the private evidence directory.
+
+**Stop condition.** Independent review found a fivefold repetition
+discrepancy. Play `Nf3 Nf6 Ng1 Ng8` three times, submit a blank read at
+home and complete one more cycle. Practice retains the 16 plies and
+declares a draw. The saved history reopens in Study with only four
+plies in the last game. Both views show the same FEN. The uninterrupted
+control reopens correctly. `reread-a4198fa-01` reproduced the discrepancy
+on the sealed application in five of seven scenarios. The two deliberate
+resets correctly created fresh games. Exit zero in this recorder means
+the observations were saved. Acceptance compares both results and stacks.
+
+The reviewer logs in `review-a419-history-7574701c49` and the local
+`repro-history-a4198fa-02.log` preserve the original failure. The first
+local test clicked a disabled control. Its replacement opens the panel
+and checks for an actual capture. Hold this candidate and defer full
+visual and performance work until the corrected build.
