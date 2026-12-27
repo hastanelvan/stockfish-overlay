@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import study_benchmark
+from tools import study_benchmark, windows_job
 
 
 @unittest.skipUnless(sys.platform == 'win32', 'Windows process creation flags')
@@ -40,7 +40,7 @@ class BenchmarkLaunchTests(unittest.TestCase):
             self.assertEqual(output.read_text().splitlines(), ['console 0', 'stderr retained'])
 
     def test_deadline_allows_the_longest_idle_window_and_both_waits(self):
-        with patch.object(subprocess, 'run') as launch:
+        with patch.object(windows_job, 'run') as launch:
             study_benchmark.run_sample_process(['private-python'], Path('.'), {}, object(), 60_000)
         arguments = launch.call_args.kwargs
         self.assertGreater(arguments['timeout'], 60 + 30 + 30)

@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from release_info import ENGINE_DIGEST, VERSION
-from tools import stockfish_archive
+from tools import stockfish_archive, windows_job
 from tools.package_inputs import MIB, ROOT, Destination, digest, manifest, new_folder
 from tools.windows_dependencies import inspect
 from tools.windows_integrity import archive, inventory, seal, verify_tree
@@ -52,7 +52,7 @@ def diagnostic(directory: Path, scratch: Path):
     for name, command, expected in commands:
         log = scratch / (name + '.log')
         with log.open('xb') as output:
-            result = subprocess.run(
+            result = windows_job.run(
                 command,
                 cwd=scratch,
                 env=env,
@@ -60,7 +60,6 @@ def diagnostic(directory: Path, scratch: Path):
                 stdout=output,
                 stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW,
-                check=False,
                 timeout=80,
             )
         if result.returncode != expected:

@@ -180,10 +180,12 @@ def sample(home, instrument, start, interval, bundled):
 
 
 def run_sample_process(command, home, environment, log, idle_ms):
+    from tools import windows_job
+
     # A hidden console can still add conhost.exe to the sample's children.
     # Detach before launch and keep all three standard streams redirected.
     # Reserve the full setup and shutdown budget outside the requested idle time.
-    return subprocess.run(
+    return windows_job.run(
         command,
         cwd=home,
         env=environment,

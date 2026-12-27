@@ -49,6 +49,7 @@ REQUIRED = {
     'tools/windows_vision.py',
     'tools/windows_notices.py',
     'tools/windows_integrity.py',
+    'tools/windows_job.py',
     'tools/windows_msi.py',
     'tools/windows_msi_audit.py',
     'tools/msvc.py',
