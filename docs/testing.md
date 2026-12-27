@@ -104,6 +104,11 @@ settings and unrelated files, including data in similarly named directories.
 
 ## Isolated stability workload
 
+**Skipped for this qualification at the owner's request.** The
+24-hour commands below document the historical procedure. Do not run
+them as part of the current campaign. Preserve evidence from the
+shorter, already scheduled checks on earlier builds.
+
 Use an immutable checkout or archive and a dedicated local environment containing
 the runtime pins and psutil. `tools/stability.py` forces Qt offscreen and replaces
 the capture method with a synthetic canvas. It verifies the initial position, three

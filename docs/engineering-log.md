@@ -1402,3 +1402,59 @@ Final focused suites passed 114 on CPython 3.15.2 and 32 on 3.11.9
 (`conflicting-rights-regressions-02`, `conflict-311-regressions-01`).
 These overlap. Both used rendered frames, isolated settings and
 offscreen Qt controls. No display or input device was accessed.
+
+### 27 December · Recordings, recovery and the Study palette
+
+At `4a1e1e4` five legitimate compact queen readings ended seeded
+replays early. Geometric references also had two size-transfer failures.
+An additional trial of that custom set accepted 138 and refused six in
+144 size combinations. Custom artwork can still require a new reference.
+The built-in compact corroboration in `ab38472` requires the same winner
+at both scales, at least a twofold reduction in error and separation from
+rival pieces. A saved copy must match the entire built-in bank. The
+registration and color guards remain separate.
+
+Opaque and translucent marks exposed six wrong-color readings at the
+baseline and ten in an intermediate revision. Five could reach the
+Study orientation picker. The complete stroke comparison rejected these
+inputs. The [recorded comparison](benchmarks.md#compact-recordings-and-study-redraws)
+also records the remaining 82 correct labels under cover. For 49 of
+these, the first temporal experiment had advanced a move. Some pauses
+in early experiments could be explained by unknown en passant rights.
+The final replay specifies those rights and checks for committed moves,
+orientation changes and stale current status.
+
+Independent review reproduced failures after a quarter-pixel shift and
+after retrying a blocked diagram. The initial three regression tests
+produced 22 failures in `fractions-red-01`. The reviewer later confirmed
+both corrections and found two covered moves after a simultaneous flip
+and resize. The additional probes in `double-mark-before` confirmed both,
+a small exposure change and a cold-start lock. The tracker now compares
+light and stroke changes on comparable tiles across the two readings.
+Orientation correspondence is used only for the image comparison.
+A marked view cannot become a new theme on retry. On a larger image,
+recovery from a mark missed at first read needs the same position and a
+twofold improvement in both mean and local stroke errors.
+
+The thresholds use synthetic redraw and obstruction data. Two early
+replays suspended on a late bishop move. Redrawing the Study widget at
+other scales also caused unnecessary pauses on thin rook strokes. A
+small adjustment to the pale square's blue channel and 95% piece extent
+addressed twelve white-queen and one black-queen refusals without
+lowering the color margin. `study-calib-red-01` reproduced three such
+errors. The redraw driver failed on one and then two transitions before
+the final `study-roundtrip-03`. The tests use the widget's own geometry
+and in-memory render, independently checked against python-chess.
+
+Final checks included 239 tests in `compact-broad-05` on 3.15.2, an
+overlapping 43 in `compact-focused-311-01` on 3.11.9, Ruff, the eight
+sequences and the 768 redraws. The compact and mixed-occlusion runs
+returned 2. Results, timing variability, hashes and limitations are in
+[the paired record](evidence/compact-recognition.json). Source and
+package qualification remain distinct.
+
+At 08:36 UTC the owner requested that the 24-hour endurance test be
+skipped. No 86,400-second job was active. The four previously started
+shorter checks on `51330ea` and `f40ec69` had separate requested
+durations of 81,000, 81,000, 65,200 and 65,190 seconds. Preserve these
+logs separately. No new long run is scheduled.

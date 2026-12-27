@@ -4,10 +4,23 @@
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.** The second
 private candidate is `f40ec6988dddb8f32a43e97597b9b554093728b8`.
-The working branch has advanced to `4663304` for improved marker
-placement and keyboard focus. The sealed candidate predates those
-changes. Use its [qualification record](evidence/candidate-f40ec69.json)
+The working branch has advanced to `ab38472`. Since the seal, `4663304`
+improved marker placement and keyboard focus, `f04f4b2` limited default
+source-launch threads, `4a1e1e4` corrected trusted castling evidence and
+`ab38472` improved recognition and recovery. The sealed candidate predates
+those changes. Use its [qualification record](evidence/candidate-f40ec69.json)
 and [raw timings](evidence/timings-f40ec69.json) for that build only.
+
+**24-hour endurance test · SKIPPED at the owner's request.** At the
+08:36 UTC check no 86,400-second test was active. Preserve the four
+separate shorter studies on older revisions and their logs. Do not
+start another long run. Their durations cannot be combined.
+
+The [compact recording comparison](evidence/compact-recognition.json)
+includes 1,024 plies, 768 Study redraws and two intentionally difficult
+input sets. The latest focused tests passed 239 on 3.15 and 43 on 3.11.
+Still-image tests report incomplete coverage. Tiny marks may survive a
+first read. See the [limits](benchmarks.md#compact-recordings-and-study-redraws).
 
 The previous qualification covered **rc.1** at
 `51330ea0ebd32d5d8c7cc6880427878fa67701fb`. Commit `aff3f83` updated
@@ -97,12 +110,11 @@ counts, hashes, coverage, package diagnostics and the ten embedded workloads.
    records, continuity, exits and cleanup individually. Compare private
    and resident memory. The [instrumented pilots](evidence/binding-allocations.json)
    identified a driver cost. Long-term native memory remains open.
-   Check the excessive private memory of the source NumPy wheel and
-   review the revised display on the next sealed build.
+   Check the cost of recognition and review the revised display on
+   the next sealed build.
 2. Use a disposable Windows desktop for [native acceptance](windows.md#disposable-windows-acceptance).
    Test display transitions, keyboard accessibility, focus, startup and
-   maintenance. Offscreen checks cannot close these gates. Verify a full
-   24-hour run of the final revision separately.
+   maintenance. Offscreen checks cannot close these gates.
 3. Preserve the verified [Qt patch](../SECURITY.md) when rebuilding.
    Development wheels and the first candidate still lack this fix.
    Resolve redistribution rights and durable source delivery in the

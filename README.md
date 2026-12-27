@@ -161,7 +161,11 @@ source. The study window above never needs access to another application.
 Synthetic fixtures cover two piece sets, three palettes and boards at various
 locations, including on a simulated 4K source. Similar symbols, small compressed
 images, animations, competing boards, unusual highlights and 3D themes can
-fail. Tracking can reconcile a unique sequence of up to two half-moves.
+fail. A small mark can escape detection on a single frame. Use an
+unobstructed recording and check the pieces before analysis. If possible,
+enlarge small boards and keep the same piece set. See the
+[recording tests and limits](docs/benchmarks.md#compact-recordings-and-study-redraws).
+Tracking can reconcile a unique sequence of up to two half-moves.
 A jump in a recording can look exactly like a legal move. Use the study move
 list for backward navigation. Physical mixed-DPI displays and real-world
 recognition accuracy still need independent validation.

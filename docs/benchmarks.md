@@ -165,6 +165,57 @@ These results do not establish accuracy on unrelated artwork, arbitrary screen
 contents, partly occluded games, physical DPI changes or unseen recorded sessions.
 A static picture alone cannot prove hidden chess history.
 
+### Compact recordings and Study redraws
+
+The [paired evidence and raw timing samples](evidence/compact-recognition.json)
+compare the `4a1e1e4` archive with the changes in `ab38472` on Windows
+x64. Every clean crop in the compact comparison matched its archived
+SHA-256 digest. The same seeded board, target square, center, radius,
+paint and opacity identify each obstruction. The Cburnett artwork
+is shared with the references. These are direct crops and several
+fixtures guided development. They cannot establish accuracy on other
+piece sets, arbitrary recordings or physical displays.
+
+| Synthetic input | Result |
+| --- | --- |
+| Eight 128-ply sequences | 1,024 verified plies. Two observations per move, full position and stack checked. Flip every seven plies, resize every five, interrupt every 23. |
+| Offscreen Study redraws | 768 verified transitions including 368 orientation changes. Rendered crops measured 296–1,408 px with device ratios from 1 to 2. Each trial supplies the earlier diagram's side, rights and orientation. |
+| Compact, nonintegral cell pitch | 493 of 544 correct, up from 452. Both versions avoided wrong accepted labels. The remaining 51 refusals were all below 240 px. All 324 at 240 px and above in this sample were correct. |
+| Opaque marks over black queens | All 544 rejected, up from 527. The other 17 previous reads named the pieces correctly under cover. |
+| Small marks on 54 targets in 42 diagrams | 3,374 of 3,456 rejected. Six previous wrong-color readings now rejected. Of 85 correct labels under cover, 66 still read correctly. Another 16 were newly readable under cover. |
+
+**Incomplete coverage.** The 82 marked stills that retained the right
+labels still count as missed obstructions. Tracker replays of these
+same inputs supplied explicit en passant information so unknown rights
+could not mask a failure. With a same-size start, 65 suspended on the
+unchanged diagram and 65 on a new move. Each test lacked a readable
+starting frame in 17 cases. From a clear 480 px start, all 82 suspended
+on a resize and all 82 suspended on a resize with rotation. These are
+overlapping trials. A weak change, different background, ambiguous prior
+piece or absent reference can still defeat temporal comparison. A
+conservative pause can require returning to a clear earlier frame.
+
+The paired CPU and elapsed-time experiment used two separate, warmed
+CPython 3.15.2 workers with one OpenBLAS thread. The driver alternated
+the order of the versions on each repeat. It timed tracker construction,
+two e4 observations and their combined duration. Each size had 64 pairs.
+No locator, rendering, I/O, engine time or desktop access is in that
+interval. Four older, low-duty offscreen workloads were scheduled on the
+host. CPU time is coarse on this machine. A paired change is the median
+of the 64 differences.
+
+| Side | Earlier median / p95 ms | Revised median / p95 ms | Paired change ms |
+| ---: | ---: | ---: | ---: |
+| 246 | 39.18 / 77.84 | 43.56 / 80.68 | +2.91 |
+| 480 | 45.83 / 77.37 | 51.83 / 82.59 | +4.99 |
+| 625 | 53.91 / 94.56 | 60.91 / 108.19 | +5.54 |
+
+The new safety checks cost time. A separate profile of 36 sequences
+showed 85 ms in whole-stroke comparison, 69 ms collecting per-piece
+visibility data and 52 ms checking for colored marks. These instrumented
+totals include function-call overhead. Keep them separate from timing
+samples and release-build timings.
+
 ### Offscreen study board
 
 The [first run](evidence/studio-holdout1.json) rejected all 50 positive images.
@@ -675,6 +726,10 @@ to a verified local engine for UCI measurements. Paths must be new.
 ```powershell
 & $py -B tools/locator_benchmark.py --samples 12 --output "$out/locator.json"
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
+& $py -B tools/recording_matrix.py --output "$out/recording.json"
+& $py -B tools/recording_matrix.py --redraw --output "$out/redraw.json"
+& $py -B tools/recording_matrix.py --compact --output "$out/compact.json"
+& $py -B tools/recording_matrix.py --interruptions --output "$out/small-marks.json"
 & $py -B tools/registration_matrix.py --output "$out/registration.json"
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
 & $py -B tools/visibility_matrix.py --badges --output "$out/badges.json"
@@ -689,6 +744,11 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/engine_matrix.py --output "$out/engine.json"
 & $py -B tools/engine_matrix.py --timings 80 --output "$out/uci-times.json"
 ```
+
+Check each exit code before the next command. The recording driver
+uses exit 1 for incorrect or unsafe results and 2 for incomplete
+coverage. The compact and small-mark runs above returned 2 at `ab38472`.
+Preserve both JSON files and review the refusals and surviving marks.
 
 Study sampling and both engine checks need the exact Windows x64 Stockfish 19
 executable in `STOCKFISH_TEST_ENGINE`. Study sampling and UCI timing require
