@@ -806,3 +806,24 @@ before the first move because empty squares on a 271-pixel board looked
 occupied. After correcting the edge sampling, all 160 cases recovered
 (`crown-vis1.json`, `crown-vis2.json`). These diagnostic workloads use
 synthetic inputs. Recheck the final packaged code separately.
+
+### 27 December · alignment after explicit calibration
+
+A single saved scale could reject a clear board after a one-pixel shift
+(`grid-align-red2`, `grid-diagonal-red1`). The tracker now checks whether
+at least two thirds of well-separated glyphs support the same translation.
+It tests a single correction of at most one processed pixel per axis.
+Every occupied square and symbol must agree before and after correction.
+The corrected frame must also pass the existing visibility and detail
+checks, improve most pieces and at least halve aggregate error. Sparse
+positions, small images and uncertain identities cannot use this fallback.
+
+Independent review reproduced an unsafe acceptance with a shifted badge
+on the black king (`vision-align-c6ee-03653f55`, `grid-king-red1`).
+The tracker now rejects localized ink changes even when the whole grid
+fits better. Eight alignment tests cover both orientations, interruptions,
+isolated changes, ambiguity and history. The broader vision and recovery
+run passed 167 tests (`review-vision-full.log`). All 320 shifted cases
+and 160 pale-piece cases passed (`shift-cover3.json`, `crown-vis3.json`).
+Very small marks or overlays that reproduce a piece's actual appearance
+can still be indistinguishable from the underlying diagram.

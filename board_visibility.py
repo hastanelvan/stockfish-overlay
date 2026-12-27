@@ -1,4 +1,4 @@
-"""Check for unexplained flat regions on a cropped two-color study board."""
+"""Check visible grid alignment and obstructions on a two-colour study board."""
 
 from __future__ import annotations
 
@@ -8,6 +8,39 @@ import numpy as np
 # Fraction of a cell left after removing coordinates, antialiasing and known dots.
 # Larger patches can obscure an empty square without looking like a piece.
 EMPTY_LIMIT = 0.025
+
+
+def align_grid(image, pairs):
+    """Correct one shared raster offset from contrast gradients on several pieces.
+
+    Each pair contains the observed glyph and its nearest reference. Estimate
+    displacement in the normalized 24-pixel cells using the central ink. A
+    solitary changed piece or a group of conflicting offsets cannot move the grid.
+    """
+    observed, reference = np.stack(pairs).swapaxes(0, 1)
+    ink = observed[:, 6:18, 6:18, 0] - observed[:, 6:18, 6:18, 1]
+    target = reference[:, 6:18, 6:18, 0] - reference[:, 6:18, 6:18, 1]
+    gy, gx = np.gradient((ink + target) * 0.5, axis=(1, 2))
+
+    def offset(gradient):
+        energy = np.mean(gradient**2, axis=(1, 2))
+        return np.mean((target - ink) * gradient, axis=(1, 2)) / np.maximum(energy, 0.001)
+
+    shifts = np.column_stack((offset(gx), offset(gy)))
+    delta = np.median(shifts, axis=0)
+    support = np.max(np.abs(shifts - delta), axis=1) < 0.17
+    if 3 * support.sum() < 2 * len(pairs) or max(abs(delta)) > 0.7:
+        return None
+    dx, dy = np.where(abs(delta) > 0.24, np.sign(delta), 0).astype(int)
+    if not dx and not dy:
+        return None
+    # Only translate by one pixel, without smoothing or warping a badge.
+    # Match the feature extractor's upper bound before copying the border.
+    if max(image.shape[:2]) > 512:
+        image = cv2.resize(image, (512, 512), interpolation=cv2.INTER_AREA)
+    h, w = image.shape[:2]
+    frame = cv2.copyMakeBorder(image, 1, 1, 1, 1, cv2.BORDER_REPLICATE)
+    return frame[1 + dy : 1 + dy + h, 1 + dx : 1 + dx + w]
 
 
 def _paired_highlights(backgrounds, bases, changed, features):

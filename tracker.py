@@ -11,7 +11,7 @@ import chess
 import cv2
 import numpy as np
 
-from board_visibility import EMPTY_LIMIT, unique_crown_ink, unobscured
+from board_visibility import EMPTY_LIMIT, align_grid, unique_crown_ink, unobscured
 from i18n import Message
 from positions import game_outcome, possible_pawn_origins, valid_castling, valid_diagram
 
@@ -34,6 +34,10 @@ class OrientationError(CalibrationError):
 
 class _SquareError(CalibrationError):
     """A square name is meaningful only within one orientation and piece set."""
+
+
+class _DetailError(_SquareError):
+    """A distinctive piece matches in shape and colour but its ink moved or changed."""
 
 
 @dataclass
@@ -82,7 +86,7 @@ class BoardTracker:
             for orientation in orientations:
                 self.black_bottom = orientation
                 try:
-                    placement, error = self._read_placement(features)
+                    placement, error = self._read_placement(features, image)
                     if turn is not None:
                         placement.turn = turn
                         if not placement.is_valid():
@@ -564,13 +568,16 @@ class BoardTracker:
         center = features[..., 6:18, 6:18, :]
         return center[..., 0] - center[..., 1]
 
-    def _detail_obscured(self, feature, symbol, gap):
+    def _ink_error(self, feature, symbol):
         # A badge can use the piece's own color. Measure unexplained ink
         # outside the per-pixel range seen across the reference scales.
         low, high = self._ink_limits[symbol]
         ink = self._central_ink(feature)
         residual = np.maximum(0, np.maximum(low - ink, ink - high))
-        if np.mean(residual**2) > .02:
+        return residual**2
+
+    def _detail_obscured(self, feature, symbol, gap):
+        if np.mean(self._ink_error(feature, symbol)) > .02:
             return True
         if gap >= _SMALL_GAP:
             return False
@@ -582,7 +589,7 @@ class BoardTracker:
         residual = np.maximum(0, np.maximum(low - mask, mask - high))
         return cv2.blur(residual**2, (2, 2)).max() > .08
 
-    def _piece(self, features, costs, i):
+    def _piece(self, features, costs, i, *, check_detail=True):
         ranked = sorted((values[i], symbol) for symbol, values in costs.items())
         best, symbol = ranked[0]
         runner_up = ranked[1][0]
@@ -599,9 +606,10 @@ class BoardTracker:
             raise _SquareError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
         # A legal promotion does not resolve which piece was drawn.
         # Require separation even when both candidates are poor matches.
-        if (best > (.04 if own_color else .03) or runner_up - best < .0015
-                or best > .68 * runner_up or self._detail_obscured(features[i], symbol, runner_up - best)):
+        if best > (.04 if own_color else .03) or runner_up - best < .0015 or best > .68 * runner_up:
             raise _SquareError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
+        if check_detail and self._detail_obscured(features[i], symbol, runner_up - best):
+            raise _DetailError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
         return symbol, best
 
     def _reference_conflict(self, features, orientations):
@@ -630,7 +638,49 @@ class BoardTracker:
             for side in orientations
         )
 
-    def _classify(self, features):
+    def _classify(self, features, image=None):
+        try:
+            return self._read_symbols(features)
+        except _DetailError:
+            # A single opening reference has no bank of rendering scales.
+            # Avoid moving small, ambiguous, sparse or built-in diagrams.
+            if image is None or min(image.shape[:2]) < 384 or len(self.templates.get('K', ())) != 1:
+                raise
+            expected, before = self._read_symbols(features, check_detail=False)
+            if len(before) < 8 or len(set(expected) - {None}) < 4 or max(before) > .02:
+                raise
+            costs = self.costs(features)
+            pairs = []
+            for i, symbol in enumerate(expected):
+                if not symbol:
+                    continue
+                other = min(values[i] for key, values in costs.items() if key != symbol)
+                if other - costs[symbol][i] < _SMALL_GAP:
+                    raise
+                glyph = features[i]
+                sample = min(self.templates[symbol], key=lambda ref, f=glyph: self.distance(f, ref))
+                pairs.append((glyph, sample))
+            aligned = align_grid(image, pairs)
+            if aligned is None:
+                raise
+            # Never use alignment to choose a different identity, colour
+            # or occupied square. Re-run every visibility and detail check.
+            adjusted = self.features(aligned)
+            symbols, errors = self._read_symbols(adjusted)
+            # A real grid displacement should remove much of the error
+            # across the board, not just rescue one unrecognizable tile.
+            if (symbols != expected or max(errors) > _SMALL_GAP
+                    or sum(errors) * 2 > sum(before)
+                    or np.count_nonzero(np.less(errors, before)) * 4 < 3 * len(before)):
+                raise
+            # Improvement across many pieces cannot explain a localized
+            # change to one of them. Inspect each neighbourhood again.
+            for i, symbol in enumerate(symbols):
+                if symbol and cv2.blur(self._ink_error(adjusted[i], symbol), (3, 3)).max() > .08:
+                    raise
+            return symbols, errors
+
+    def _read_symbols(self, features, *, check_detail=True):
         occupancy = self.occupancy(features)
         costs = self.costs(features)
         symbols = []
@@ -641,13 +691,15 @@ class BoardTracker:
                     raise _SquareError(Message('{}: unclear piece or marker.', chess.square_name(self.square_at(i))))
                 symbols.append(None)
                 continue
-            symbol, best = self._piece(features, costs, i)
+            symbol, best = self._piece(features, costs, i, check_detail=check_detail)
             symbols.append(symbol)
             errors.append(best)
         return tuple(symbols), errors
 
-    def _read_placement(self, features):
-        symbols, errors = self._classify(features)
+    def _read_placement(self, features, image=None, *, reverse=False):
+        symbols, errors = self._classify(features, image)
+        if reverse:
+            symbols = symbols[::-1]
         board = chess.Board(None)
         for i, symbol in enumerate(symbols):
             if symbol:
@@ -772,7 +824,7 @@ class BoardTracker:
             # authoritative move stacks, clocks, en passant or castling rights.
             for flip in ((False, True) if self.auto_orientation else (False,)):
                 try:
-                    visible, _ = self._read_placement(features[::-1] if flip else features)
+                    visible, _ = self._read_placement(features, image, reverse=flip)
                 except CalibrationError:
                     continue
                 if visible.board_fen() == self.board.board_fen():
@@ -785,7 +837,7 @@ class BoardTracker:
             self.black_bottom = candidate.black_bottom
             board = candidate.board
         else:
-            board, _ = self._read_placement(features)
+            board, _ = self._read_placement(features, image)
         return self._adopt(board, image, turn, castling)
 
     def _abandon_candidate(self):
@@ -856,7 +908,7 @@ class BoardTracker:
         # checks. A nearest-template guess from a bad frame is never a vote.
         try:
             features = self.features(image)
-            symbols, _ = self._classify(features)
+            symbols, _ = self._classify(features, image)
         except CalibrationError:
             self.last_position_matches = False
             self._abandon_candidate()
