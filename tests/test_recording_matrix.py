@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import chess
 
-from tools.practice_matrix import evaluate
+from tools.practice_matrix import DEVELOPMENT, RIGHTS, evaluate, rights_result, rook_route
 from tools.recording_matrix import (
     OBLIQUE_GAMES,
     PALETTE_GAMES,
@@ -60,6 +60,46 @@ class PracticeEvidenceTests(unittest.TestCase):
         for rows in (self.rows[:-1], [*self.rows, self.rows[0]], [*self.rows[:-1], self.rows[0]]):
             with self.assertRaises(ValueError):
                 evaluate(rows)
+
+
+class CastlingEvidenceTests(unittest.TestCase):
+    def turns(self, rights):
+        board = rook_route(rights)
+        self.assertEqual(len(board.move_stack), 16)
+        self.assertEqual(board.board_fen(), chess.STARTING_BOARD_FEN)
+        self.assertEqual(board.castling_xfen(), rights)
+        rows = []
+        for san in DEVELOPMENT:
+            self.assertFalse(board.is_game_over())
+            board.push_san(san)
+            if san in ('Qd7', 'h3'):
+                moves = sorted(move.uci() for move in board.legal_moves if board.is_castling(move))
+                rows.append(
+                    dict(white=board.turn, expected=moves, tracker=moves, search=moves, history=moves, matches=True)
+                )
+        return rows
+
+    def test_each_rights_combination_reaches_both_castling_checks(self):
+        self.assertEqual(len(set(RIGHTS)), 16)
+        rows = [
+            dict(rights=r, flipped=f, cold=c, held=True, resumed=True, turns=self.turns(r))
+            for r, f, c in product(RIGHTS, (False, True), (False, True))
+        ]
+        self.assertEqual(rights_result(rows), ({'verified': 128}, False))
+        with self.assertRaises(ValueError):
+            rights_result(rows[:-1] + [rows[0]])
+        for field in ('held', 'resumed'):
+            rows[0][field] = False
+            self.assertTrue(rights_result(rows)[1])
+            rows[0][field] = True
+        no_rights = next(row for row in rows if row['rights'] == '-')
+        for key in ('expected', 'tracker', 'search', 'history'):
+            no_rights['turns'][0][key] = ['e1g1']
+            self.assertEqual(rights_result(rows), ({'verified': 127, 'incorrect': 1}, True))
+            no_rights['turns'][0][key] = []
+        no_rights['turns'].pop()
+        with self.assertRaises(ValueError):
+            rights_result(rows)
 
 
 class SequenceTests(unittest.TestCase):

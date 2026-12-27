@@ -1,0 +1,130 @@
+{
+  "scope": "Local Windows CPython 3.15.2. Offscreen practice with injected positions and simulated worker requests. Reopen each history in Study. No desktop capture or real engine.",
+  "manual_fix": "4d4e3227bde3fdf8e6bcef64293c9f7f0df43908",
+  "continuity_fix": "e0324195a31e709a69ff696d844695d7cd4bacbb",
+  "paired": [
+    {
+      "receipt": {
+        "driver": "f82230a6dbc83a76da673a0c5d755716b3a77587d513ca8a4e58a07d7349d31d",
+        "source": "7b7f6cc0af9181a00c0cbb1bebd52e2038e7a1a3",
+        "archive": "57117dd56af59af72f33b7cda4dedf8682ce2b0d2dd748b3764d2c196fff01c1",
+        "exit": 1,
+        "sha": "3fab87dbdb4e20f5c6bf1e0fa5ac4dc9ddca0849e29bce9d1eee081b52359ce3"
+      },
+      "summary": {
+        "premature": 64,
+        "verified": 128
+      },
+      "scenarios": 64,
+      "captures": 3552,
+      "distinct_captured_streams": 34
+    },
+    {
+      "receipt": {
+        "driver": "f82230a6dbc83a76da673a0c5d755716b3a77587d513ca8a4e58a07d7349d31d",
+        "source": "e0324195a31e709a69ff696d844695d7cd4bacbb",
+        "archive": "7a815d33b6798e0e079f2294e314c20601f542be6b9ad10d7b0b1a9e6e055f38",
+        "exit": 0,
+        "sha": "6e75b5381b6dc19fedc2ced289f48118cf77bb416ab16a8d3b8b8c9f2c1ad174"
+      },
+      "summary": {
+        "verified": 128
+      },
+      "scenarios": 64,
+      "captures": 3424,
+      "distinct_captured_streams": 34
+    }
+  ],
+  "keys": "16 combinations of castling rights x 2 orientations x 2 acquisition paths. A failed hold includes premature readiness or analysis, independent of explicit correction results. Both versions are offered identical scenarios. The newer reader skips two captures per blocked case.",
+  "previous_controls": {
+    "driver": "f82230a6dbc83a76da673a0c5d755716b3a77587d513ca8a4e58a07d7349d31d",
+    "source": "e0324195a31e709a69ff696d844695d7cd4bacbb",
+    "archive": "7a815d33b6798e0e079f2294e314c20601f542be6b9ad10d7b0b1a9e6e055f38",
+    "exit": 0,
+    "sha": "ff08cf5b6a607e8c4c1bfbccc6cf6413108697a96766fa28dfc5c8cf6205988f"
+  },
+  "reversible_checks": {
+    "tot": {
+      "1_ply": 481,
+      "2_ply": 3163,
+      "past_other": 230,
+      "past_forward": 45,
+      "castle_first": 5,
+      "terminal": 2,
+      "castle_second": 104,
+      "two_castles": 6
+    },
+    "index": "c5048fd625c2e16ed5ba8a23992ce8e07e2da278d64351d4cc1a7f480b556962"
+  },
+  "search_timings": {
+    "full_index": {
+      "p50_p95_ms": [
+        1.6698,
+        7.5063
+      ],
+      "most_indexed_paths": 1883
+    },
+    "changed_squares": {
+      "p50_p95_ms": [
+        0.0988,
+        0.1555
+      ],
+      "most_indexed_paths": 0
+    }
+  },
+  "timing_scope": "Milliseconds per reversible-layout check, empty cache, four position pairs in each orientation, 16 repetitions with alternating evaluation order. Compare prototype algorithms for the same decision. Not application or UCI latency.",
+  "search_logs_sha256": {
+    "rewind-pair-02.json": "dfbcc956afc710c316b8581edc0518edf2c58443249b696c844bd24452d5d391",
+    "cycle-equality-02.json": "02610df4c9766ad16fb634fcaa00d188a3dfe4f04ecac0fad58c36ee2c809e6f"
+  },
+  "tests": [
+    {
+      "scope": "4d4e3227bde3fdf8e6bcef64293c9f7f0df43908",
+      "passes_each": 182,
+      "log_sha256": {
+        "311": "e1201400ba98fcfe5a54cb23c6d5f53ecae2d326f5e6aee21b377429c2d6206a",
+        "315": "ccddff227eaea5d9649dbf71c4c2be53f603ab7852e146fac7ba2f85c4d1e723"
+      }
+    },
+    {
+      "scope": "e0324195a31e709a69ff696d844695d7cd4bacbb",
+      "passes_each": 245,
+      "log_sha256": {
+        "311": "e085f785f6d3495362639285e6a788036473479adbd7e6f4d7c5b033aa682847",
+        "315": "8567c447d3452da72b63820124f2b7e7aef5a9f809c0b111dc8183c453da7f48"
+      }
+    },
+    {
+      "scope": "test_recording_matrix with the external castling driver",
+      "passes_each": 10,
+      "log_sha256": {
+        "311": "a6848e0fe464f70add7d003b64f8f4ea929a4835c722eb52d9e7c2e38439f696",
+        "315": "aeb7c764bf62da6c2670b2739ca2fef593815dbf908706749d70864079f4dd3a"
+      }
+    }
+  ],
+  "pre_fix": {
+    "rights-descriptor-red-01.log": {
+      "failed_subtests": 7,
+      "log_sha256": "23ba09470e4ff26e70c5a3d18ba22fc98ac3cff567e1aacb79bf242df2ffed0c"
+    },
+    "rights-interface-red-01.log": {
+      "failed_subtests": 1,
+      "log_sha256": "a83855422db2f18df540d21c9ad446586fb75a89113ad278a944a8869c58cfb9"
+    },
+    "rights-cold-red-01.log": {
+      "failed_subtests": 1,
+      "log_sha256": "ce049a22d897288d50823e0cfe5f0184ce378699eebc9abd0fd2737e5c126217"
+    },
+    "cycle-return-red-01.log": {
+      "failed_subtests": 11,
+      "log_sha256": "b662a0ea9801f1b434f570290b400b6c8b3219f9a55b07765c3d768c9264bb89"
+    },
+    "cycle-marks-red-01.log": {
+      "failed_subtests": 7,
+      "log_sha256": "7dec0b99c60d39aed1c02f331c007f75abfe50ac17ca3a0798919a892f1d2bf3"
+    },
+    "rights-old-layout-red-01.log": "54c919e2a98240d21b2870afabd5385fb402cbd32dea76173ce3f37c7fa7b853",
+    "rights-old-two-red-01.log": "54c919e2a98240d21b2870afabd5385fb402cbd32dea76173ce3f37c7fa7b853"
+  }
+}

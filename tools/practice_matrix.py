@@ -12,7 +12,7 @@ import json
 import os
 import sys
 from collections import Counter
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -29,6 +29,7 @@ from auto_app import AutoWindow
 from board_locator import BoardRegion, configure_vision
 from engine import Analyzer
 from recognition import State
+from study_files import open_study
 from tools.recording_matrix import pawn_routes, render_svg
 
 DIMENSIONS = (chess.COLORS, chess.FILE_NAMES, (False, True), (False, True), ('periodic', 'moved'))
@@ -127,7 +128,8 @@ def check_record(window, requests, setup, glimpse, final, *, base, short, long, 
     )
 
 
-def cases(home):
+@contextmanager
+def recording(home):
     requests = []
     geometry = QRect(0, 0, 1280, 800)
     settings = QSettings(str(home / 'practice.ini'), QSettings.Format.IniFormat)
@@ -146,6 +148,11 @@ def cases(home):
         window.auto_orientation.setChecked(True)
         window.selected_display = SimpleNamespace(geometry=lambda: geometry, devicePixelRatio=lambda: 1.0)
         window.detect_geometry = (geometry, geometry.width(), geometry.height(), 1.0)
+        yield window, requests
+
+
+def cases(home):
+    with recording(home) as (window, requests):
         for white, file, flipped, trusted, mode in product(*DIMENSIONS):
             base, short, long, views = pawn_routes(white, file)
             setup = [render_svg(chess.Board(), flipped=not flipped)]
@@ -190,9 +197,190 @@ def evaluate(rows):
     return dict(counts), bool(counts['stale'] or counts['premature'] or counts['incorrect_final'])
 
 
+# Both kings have a clear path in both directions after Qd7. The extra
+# h3 gives Black the move without attacking a castling square.
+DEVELOPMENT = 'e4 e5 Nf3 Nc6 Bc4 Bc5 d3 d6 Nc3 Nf6 Be3 Be6 Qd2 Qd7 h3'.split()
+CASTLES = {'K': 'e1g1', 'Q': 'e1c1', 'k': 'e8g8', 'q': 'e8c8'}
+RIGHTS = tuple(''.join(c for i, c in enumerate(CASTLES) if mask & (1 << i)) or '-' for mask in range(16))
+
+
+def rook_route(rights):
+    """Interleave legal rook returns with knight detours. Every route ends at home."""
+    if rights not in RIGHTS:
+        raise ValueError('Unexpected castling rights.')
+    board = chess.Board()
+    black_ranks = str.maketrans('13', '86')
+    for side, free, close, keep, lose in (
+        ('K', 'Nf3', 'Ng1', ('Nc3', 'Nb1'), ('Rg1', 'Rh1')),
+        ('Q', 'Nc3', 'Nb1', ('Nf3', 'Ng1'), ('Rb1', 'Ra1')),
+    ):
+        for white, black in zip(
+            (free, *(keep if side in rights else lose), close),
+            (free, *(keep if side.lower() in rights else lose), close),
+            strict=True,
+        ):
+            board.push_san(white)
+            board.push_san(black.translate(black_ranks))
+    if board.board_fen() != chess.STARTING_BOARD_FEN or board.castling_xfen() != rights or board.is_game_over():
+        raise RuntimeError('Invalid recorded opening.')
+    return board
+
+
+def castle_moves(board):
+    return sorted(move.uci() for move in board.generate_castling_moves())
+
+
+def expected_castles(rights, white):
+    return sorted(move for c, move in CASTLES.items() if c.isupper() == white and c in rights)
+
+
+def record_rights(window, requests, rights, flipped, cold):
+    """Require an explicit correction and inspect the saved game on both turns."""
+    source = rook_route(rights)
+    window.stop_tracking()
+    requests.clear()
+    window.trust_highlights.setChecked(cold)
+    window.digest = hashlib.sha256()
+    window.captures = 0
+    window.start_tracking()
+    window.timer.stop()
+
+    def feed(board):
+        image = render_svg(board, flipped=flipped)
+        for _ in range(2):
+            if window.correction_blocked:
+                # A blocked correction must not gather more input or
+                # autonomously resubmit the previous answer.
+                before = window.captures
+                window.frame = image
+                window.tick()
+                if window.captures != before:
+                    raise RuntimeError('A blocked read consumed another image.')
+            else:
+                window.timer_read(image)
+
+    if cold:
+        marked = render_svg(source, flipped=flipped, lastmove=source.peek())
+        window.locate(marked, 0, twice=True)
+    else:
+        before = chess.Board()
+        window.locate(render_svg(before, flipped=flipped), 0, twice=True)
+        feed(before)
+        for move in source.move_stack:
+            before.push(move)
+            feed(before)
+            if window.tracker.board.fen() != before.fen() or window.worker.position.fen() != before.fen():
+                raise RuntimeError(f'Lost the recorded game at {before.fen()}.')
+        requests.clear()
+        source.push_san('Nc3')
+        window.locate(render_svg(source, flipped=flipped), 0)
+        for move in ('Nc6', 'Nb1', 'Nb8'):
+            source.push_san(move)
+        feed(source)
+
+    def paused():
+        return (
+            window.state == State.CONFIRM
+            and not window.last_capture_ok
+            and not requests
+            and not window.overlay.moves
+        )
+
+    held = paused()
+    saved = window.history.text
+    window.frame = render_svg(source, flipped=flipped)
+    if flipped:
+        window.resync_turn.setCurrentIndex(1)
+    window.resync_position()
+    feed(source)
+    held = held and paused() and window.history.text == saved
+    requests.clear()
+    window.castling.setText(rights)
+    window.resync_position()
+    feed(source)
+    resumed = (
+        window.last_capture_ok
+        and window.state == State.READY
+        and len(requests) == 1
+        and window.tracker.black_bottom == flipped
+        and window.worker.position.castling_xfen() == rights
+    )
+    turns = []
+    for move in DEVELOPMENT:
+        source.push_san(move)
+        feed(source)
+        if move not in ('Qd7', 'h3'):
+            continue
+        expected = expected_castles(rights, source.turn)
+        if castle_moves(source) != expected:
+            raise RuntimeError('The test continuation cannot exercise all rights.')
+        reopened = open_study(window.history.path)
+        reopened.select(len(reopened.games) - 1)
+        reopened.end()
+        current = window.tracker.board
+        worker = window.worker.position
+        positions = (current, worker, reopened.board)
+        turns.append(
+            dict(
+                white=source.turn,
+                expected=expected,
+                tracker=castle_moves(current),
+                search=castle_moves(worker),
+                history=castle_moves(reopened.board),
+                matches=all(board.fen().split()[:4] == source.fen().split()[:4] for board in positions)
+                and window.last_capture_ok
+                and window.state == State.READY
+                and bool(requests)
+                and requests[-1] == worker.fen(),
+            )
+        )
+    return dict(
+        rights=rights,
+        flipped=flipped,
+        cold=cold,
+        held=held,
+        resumed=resumed,
+        captures=window.captures,
+        input_sha256=window.digest.hexdigest(),
+        turns=turns,
+    )
+
+
+def rights_cases(home):
+    with recording(home) as (window, requests):
+        for rights, flipped, cold in product(RIGHTS, (False, True), (False, True)):
+            yield record_rights(window, requests, rights, flipped, cold)
+
+
+def rights_result(rows):
+    cases = set(product(RIGHTS, (False, True), (False, True)))
+    if len(cases) != len(rows) or cases != {(r['rights'], r['flipped'], r['cold']) for r in rows}:
+        raise ValueError('Incomplete or duplicated castling coverage.')
+    counts = Counter()
+    for row in rows:
+        if not row['held']:
+            counts['premature'] += 1
+        if not row['resumed']:
+            counts['not_resumed'] += 1
+        if [t['white'] for t in row['turns']] != [True, False]:
+            raise ValueError('Both sides must be checked.')
+        for t in row['turns']:
+            expected = expected_castles(row['rights'], t['white'])
+            correct = t['matches'] and all(
+                t[k] == expected for k in ('expected', 'tracker', 'search', 'history')
+            )
+            counts['verified' if correct else 'incorrect'] += 1
+    return dict(counts), counts['verified'] != 2 * len(cases) or bool(
+        counts['premature'] or counts['not_resumed']
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument(
+        '--castling', action='store_true', help='Check all 16 rights combinations after rook returns.'
+    )
     args = parser.parse_args()
     os.environ['QT_QPA_PLATFORM'] = 'offscreen'
     app = QApplication([])
@@ -200,8 +388,9 @@ def main():
         raise RuntimeError('Requires headless Qt.')
     configure_vision()
     with args.output.open('x', encoding='utf8') as stream, TemporaryDirectory() as home:
-        rows = list(cases(Path(home)))
-        counts, failed = evaluate(rows)
+        collect, assess = (rights_cases, rights_result) if args.castling else (cases, evaluate)
+        rows = list(collect(Path(home)))
+        counts, failed = assess(rows)
         print(json.dumps(dict(summary=counts, cases=rows), indent=2), file=stream)
     print(json.dumps(counts))
     return int(failed)
