@@ -155,6 +155,30 @@ the last verified position, and requires revalidation. No legal match or tied
 sequences keep suggestions suspended. Explicit corrections create a history boundary.
 A theme or orientation change alone never resets the move stack.
 
+**Interrupted corrections.** A manual read starts a new history section
+and snapshots the submitted turn, castling and en passant fields, including
+blank values. A failed read of a recognizable layout binds any retry to
+its symbols, orientation mode and trusted marks. If no usable frame arrived,
+the last verified diagram is the only eligible target. A matching key
+cannot authorize a move. The current frame must still pass visibility
+and legality checks. Editing the fields after submission or switching
+diagrams blocks the retry until the user confirms again. An unsuccessful
+first read drops the preselection. Stopping an active session clears it.
+
+**Exposure and redraws.** For each occupied cell the tracker keeps a
+22 × 22 gray sample and a 24 × 24 stroke estimate in memory, separate
+from any saved calibration. It uses the median corner colors from both
+square colors to check for a small shared change in each RGB channel.
+The comparison excludes levels that clip in either frame. Distributed
+changes, such as a horizontal stroke redrawn across both rooks, can
+alter the light sum. A local patch can also change bright and dark areas
+in opposite directions. Compare the strongest 5 × 5 change with the
+whole square and with horizontal and vertical bands. These thresholds
+come from controlled examples and cannot certify that a frame is clear.
+A sharper view may replace an inferior first sample if both stroke errors
+at least halve on the same layout. An automatic flip still needs two
+observations. The visibility check alone never changes orientation.
+
 Matching opening occupancy and repeated silhouettes only suggest a new theme.
 Both sides can exchange their rooks and knights while leaving
 every pawn in its original location. Tracking waits for a separate,

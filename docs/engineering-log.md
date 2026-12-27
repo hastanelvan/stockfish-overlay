@@ -1573,3 +1573,36 @@ both start a fresh section at move one. Earlier failed runs remain in
 the private logs. Final focused runs `rc3-retry-green-06.log` and
 `rc3-retry-311-03.log` passed 128 apiece on 3.15 and 3.11. Six
 independent mock scenarios passed. Ruff reported no issues.
+
+## 27 December · Visibility across exposure and device scale changes
+
+`25d240eaffacd72955631e3a4b6a62e2c812ac98` compares the two tile
+colors independently, then compares the shared visible light range.
+The first reproducers included a partially covered bishop moving from
+a6 to c8 while a 480 px view flipped and shrank to 196 px. Previously
+a small brightness shift could mask a local change or eliminate every
+comparable piece. An initial obstruction could also block recovery on
+a sharper reversed image of the same diagram.
+
+The first cap on exposure differences prevented 79 missed obstructions
+but lost 31 clean readings in 384 cases. Clipping compensation and
+spatial checks recovered those controls. The checks handle consistently
+redrawn strokes, sparse endings, small channel shifts and a returning
+view. A new marker near the top of a queen exposed an additional
+one-pixel boundary under independent review. Earlier tests missed 11 of
+75 variations. The revised tracker suspended on all 75. A broader
+test then found three legal Study redraws that were also suspended.
+The final local and whole-piece comparison restored all three.
+These trials were development inputs. See the [paired results and costs](benchmarks.md#exposure-orientation-and-localized-changes)
+for the frozen cases and residual limitations.
+
+Focused runs passed 195 tests on CPython 3.15 and 53 on 3.11.
+Four formatting checks and six lint targets passed. The separate
+ordinary redraw run returned 0. The paired lighting run returned 2 for
+incomplete results. No wrong move, early acceptance or incorrect
+orientation was recorded. Independent review confirmed the one-pixel
+reproducer now requires two clean frames and preserves the verified
+position until then. Raw logs include `ex-full-unit09`, `ex-final-311-09`,
+`ex-redraw09`, `ex-full09`, `ex-band-grid-green-09`,
+`ex-timings-01`, `ex-near-time01` and `ex-hot-01`. Earlier failed trials
+remain in the same private directory.

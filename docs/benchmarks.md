@@ -237,6 +237,80 @@ deltas were zero at the available process clock resolution. Do not
 infer a reduction in CPU usage or claim a change in physical screen
 capture latency.
 
+### Exposure, orientation and localized changes
+
+A manual reread can be interrupted by a mark on a piece. A board can also
+flip and resize while a recording is paused. The [paired trials](evidence/exposure-recognition.json)
+compare the earlier tracker with `25d240e` using one starting image, a clean
+next frame and the same next frame with a small circle on a stationary
+piece. Each case uses two observations. The expected transition comes from
+python-chess. The generator uses 24 seeded games of 48 plies, half drawn
+by the Study widget and half using independently placed Cburnett tiles.
+These are direct lossless crops. They do not test the locator, a real display,
+independent artwork or video compression.
+
+| Lighting change | Correct clean transitions / 384 | Earlier stops with a successful control | Revised stops with a successful control |
+| --- | ---: | ---: | ---: |
+| Uniform shift | 340 | 212 | 309 |
+| Different initial and final exposures | 338 | 198 | 307 |
+| Small channel differences | 321 | 186 | 290 |
+| Total | 999 | 596 | 906 |
+
+All 1,152 image triples matched by SHA-256. The outcome on **every clean
+control** was unchanged. The first frame was unclear in 23 cases and the
+next clean frame was unclear in another 130. Exclude both from the paired
+score. Of the 999 clean successes, **93 marks remained undetected**, down
+from 403. Each produced the expected legal move, turn, orientation and
+visible position. This still represents a missed interruption. The driver
+returns 2 for incomplete results, including missed patches. Incorrect
+moves, premature acceptance and broken evidence return 1. Do not generalize
+these results to unseen sources. The trials informed development.
+
+The renderer varied the direction of play, size and device scale. The
+circles cover about 0.16 of the cell width in radius at 45% opacity with
+black, white or dark gray paint. A separate grid moved one spot over a
+queen through 25 nearby locations at each of three brightness settings.
+After the fix all 75 variants suspended tracking. The independent ordinary
+redraw workload still accepted 768 of 768 legal transitions. The grid is
+a focused regression and does not add 75 independent boards to the table.
+
+#### Cost of checking a shifted image
+
+Compare `86493cf` with `25d240e` on this host. Both used CPython 3.15.2,
+NumPy 2.5.5, OpenCV 4.14.0 with up to four threads and offscreen Qt 6.12.1.
+The dedicated workers requested a single BLAS thread. Four earlier
+low-duty offscreen tests were still scheduled. A trial initializes a
+tracker and observes two identical frames after one move. Three sizes
+show e2–e4. The last task uses a6–c8 with a rotation, a change from
+480 to 196 px and an RGB offset of −6. There is no screen capture,
+location search, disk access or engine in the timed interval.
+
+The [timing data](evidence/exposure-latency.json) include both experiments.
+Eight blocks of eight pairs per size gave conflicting results between
+blocks. The second experiment kept one warm process per version.
+A balanced random order determined which worker ran first. The controller
+sent the two requests consecutively. The 64 pairs per size
+in this second run gave the following times in milliseconds. Median paired
+differences are calculated before summarizing and can differ from the
+difference of the medians.
+
+| Input | Earlier median / p95 | Revised median / p95 | Median paired change | Isolated check change |
+| --- | ---: | ---: | ---: | ---: |
+| 246 px | 67.33 / 89.88 | 76.15 / 90.02 | +3.86 | +0.10 |
+| 480 px | 81.25 / 107.83 | 81.63 / 109.03 | +1.35 | +0.13 |
+| 625 px | 88.39 / 128.51 | 92.07 / 130.32 | +3.08 | +0.14 |
+| Resize and flip | 83.10 / 107.18 | 86.09 / 106.74 | +2.69 | +0.54 |
+
+The [isolated check](evidence/exposure-detail.json) used the same eight
+image hashes, precomputed features, 48 paired batches of eight in a
+single process, and the archived visibility modules. It timed two
+sample extractions and one comparison, including the work previously
+skipped when no colors matched. Profiling 128 revised comparisons plus
+256 extractions attributed 138 ms to sample construction and 56 ms to
+patch checks. The two full experiments differed in sign and showed wide
+variation. The added inspection has a measurable cost. These trials
+support no overall speedup claim.
+
 ### Offscreen study board
 
 The [first run](evidence/studio-holdout1.json) rejected all 50 positive images.
@@ -751,6 +825,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/recording_matrix.py --redraw --output "$out/redraw.json"
 & $py -B tools/recording_matrix.py --compact --output "$out/compact.json"
 & $py -B tools/recording_matrix.py --interruptions --output "$out/small-marks.json"
+& $py -B tools/recording_matrix.py --exposure --output "$out/exposure.json"
 & $py -B tools/registration_matrix.py --output "$out/registration.json"
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
 & $py -B tools/visibility_matrix.py --badges --output "$out/badges.json"

@@ -156,6 +156,10 @@ source. The study window above never needs access to another application.
   If a correction contradicts trusted marks, the app clears the rejected
   fields and waits for **Read again and resume**. Check the recording
   first. Returning a king or rook home cannot restore castling rights.
+  Enter all corrections before submitting them. If the diagram or the
+  fields change during a retry, check the current position and submit
+  again. A manual reset separates any subsequent moves from the old
+  game in history.
 - A still image can leave an en passant capture uncertain. When prompted,
   open **Correct or reread the position**. Enter the square the pawn crossed
   (for example, `d6` after Black played `d7–d5`), or `-` if the right has
