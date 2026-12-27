@@ -3,6 +3,11 @@
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.**
+Private rc.4 is in qualification. Two launcher builds matched after
+the version change. The earlier runtime inventory still matches with
+only that executable replaced. Retest the sealed source, archives,
+MSI and embedded application before recording candidate results.
+
 The [post-seal corrections](engineering-log.md#27-december--submitted-corrections-and-engine-cancellation)
 in `f88c29f` and `5a5743d` guard cancellation and keep retried
 answers bound to the same diagram. The latter passed 128 focused
@@ -11,7 +16,7 @@ tests each on 3.11 and 3.15. At `25d240e` the
 retained all 999 successful controls and detected 906 of the 999
 matched patches. The exposure workload is incomplete. Ordinary
 redraws passed 768 of 768. Focused suites passed 195 on 3.15 and
-53 on 3.11. Rebuild and verify all artifacts on a new source revision.
+53 on 3.11.
 
 The third private candidate is `86493cf06492cdf177859dd738d3536db266ccd1`. See the
 [qualification log](engineering-log.md#27-december--windows-rc3-qualification),

@@ -1606,3 +1606,21 @@ position until then. Raw logs include `ex-full-unit09`, `ex-final-311-09`,
 `ex-redraw09`, `ex-full09`, `ex-band-grid-green-09`,
 `ex-timings-01`, `ex-near-time01` and `ex-hot-01`. Earlier failed trials
 remain in the same private directory.
+
+## 27 December · Windows rc.4 launcher review
+
+Built the launcher twice from isolated projections of `25d240e`
+with only the version in `release_info.py` changed. Both 162,304-byte
+executables have SHA-256 `90b5b18cafa4ddcfbe9ef6b6861c78829789d393653fe0bf04197496fde2235c`.
+The machine code matches rc.3. All 52 different bytes were in the
+COFF timestamp, debug and reproducible identifiers, and version
+resources. Keep object files private because they contain local paths.
+
+An independent read-only review verified both projected Git trees,
+the final executables and all 303 entries of the previous payload.
+Replacing only the launcher in the runtime inventory produced
+`017296ec3c0a53c13737d0dc7be580e7951996b847bea67e2c98a47385309e55`.
+The pin check and 71 focused Windows tests passed. Installer version
+`0.99.4` was checked separately. Logs include `rc4-source-prediction-01`,
+`rc4-pe-01`, `rc4-pin-verify-01` and `rc4-targeted-windows-01`.
+The complete packages still require verification from the sealed commit.

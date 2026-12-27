@@ -1,5 +1,25 @@
 # Offline measurements
 
+## Third candidate · Windows x64 · 27 December 2026
+
+The [timings](evidence/timings-86493cf.json) and [build record](evidence/candidate-86493cf.json)
+apply to the archived `86493cf` on the same Windows host as rc.2.
+The frame tests used source code. Study ran offscreen with the
+packaged runtime and Stockfish. Values for the five warm runs exclude
+the initial launch. Differences between small startup samples do
+not establish a speedup. This build is held after a correction bug.
+
+| Workload | Samples | Median ms | p95 ms |
+| --- | ---: | ---: | ---: |
+| Locate 480 px Cburnett board in a 1080p frame | 16 | 38.789 | 40.667 |
+| Recheck identical input with previous geometry | 16 | 2.494 | 2.643 |
+| Extract 64 features | 16 | 9.213 | 10.707 |
+| Initialize tracker and confirm e4 | 16 | 37.733 | 40.073 |
+| UCI request to result | 80 | 103.021 | 103.671 |
+| Study frame after first launch | 5 | 729.561 | 1,101.867 |
+| Study analysis after first launch | 5 | 1,916.412 | 2,304.218 |
+| Study shutdown after first launch | 5 | 33.609 | 34.727 |
+
 ## Second candidate · Windows x64 · 27 December 2026
 
 The [raw timings](evidence/timings-f40ec69.json) and

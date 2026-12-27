@@ -1,11 +1,26 @@
 # Changes
 
-## Unreleased · 1.0.0-rc.3
+## Unreleased · 1.0.0-rc.4
 
 Local Windows review candidate. No public v1 release has been made.
 See the [acceptance record](docs/development-status.md) for open gates.
 
-### Changes since the second private candidate
+* Stop an abandoned engine request after checking the executable or
+  reading options. This avoids unnecessary engine launches and searches.
+* Keep a manual correction bound to the submitted diagram. Clear stale
+  turn and rights fields after an unsuccessful initial read, a changed
+  position or a stopped session. Ask for confirmation in English or Turkish.
+* Preserve history boundaries on interrupted rereads. Automatic retries
+  use the frame already checked during that update.
+* Compare local marks across changes of brightness, scale and orientation.
+  Recover from a sharper reversed copy of the same layout when automatic
+  orientation is enabled. [Some small marks remain undetected](docs/benchmarks.md#exposure-orientation-and-localized-changes).
+
+## Third private candidate · 1.0.0-rc.3
+
+Held after an interrupted reread could start analysis for the wrong side.
+The [qualification record](docs/evidence/candidate-86493cf.json) applies to
+the archived build.
 
 * Keep the Study board's keyboard focus visible under arrows and avoid
   more collisions between score labels and neighboring moves.

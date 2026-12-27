@@ -107,7 +107,7 @@ function Test-StockfishOverlayPayload {
 }
 ```
 
-For example, to inspect an extracted **rc.3** built from `86493cf`,
+As a historical example, to inspect an extracted **rc.3** built from `86493cf`,
 first compare the pin below with your trusted copy of the build record.
 For another build use its own pin. Change the folder to the one containing
 `Stockfish Overlay.exe` and `SHA256SUMS`.
@@ -326,7 +326,7 @@ warnings visible and review deployment scope again if that policy changes.
 
 ### Disposable Windows acceptance
 
-The candidate label `1.0.0-rc.3` uses Windows Installer version `0.99.3`
+The candidate label `1.0.0-rc.4` uses Windows Installer version `0.99.4`
 to leave room for a final 1.0.0. Product identity includes the payload
 inventory. Two builds of the same version are unsuitable as upgrade peers.
 For an upgrade rehearsal, use two independently verified packages with

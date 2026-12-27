@@ -11,9 +11,10 @@ is part of this design.
 The automatic window checks changed crops every 100 ms and attempts a new full
 location about every 650 ms. On this [Windows host](benchmarks.md), the original
 median 1080p full search took 695 ms. Native OpenCV masks, better voting and capped
-parallelism brought this to 82 ms. Rechecking a byte-identical source takes 3.15 ms.
-The median 480 px feature pass takes 21 ms, and the engine already runs native code
-out of process. Larger sources and simulations under load still warrant measurement.
+parallelism brought this to 82 ms at the first checkpoint. At rc.3, a 1080p search
+took 38.8 ms, a recheck of identical pixels 2.5 ms and feature extraction from
+a 480 px board 9.2 ms. The [measurements](benchmarks.md#third-candidate--windows-x64--27-december-2026)
+describe a specific fixture. Larger sources and simulations under load still warrant measurement.
 The original Python path remains a tested compatibility reference.
 
 | Option | Product fit and evidence | Cost and decision |

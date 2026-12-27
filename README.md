@@ -9,7 +9,7 @@ Windows chessboard. Compare up to three Stockfish lines, follow their scores
 and save the position you want to revisit. The study board works without a
 screen capture, an account or a network connection after setup.
 
-**Local review build · 1.0.0-rc.3.** Work on this branch has no published
+**Local review build · 1.0.0-rc.4.** Work on this branch has no published
 1.0.0 release. The [release checklist](docs/development-status.md) separates
 local results from native desktop, clean installation, security and
 distribution checks that remain open. Use the program only for offline
@@ -160,6 +160,11 @@ source. The study window above never needs access to another application.
   fields change during a retry, check the current position and submit
   again. A manual reset separates any subsequent moves from the old
   game in history.
+- Clear notifications and floating controls before reading a recording.
+  Small translucent marks sometimes survive recognition. In
+  [paired synthetic tests](docs/benchmarks.md#exposure-orientation-and-localized-changes)
+  93 of 999 readable transitions remained active with a mark present.
+  Check the board and use a complete FEN or PGN if a detail is unclear.
 - A still image can leave an en passant capture uncertain. When prompted,
   open **Correct or reread the position**. Enter the square the pawn crossed
   (for example, `d6` after Black played `d7–d5`), or `-` if the right has
