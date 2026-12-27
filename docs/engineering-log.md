@@ -878,3 +878,20 @@ measurement runs each observed just the expected engine and a clean exit.
 Independent review confirmed the attribution (`study-child-diagnostics-01`
 and `-02`). Use the corrected driver with the frozen application. The
 companion at `51330ea` still contains the earlier measurement tool.
+
+### 27 December · Child ownership during endurance measurements
+
+Two four-second probes reproduced a gap in the measurement drivers.
+Returning a different child ID in Study or a second child in tracking
+still allowed exit zero. The observations were simulated. Neither
+experiment established an application leak. The first tracking probe
+also observed a child from startup, so the comparison runs
+used the base interpreter directly with the same private dependencies.
+
+Both drivers now sample the one child whose PID matches the engine
+transport. The same two injected faults each produced an error and
+zero children at close. Both normal controls completed one cycle and
+closed with zero children. Six driver unit tests passed on Python 3.15.
+See `child-evidence-before`, `child-evidence-before-02`,
+`child-evidence-after` and `child-pid-suite.log`. The active endurance
+runs at `51330ea` keep their original driver and evidence scope.

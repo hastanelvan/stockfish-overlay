@@ -1,9 +1,31 @@
-"""A long interruption must invalidate stability results, even during an idle phase."""
+"""Gaps and unexpected children must invalidate stability measurements."""
 
 import unittest
 from unittest.mock import Mock
 
-from tools.stability_clock import StabilityClock
+from tools.stability_clock import StabilityClock, engine_child
+
+
+class EngineObservationTests(unittest.TestCase):
+    def test_only_the_verified_child_is_returned_for_measurement(self):
+        engine = Mock()
+        engine.transport.get_pid.return_value = 120
+        parent = Mock()
+        owned = Mock(pid=120)
+        parent.children.side_effect = [[owned], [Mock(pid=212)]]
+        self.assertIs(engine_child(parent, engine), owned)
+        parent.children.assert_called_once_with()
+        engine.transport.get_pid.assert_called_once_with()
+
+    def test_missing_other_or_additional_child_rejects_the_sample(self):
+        engine = Mock()
+        engine.transport.get_pid.return_value = 120
+        parent = Mock()
+        for pids in ([], [212], [120, 212], [212, 120]):
+            with self.subTest(pids=pids):
+                parent.children.return_value = [Mock(pid=pid) for pid in pids]
+                with self.assertRaisesRegex(RuntimeError, 'Unexpected child ownership'):
+                    engine_child(parent, engine)
 
 
 class StabilityClockTests(unittest.TestCase):

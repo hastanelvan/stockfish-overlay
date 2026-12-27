@@ -25,7 +25,7 @@ from test_tracker import render_svg
 from auto_app import AutoWindow
 from board_locator import configure_vision
 from tools.benchmark import machine, resources
-from tools.stability_clock import StabilityClock
+from tools.stability_clock import StabilityClock, engine_child
 
 
 class SyntheticWindow(AutoWindow):
@@ -152,9 +152,9 @@ def run(args):
             check(not errors, f'Unhandled Qt errors {errors!r}')
             check(window.engine_session.engine is engine, 'Engine changed while idle')
             check(window.last_capture_ok and window.overlay.moves, 'Lost verified board')
-            child = psutil.Process(engine.transport.get_pid())
+            child = engine_child(psutil.Process(), engine)
             cpu = child.cpu_times()
-            record('active', cycle=cycles + 1, engine_rss=child.memory_info().rss,
+            record('active', cycle=cycles + 1, child_pid_matched=True, engine_rss=child.memory_info().rss,
                    engine_cpu_s=cpu.user + cpu.system, engine_threads=child.num_threads())
             window.stop_tracking()
             wait_for(lambda: window.engine_session.engine is None and not window.detect_worker,

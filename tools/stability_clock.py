@@ -1,9 +1,17 @@
-"""Keep elapsed wall time distinct from continuous event-loop observations."""
+"""Check continuity and engine ownership in both endurance drivers."""
 
 from __future__ import annotations
 
 import time
 from collections.abc import Callable
+
+
+def engine_child(parent, engine):
+    """Use the same observation to check ownership and sample process resources."""
+    children = parent.children()
+    if len(children) != 1 or children[0].pid != engine.transport.get_pid():
+        raise RuntimeError('Unexpected child ownership during analysis')
+    return children[0]
 
 
 class StabilityClock:

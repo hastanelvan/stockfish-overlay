@@ -111,6 +111,9 @@ legal plies, history on disk, occlusion, flip, movement, resizing, recovery and 
 exit on every cycle. Tracking remains active between cycles. Raw JSONL records separate
 parent and engine resource samples. Only count completed cycles and actual elapsed
 time after checking the process exit, the final closed record and the diagnostic log.
+For new runs require `child_pid_matched` in every active or ready row. Each
+sample must have exactly one direct child with the PID reported by the UCI
+transport. The drivers in the `51330ea` companion predate this check.
 An interrupted or short run cannot meet a 24-hour gate. Both drivers
 sample the monotonic clock on the Qt event loop every two seconds. They
 record the largest gap and fail on any unobserved interval above 15 seconds,

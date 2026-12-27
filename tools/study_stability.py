@@ -52,7 +52,7 @@ def main():
     # Load only the adjacent test helper. The isolated runtime omits the script directory.
     sys.path.append(str(Path(__file__).resolve().parent))
     try:
-        from stability_clock import StabilityClock
+        from stability_clock import StabilityClock, engine_child
     finally:
         sys.path.pop()
     parent = psutil.Process()
@@ -107,8 +107,7 @@ def main():
         for line in result.lines:
             require(window.study.board.parse_uci(line.uci) in window.study.board.legal_moves, 'Invalid line')
         require(not window.grab().isNull(), 'Offscreen rendering failed')
-        require(len(parent.children()) == 1, 'Expected one Stockfish process')
-        return result
+        return result, engine_child(parent, window.engine.session.engine)
 
     qt = QApplication([])
     require(qt.platformName() == 'offscreen', 'Unexpected Qt platform')
@@ -142,16 +141,15 @@ def main():
                 window.toggle_analysis()
             window.go_first()
             window.jump(6 + cycles % 5)
-            first = ready()
+            first, _ = ready()
             process = window.engine.session.engine
-            engine = parent.children()[0]
             window.flip()
             require(window.engine.snapshot is first, 'Flipping started a new analysis')
             window.go_previous()
             require(window.engine.snapshot is None and not window.ui.board.markers, 'Stale markers')
             window.go_next()
             window.go_next()
-            latest = ready()
+            latest, engine = ready()
             require(latest.fen != first.fen and window.engine.session.engine is process, 'Session mismatch')
             save_study(window.study, home / 'roundtrip.sfo')
             restored = open_study(home / 'roundtrip.sfo')
@@ -162,6 +160,7 @@ def main():
             log(
                 'ready',
                 cycle=cycles,
+                child_pid_matched=True,
                 engine=resources(engine),
                 depth=latest.lines[0].depth,
                 flipped=restored.flipped,
