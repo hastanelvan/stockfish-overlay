@@ -1,9 +1,32 @@
 # Changes
 
-## Unreleased · 1.0.0-rc.1
+## Unreleased · 1.0.0-rc.2
 
 Local Windows review candidate. No public v1 release has been made.
 See the [acceptance record](docs/development-status.md) for open gates.
+
+### Changes since the first private candidate
+
+* Pause on contradictory recorded moves. Ask about en passant when
+  a missed double push could change the legal moves in a still image.
+* Reject an engine line whose immediate mating reply contradicts the
+  score. Restore the first move after rewinding and cancel stale drags
+  at terminal positions.
+* Move numeric labels away from kings and name the orientation,
+  missing evaluation and variation selector for assistive technology.
+* Reuse template calculations, keep double precision during weighting
+  and reject missing observations after a change of piece set.
+* Search each colour within its occupied bounds. Reject incomplete grid
+  searches and conflicting fits, even when the old board is still visible.
+  Release detection workers from the window's existing completion handler.
+* Preserve bundled engine verification when an alternate filename refers
+  to the same executable. Recheck custom paths before starting a new engine.
+* Bound compiler and diagnostic child processes. Require reviewed
+  runtime and source inventories before packaging. The private Windows
+  recipe builds Qt with a font fix and compiles its bindings and NumPy
+  from source. [Development setup has separate security limitations](SECURITY.md).
+
+## First private candidate · 1.0.0-rc.1
 
 ### Study
 

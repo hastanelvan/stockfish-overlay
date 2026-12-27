@@ -2,11 +2,16 @@
 
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
-Local branch `feature/v0.2.0-quality`. The sealed application source is
-`51330ea0ebd32d5d8c7cc6880427878fa67701fb`. Commit `aff3f83` updates
-the benchmark driver only and adds its regression tests. The label
-`1.0.0-rc.1` identifies a private build under review. Public release
-remains on hold. Use the full revision recorded by each artifact.
+Local branch `feature/v0.2.0-quality`. The current private build target is
+`1.0.0-rc.2`. The last application checkpoint is `46a29a0`. The next
+archive includes the documentation update. Read its full source revision
+from `REVISION` and match it to the independent build record. Publication
+remains on hold.
+
+The previous qualification covered **rc.1** at
+`51330ea0ebd32d5d8c7cc6880427878fa67701fb`. Commit `aff3f83` updated
+its benchmark driver and added regression tests. Results from that
+package are historical.
 
 On the same branch, `4efe7de` suspends analysis for conflicting recorded
 moves and `e67c23c` adds en passant confirmation on partial diagrams.
@@ -19,8 +24,15 @@ checks and further third-party notices. `7c6222a` and `4d46212` keep
 candidate labels clear of kings and add seeded layout checks. `a92012e`
 binds native OpenCV receipts to their original inputs. `a6e1bdb` rejects
 missing frames before looking up cached scores and reduces recognition
-cost. The [engineering log](engineering-log.md) records the scoped tests.
-These changes need a separate build and qualification.
+cost. `0a43292` adds the missing right to recorded Study diagrams.
+`27755d9` handles detector deletion on the GUI thread. `b44c52d`
+reuses the QA event loop and checks observation deadlines. `a2ef2f5`
+preserves the bundled engine pin across aliases. `aaf5f3c` verifies the
+patched Qt, native dependencies and source companion before packaging.
+`46a29a0` bounds complex searches and avoids duplicate verification.
+See the [engineering log](engineering-log.md) for the reproductions,
+reviews and focused tests. The five-version matrix and independent
+rebuild must be repeated on the new sealed revision.
 
 ## Resume here
 
@@ -39,7 +51,7 @@ These changes need a separate build and qualification.
   and the [Windows build and verification procedure](windows.md).
   No remote action is authorized by this checkpoint.
 
-## Verified evidence at the sealed revision
+## Historical evidence at the first sealed revision
 
 The [qualification record](evidence/candidate-51330ea.json) contains per-run
 counts, hashes, coverage, package diagnostics and the ten embedded workloads.
@@ -57,19 +69,20 @@ counts, hashes, coverage, package diagnostics and the ten embedded workloads.
 
 1. Monitor `tracking-51330ea` and `study-51330ea` in the private evidence
    directory. Check both final records, continuity, exit codes and cleanup.
-   The [patched Qt pilot](engineering-log.md#27-december--private-native-build-trials)
-   passed its isolated package checks. Two NumPy source builds reproduced
-   165 files and removed the need for the wheel's older private Microsoft
-   runtime. The staging preview matched the 266 non-project files and
-   checked 68 native modules. Compare both patched Qt builds before
-   committing the runtime pins. Confirm the replacement with the full
-   source matrix, independent rebuild and runtime tests.
+   Compare private and resident memory across the longer runs. The
+   [instrumented pilots](evidence/binding-allocations.json) found a
+   test driver allocation but did not establish a native memory plateau.
+   The second clean build of patched Qt matched the first across 26 files.
+   The 165 NumPy outputs matched the pilot. The revised staging check
+   verified 266 non-project files and 68 native modules. Test the sealed
+   runtime separately and rebuild from its extracted source companion.
 2. Use a disposable Windows desktop for [native acceptance](windows.md#disposable-windows-acceptance).
    Test display transitions, keyboard accessibility, focus, startup and
    maintenance. Offscreen checks cannot close these gates. Verify a full
    24-hour run of the final revision separately.
-3. Resolve [Qt's advisory](../SECURITY.md), binding source provenance,
-   redistribution rights and durable source delivery in the
+3. Verify the [Qt advisory fix](../SECURITY.md) in the packaged runtime.
+   Development wheels and the prior candidate still lack this patch.
+   Resolve redistribution rights and durable source delivery in the
    [third-party notices](../THIRD_PARTY_NOTICES.md). The private build is
    unsigned. Review signing and repeat affected checks before distribution.
 4. Keep hosted CI, feature publication, integration, tags and release

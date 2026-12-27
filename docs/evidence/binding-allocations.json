@@ -1,0 +1,930 @@
+{
+  "scope": "Diagnostic pilot on an unchanged 51330ea application with the source-built Qt and NumPy runtime. These runs deliberately collect garbage and use tracemalloc. They do not qualify an endurance gate.",
+  "inventory": "dfb7b302f247004639bb2c59cf0524529c014a97852a754cef4d2c0482f04f48",
+  "modules": {
+    "timers": "c116fe9e4cca92b67bc4bfef2b91198d2d2707bacbefce26e4d93513217373ee",
+    "slots": "2febfe731ce4e24cd9768dbd708e58643e7d707b948a527375220d5ee887b273"
+  },
+  "timers": {
+    "single": {
+      "log_sha256": "91c54fc2753d14ac6e42989840718508b1c340643800c0031786b952eaf1fc92",
+      "after": 2000,
+      "end": {
+        "mode": "single",
+        "n": 2000,
+        "objects": 24625,
+        "handles": 205,
+        "private": 25538560,
+        "usage": 98613,
+        "top": [
+          [
+            20,
+            97693,
+            2157
+          ],
+          [
+            49,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 2.453
+      },
+      "mid": {
+        "mode": "single",
+        "n": 1000,
+        "objects": 24625,
+        "handles": 205,
+        "private": 24748032,
+        "usage": 53434,
+        "top": [
+          [
+            20,
+            52546,
+            1154
+          ],
+          [
+            49,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 1.21
+      }
+    },
+    "scoped": {
+      "log_sha256": "dca7f59aee8fa051de49ad09810e05dff6c65fef374d296f8d303309818045ce",
+      "after": 2000,
+      "end": {
+        "mode": "scoped",
+        "n": 2000,
+        "objects": 24625,
+        "handles": 205,
+        "private": 24797184,
+        "usage": 97829,
+        "top": [
+          [
+            33,
+            96909,
+            2141
+          ],
+          [
+            49,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 2.788
+      },
+      "mid": {
+        "mode": "scoped",
+        "n": 1000,
+        "objects": 24625,
+        "handles": 205,
+        "private": 24309760,
+        "usage": 52209,
+        "top": [
+          [
+            33,
+            51321,
+            1129
+          ],
+          [
+            49,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 1.542
+      }
+    },
+    "reused": {
+      "log_sha256": "cccc5b59032ea46f72b17dc1560c8e0d37329070efea71c15b560ccf9af80fe1",
+      "after": 2000,
+      "end": {
+        "mode": "reused",
+        "n": 2000,
+        "objects": 24625,
+        "handles": 205,
+        "private": 24698880,
+        "usage": 824,
+        "top": [
+          [
+            49,
+            232,
+            6
+          ],
+          [
+            46,
+            32,
+            1
+          ]
+        ],
+        "elapsed": 2.79
+      },
+      "mid": {
+        "mode": "reused",
+        "n": 1000,
+        "objects": 24625,
+        "handles": 205,
+        "private": 24698880,
+        "usage": 824,
+        "top": [
+          [
+            49,
+            232,
+            6
+          ],
+          [
+            46,
+            32,
+            1
+          ]
+        ],
+        "elapsed": 1.254
+      }
+    },
+    "zero": {
+      "log_sha256": "44c33927c65703b2c1befc4ed533a9e2bd4e0e3a08cb56722f4e6cab96a165f3",
+      "after": 2000,
+      "end": {
+        "mode": "zero",
+        "n": 2000,
+        "objects": 24625,
+        "handles": 199,
+        "private": 25030656,
+        "usage": 824,
+        "top": [
+          [
+            49,
+            232,
+            6
+          ],
+          [
+            46,
+            32,
+            1
+          ]
+        ],
+        "elapsed": 0.038
+      },
+      "mid": {
+        "mode": "zero",
+        "n": 1000,
+        "objects": 24625,
+        "handles": 199,
+        "private": 25030656,
+        "usage": 824,
+        "top": [
+          [
+            49,
+            232,
+            6
+          ],
+          [
+            46,
+            32,
+            1
+          ]
+        ],
+        "elapsed": 0.02
+      }
+    },
+    "pen": {
+      "log_sha256": "37bd87931b4f0cf64b1e61212a4194f0ccf3ef7a48f4145cfd5d3439157611cb",
+      "after": 2000,
+      "end": {
+        "mode": "pen",
+        "n": 2000,
+        "objects": 24657,
+        "handles": 199,
+        "private": 24428544,
+        "usage": 16436,
+        "top": [
+          [
+            37,
+            15548,
+            338
+          ],
+          [
+            49,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.281
+      },
+      "mid": {
+        "mode": "pen",
+        "n": 1000,
+        "objects": 24657,
+        "handles": 199,
+        "private": 24428544,
+        "usage": 15654,
+        "top": [
+          [
+            37,
+            14766,
+            321
+          ],
+          [
+            49,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.143
+      }
+    }
+  },
+  "slots": {
+    "no-connect": {
+      "log_sha256": "063a06edbeca57619461398efa27e4163ca5ce905871568728420e0cfe7efbdd",
+      "after": 5000,
+      "end": {
+        "mode": "no-connect",
+        "n": 5000,
+        "objects": 25133,
+        "handles": 199,
+        "private": 24088576,
+        "usage": 824,
+        "top": [
+          [
+            70,
+            232,
+            6
+          ],
+          [
+            67,
+            32,
+            1
+          ]
+        ],
+        "elapsed": 0.082
+      },
+      "mid": {
+        "mode": "no-connect",
+        "n": 2500,
+        "objects": 25133,
+        "handles": 199,
+        "private": 24539136,
+        "usage": 824,
+        "top": [
+          [
+            70,
+            232,
+            6
+          ],
+          [
+            67,
+            32,
+            1
+          ]
+        ],
+        "elapsed": 0.044
+      }
+    },
+    "delete": {
+      "log_sha256": "5c22a98693653e3a3a8d2aaedd29cdffda8e7b6240681bef4a318a385cb7c3b3",
+      "after": 5000,
+      "end": {
+        "mode": "delete",
+        "n": 5000,
+        "objects": 25133,
+        "handles": 199,
+        "private": 25104384,
+        "usage": 285665,
+        "top": [
+          [
+            29,
+            284745,
+            5505
+          ],
+          [
+            70,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.134
+      },
+      "mid": {
+        "mode": "delete",
+        "n": 2500,
+        "objects": 25133,
+        "handles": 199,
+        "private": 24674304,
+        "usage": 153362,
+        "top": [
+          [
+            29,
+            152442,
+            2958
+          ],
+          [
+            70,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.064
+      }
+    },
+    "disconnect": {
+      "log_sha256": "3d4d5ca79b749a786d773be689ee2d3533fbf10fbd34cc1f9251c5bda26825a6",
+      "after": 5000,
+      "end": {
+        "mode": "disconnect",
+        "n": 5000,
+        "objects": 25133,
+        "handles": 199,
+        "private": 24973312,
+        "usage": 285616,
+        "top": [
+          [
+            31,
+            284696,
+            5504
+          ],
+          [
+            70,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.158
+      },
+      "mid": {
+        "mode": "disconnect",
+        "n": 2500,
+        "objects": 25133,
+        "handles": 199,
+        "private": 24215552,
+        "usage": 154979,
+        "top": [
+          [
+            31,
+            154059,
+            2991
+          ],
+          [
+            70,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.076
+      }
+    },
+    "python": {
+      "log_sha256": "b645c240e8a37b6d848637260f946fef073a3caa6c94b7405882f1c7da28150d",
+      "after": 5000,
+      "end": {
+        "mode": "python",
+        "n": 5000,
+        "objects": 25133,
+        "handles": 199,
+        "private": 24227840,
+        "usage": 21864,
+        "top": [
+          [
+            34,
+            20976,
+            417
+          ],
+          [
+            70,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.137
+      },
+      "mid": {
+        "mode": "python",
+        "n": 2500,
+        "objects": 25133,
+        "handles": 199,
+        "private": 24227840,
+        "usage": 15812,
+        "top": [
+          [
+            34,
+            14924,
+            297
+          ],
+          [
+            70,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.068
+      }
+    },
+    "slot": {
+      "log_sha256": "09f995ff481f65988303089d704443af56ec771b6b5b300f4ae4603c4d25e54c",
+      "after": 5000,
+      "end": {
+        "mode": "slot",
+        "n": 5000,
+        "objects": 25133,
+        "handles": 199,
+        "private": 24743936,
+        "usage": 22195,
+        "top": [
+          [
+            36,
+            21307,
+            424
+          ],
+          [
+            70,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.139
+      },
+      "mid": {
+        "mode": "slot",
+        "n": 2500,
+        "objects": 25133,
+        "handles": 199,
+        "private": 24743936,
+        "usage": 17397,
+        "top": [
+          [
+            36,
+            16509,
+            329
+          ],
+          [
+            70,
+            232,
+            6
+          ]
+        ],
+        "elapsed": 0.07
+      }
+    }
+  },
+  "workloads": {
+    "study_original": {
+      "requested_s": 385,
+      "interval_s": 2,
+      "elapsed_s": 385.035,
+      "cycles": 193,
+      "greatest_gap_s": 2.006378,
+      "driver": "661b5011ec86ae5ea789e35e9884d81f632595c837b9835d143fb8ae3c3d144a",
+      "log_sha256": "6a66d7a6f9712a574fe925012d619802c8ee1adf7fe2fa1fc3236824fbd75106",
+      "measurements_sha256": "b572e49f4d4af9c05c473a0746d8ab3b7352edbfa3abc0f6bd24afd3871c1ee0",
+      "common_cycles": [
+        {
+          "cycle": 20,
+          "collected": 2322,
+          "rss": 82309120,
+          "priv": 50368512,
+          "handles": 230,
+          "usage": 556867,
+          "peak": 8142512,
+          "objects": 43401
+        },
+        {
+          "cycle": 40,
+          "collected": 4488,
+          "rss": 84774912,
+          "priv": 53555200,
+          "handles": 230,
+          "usage": 604091,
+          "peak": 9323538,
+          "objects": 43401
+        },
+        {
+          "cycle": 60,
+          "collected": 4488,
+          "rss": 85671936,
+          "priv": 54267904,
+          "handles": 230,
+          "usage": 635244,
+          "peak": 9355783,
+          "objects": 43401
+        },
+        {
+          "cycle": 80,
+          "collected": 4488,
+          "rss": 86683648,
+          "priv": 54923264,
+          "handles": 228,
+          "usage": 665085,
+          "peak": 9384907,
+          "objects": 43401
+        },
+        {
+          "cycle": 100,
+          "collected": 4488,
+          "rss": 87019520,
+          "priv": 55832576,
+          "handles": 228,
+          "usage": 692534,
+          "peak": 9411313,
+          "objects": 43401
+        },
+        {
+          "cycle": 120,
+          "collected": 4488,
+          "rss": 87064576,
+          "priv": 55500800,
+          "handles": 228,
+          "usage": 719435,
+          "peak": 9439080,
+          "objects": 43401
+        },
+        {
+          "cycle": 140,
+          "collected": 4488,
+          "rss": 87695360,
+          "priv": 56070144,
+          "handles": 228,
+          "usage": 744572,
+          "peak": 9463655,
+          "objects": 43401
+        },
+        {
+          "cycle": 160,
+          "collected": 4488,
+          "rss": 88629248,
+          "priv": 56586240,
+          "handles": 228,
+          "usage": 769696,
+          "peak": 9488937,
+          "objects": 43401
+        },
+        {
+          "cycle": 180,
+          "collected": 4488,
+          "rss": 89522176,
+          "priv": 57085952,
+          "handles": 228,
+          "usage": 792203,
+          "peak": 9511671,
+          "objects": 43401
+        }
+      ],
+      "top_at_last": [
+        [
+          "study_stability.py",
+          69,
+          225257,
+          4997
+        ],
+        [
+          "study_stability.py",
+          140,
+          35248,
+          544
+        ],
+        [
+          "__init__.py",
+          707,
+          13312,
+          11
+        ],
+        [
+          "board_view.py",
+          310,
+          12512,
+          272
+        ],
+        [
+          "decoder.py",
+          350,
+          5096,
+          97
+        ]
+      ]
+    },
+    "study_reused": {
+      "requested_s": 385,
+      "interval_s": 2,
+      "elapsed_s": 390.859,
+      "cycles": 193,
+      "greatest_gap_s": 2.00199,
+      "driver": "69f4a322f8fbf85b3c41f837f8bcb2f133bdd2253cfd62ba2ee2b84db5112883",
+      "log_sha256": "01d5eb1e8d80d029600e12ce8dcf889a7de4d577689efd4a20981394def79874",
+      "measurements_sha256": "fd56006d5c42475cb29466519ac315318a78e3b991954ab9755b36f3f5068a84",
+      "common_cycles": [
+        {
+          "cycle": 20,
+          "collected": 2322,
+          "rss": 81911808,
+          "priv": 50360320,
+          "handles": 231,
+          "usage": 521187,
+          "peak": 8105840,
+          "objects": 43409
+        },
+        {
+          "cycle": 40,
+          "collected": 4488,
+          "rss": 84398080,
+          "priv": 53850112,
+          "handles": 231,
+          "usage": 541452,
+          "peak": 9260065,
+          "objects": 43409
+        },
+        {
+          "cycle": 60,
+          "collected": 4674,
+          "rss": 85291008,
+          "priv": 54095872,
+          "handles": 231,
+          "usage": 547768,
+          "peak": 9290247,
+          "objects": 43409
+        },
+        {
+          "cycle": 80,
+          "collected": 4488,
+          "rss": 85721088,
+          "priv": 54145024,
+          "handles": 229,
+          "usage": 552398,
+          "peak": 9290247,
+          "objects": 43409
+        },
+        {
+          "cycle": 100,
+          "collected": 4488,
+          "rss": 85561344,
+          "priv": 54317056,
+          "handles": 229,
+          "usage": 554898,
+          "peak": 9290247,
+          "objects": 43409
+        },
+        {
+          "cycle": 120,
+          "collected": 4452,
+          "rss": 85635072,
+          "priv": 54292480,
+          "handles": 229,
+          "usage": 556969,
+          "peak": 9290247,
+          "objects": 43409
+        },
+        {
+          "cycle": 140,
+          "collected": 4488,
+          "rss": 86237184,
+          "priv": 54804480,
+          "handles": 229,
+          "usage": 557415,
+          "peak": 9290247,
+          "objects": 43409
+        },
+        {
+          "cycle": 160,
+          "collected": 4674,
+          "rss": 87502848,
+          "priv": 56348672,
+          "handles": 229,
+          "usage": 560620,
+          "peak": 9303329,
+          "objects": 43409
+        },
+        {
+          "cycle": 180,
+          "collected": 4488,
+          "rss": 87769088,
+          "priv": 56074240,
+          "handles": 229,
+          "usage": 560661,
+          "peak": 9303329,
+          "objects": 43409
+        }
+      ],
+      "top_at_last": [
+        [
+          "study_stability.py",
+          133,
+          35380,
+          546
+        ],
+        [
+          "board_view.py",
+          310,
+          13340,
+          290
+        ],
+        [
+          "__init__.py",
+          707,
+          13312,
+          11
+        ],
+        [
+          "decoder.py",
+          350,
+          7982,
+          153
+        ],
+        [
+          "stability_clock.py",
+          36,
+          7971,
+          165
+        ]
+      ]
+    },
+    "tracking_original": {
+      "requested_s": 525,
+      "interval_s": 4,
+      "elapsed_s": 525.256,
+      "cycles": 125,
+      "greatest_gap_s": 2.130984,
+      "driver": "e7c41c41d0d4c862bc924e340989bdeeb226587b33daa27a8c1911894be2bc88",
+      "log_sha256": "358e33cc14f6f377b20c104c967f3e81e5108b727764ebcc0a69bb4b9ce20671",
+      "measurements_sha256": "4e5734ef92f0481663177849f79a8364d2b09f127819fb9f3ba4fb659814ee47",
+      "common_cycles": [
+        {
+          "cycle": 20,
+          "collected": 5285,
+          "rss": 142204928,
+          "priv": 105631744,
+          "handles": 400,
+          "usage": 3315012,
+          "peak": 15439428,
+          "objects": 52640
+        },
+        {
+          "cycle": 40,
+          "collected": 16468,
+          "rss": 151257088,
+          "priv": 115154944,
+          "handles": 394,
+          "usage": 3433405,
+          "peak": 16839018,
+          "objects": 52640
+        },
+        {
+          "cycle": 60,
+          "collected": 22069,
+          "rss": 158986240,
+          "priv": 122273792,
+          "handles": 394,
+          "usage": 3549061,
+          "peak": 16839018,
+          "objects": 52640
+        },
+        {
+          "cycle": 80,
+          "collected": 20293,
+          "rss": 161845248,
+          "priv": 124956672,
+          "handles": 394,
+          "usage": 3662900,
+          "peak": 17683070,
+          "objects": 52640
+        },
+        {
+          "cycle": 100,
+          "collected": 23106,
+          "rss": 164470784,
+          "priv": 128430080,
+          "handles": 394,
+          "usage": 3770266,
+          "peak": 17683070,
+          "objects": 52640
+        }
+      ],
+      "top_at_last": [
+        [
+          "stability.py",
+          54,
+          503769,
+          11189
+        ],
+        [
+          "stability.py",
+          156,
+          36603,
+          563
+        ],
+        [
+          "auto_app.py",
+          592,
+          31200,
+          600
+        ],
+        [
+          "__init__.py",
+          707,
+          13344,
+          12
+        ],
+        [
+          "app.py",
+          137,
+          9660,
+          210
+        ]
+      ]
+    },
+    "tracking_reused": {
+      "requested_s": 525,
+      "interval_s": 4,
+      "elapsed_s": 528.125,
+      "cycles": 121,
+      "greatest_gap_s": 2.135581,
+      "driver": "d53f57f9006aed5f5cc86295fee98594c4cfa3cd06cf666f999a317cb5a3460f",
+      "log_sha256": "10e0ca580df4dd497a8d283102f672be18cef951fa2c0ff18d3ac18a75583d34",
+      "measurements_sha256": "64ff50622fad351b244860950f49b5bb3cba9751fcb93c8f9702bc74fc62c845",
+      "common_cycles": [
+        {
+          "cycle": 20,
+          "collected": 5392,
+          "rss": 140623872,
+          "priv": 104427520,
+          "handles": 404,
+          "usage": 3206533,
+          "peak": 15728616,
+          "objects": 52652
+        },
+        {
+          "cycle": 40,
+          "collected": 23102,
+          "rss": 148570112,
+          "priv": 111714304,
+          "handles": 400,
+          "usage": 3222496,
+          "peak": 15728616,
+          "objects": 52652
+        },
+        {
+          "cycle": 60,
+          "collected": 25729,
+          "rss": 151101440,
+          "priv": 115150848,
+          "handles": 400,
+          "usage": 3230486,
+          "peak": 16550854,
+          "objects": 52652
+        },
+        {
+          "cycle": 80,
+          "collected": 23249,
+          "rss": 157835264,
+          "priv": 120254464,
+          "handles": 400,
+          "usage": 3237601,
+          "peak": 16550854,
+          "objects": 52652
+        },
+        {
+          "cycle": 100,
+          "collected": 24339,
+          "rss": 164581376,
+          "priv": 127569920,
+          "handles": 400,
+          "usage": 3247094,
+          "peak": 16868784,
+          "objects": 52652
+        }
+      ],
+      "top_at_last": [
+        [
+          "stability.py",
+          144,
+          36741,
+          565
+        ],
+        [
+          "auto_app.py",
+          592,
+          36297,
+          702
+        ],
+        [
+          "app.py",
+          137,
+          13432,
+          292
+        ],
+        [
+          "__init__.py",
+          707,
+          13344,
+          12
+        ],
+        [
+          "ElementTree.py",
+          1368,
+          10975,
+          230
+        ]
+      ]
+    }
+  }
+}

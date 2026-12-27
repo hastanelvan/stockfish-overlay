@@ -1142,3 +1142,122 @@ These checks cover a pilot, separate from the archived Windows package.
   `score-control-rc2` was 441212. After all corrections
   `score-checked-rc2c` reproduced the score and brightness digest
   `de7dfd30157d757287d283b2e5aff1e13902131e96ccb5cc2b5704be39028762`.
+
+### 27 December · Recorded diagrams and portable QA
+
+* The same double-push example that had exposed a false mate in Practice
+  still opened as checkmate in the Study image editor. `study-ep-before-01`
+  reproduced it for both armies and orientations. `0a43292` requires the
+  user to choose an available target or confirm that the right expired.
+  Explicit FEN imports retain their stated field. In the offscreen PNG
+  workflow, selecting the Black-bottom view, choosing d6 by keyboard and
+  accepting by keyboard kept e5d6 as the only legal reply.
+* Independent review found an incompatible hidden en passant target
+  surviving a turn change. `ep-hidden-push-01` reproduced it with a6.
+  The first correction cleared a compatible e3 as well. Existing tests
+  in both languages caught it. Only incompatible targets now clear.
+  Two early checks also exposed a mock binding error and a test that
+  expected the unfamiliar-piece checkbox on an ordinary diagram.
+  A separate test retains both controls and the original size assertions.
+  It caught a 39 px editor in Turkish. The final layout reclaims blank
+  error space. `study-ep-complete-04` passed all 120 tests.
+  `ep-visible-*` checked 72 layouts in both languages on a 770 × 440
+  logical window at 100%, 150% and 200% software scaling, with a minimum
+  editor height of 48. Inspected selected offscreen renders.
+* The portable endurance entry point in `10bb304` checks the requested
+  revision and payload inventory, runs packaged application modules and
+  checks their paths. `pilot-rc2-stability-01` used the patched numerical
+  pilot with application revision `51330ea`. Tracking and Study each
+  completed two short cycles and exited zero. `pilot-rc2-negative-01`
+  rejected a mismatched inventory before creating a run directory.
+  `endurance-receipts-01` passed 19 tests. These trials validate the
+  instrumentation only. `desktop-prerequisites-rc2.json` found none of
+  the checked guest launchers on PATH. No isolated interactive setup
+  or exclusive reservation was established.
+
+## 27 December · Worker lifetime, measurements and rc.2 inputs
+
+* The original Windows verification flags rejected an endurance-length
+  deadline (`job-eligibility-01`). `b0d6b2e` allows at most 86,700 seconds
+  for a detached, below-normal-priority process with offscreen Qt. Ordinary
+  build and diagnostic limits are unchanged. The real process test uses
+  the long deadline for a short probe. It supplies no elapsed soak time.
+* In `timer-heap-01` each new timed connection retained approximately
+  45 bytes. A run of 2,000 short waits ended at 98,613 traced bytes
+  with the original timing pattern and 824 with a single timer. The
+  zero-delay control remained at 824. `slot-heap-01` separately made
+  5,000 unstarted threads, posted deletion and processed deferred
+  deletions in each process. Connecting each thread to its own native
+  deletion method left 285,665 traced bytes versus 824 without that
+  connection. Explicit disconnection still left 285,616 bytes.
+* In `27755d9` the GUI completion slot verifies its sender, clears only
+  its own pending detection and posts deletion. The independent review
+  checked thread affinity, pause, close and stale notifications. Against
+  the earlier handler a simulated late signal released the wrong worker.
+  Three real synthetic detections delivered after a stop each destroyed
+  their worker exactly once. `detector-teardown-green-01` passed 38 tests.
+* `b44c52d` reuses one Qt event loop per endurance driver, reports private
+  memory and fails on late observations. A simulated result at 3.25 s
+  was previously accepted against a 2 s limit. The pump tests included
+  early quit, nested waits and a late poll. See the
+  [allocation evidence](evidence/binding-allocations.json) for short,
+  externally instrumented pilot runs on application `51330ea` with the
+  patched native runtime. Both arms used periodic garbage collection and
+  Python tracing. The second arm used the reusable timer before the
+  final deadline check. The application's original detector was present
+  in both arms.
+
+| Comparable interval | Original traced growth | Reusable timer | Original private growth | Reusable timer |
+| --- | ---: | ---: | ---: | ---: |
+| Study cycles 20–180 | 235,336 B | 39,474 B | 6,717,440 B | 5,713,920 B |
+| Tracking cycles 20–100 | 455,254 B | 40,561 B | 22,798,336 B | 23,142,400 B |
+
+  Tracked Python object counts were flat at these endpoints. These
+  measurements isolate a driver cost. Process memory still grew.
+  Retain both the short trials and the longer uninstrumented records
+  before drawing any conclusion about native memory.
+
+* `a2ef2f5` makes an alternate name for the same packaged executable
+  retain its canonical path and hash. `same-pin-red-01` rejected a
+  deliberately wrong fixture at the canonical path but returned a
+  command for its hard link. The first worker-only correction missed a
+  changed alias between restarts. Review identified that case and
+  `pin-restart-red-01` reproduced it. The selected object now retains
+  the canonical path. A custom selection that later refers to the
+  package is rejected pending reselection. No modified fixture was
+  executed. The two focused suites passed 44 and 37 tests respectively
+  at their recorded stages, with overlapping coverage.
+* `aaf5f3c` locks 20 upstream roles, filenames and hashes, the selected
+  Stockfish sources, normalized project contents and revision. Early
+  tests accepted missing project files and a changed source role.
+  `diagnostic-source-early-01` reached a mocked diagnostic after the
+  entry point changed. The corrected staging guard stopped it before
+  launch. Independent review also confirmed the source digest changed
+  for all 60 single-field mutations.
+* Two Qt builds from clean directories agreed on all 26 files and
+  receipt `6ab0685d1aa2c031ea0e513eece0647a8a1a398f035e539461b899334dd6b0f1`.
+  The 165 NumPy files and all 26 Qt files match the reviewed pilot.
+  The OpenCV compiler now checks the 29 NumPy include files identified
+  by the reviewer. The `ocv12` build matched the previous binary. Its
+  revised receipt includes the include-tree digest and matched the
+  independently calculated expected value. `staging-preview-rcb` matched
+  the 266 non-project files and examined 68 native modules. It did not
+  launch anything. The focused suite `rc2-compiled-approval-01` passed
+  90 tests. This staging evidence precedes the sealed archive checks.
+* The first deterministic locator ordering resolved eight input
+  permutations that had produced different group orderings and two
+  different size subsets. Independent review then identified two
+  false accepts with 12 distracting sizes and two chessboards, with
+  and without a previous location. `locator-guards-red-01` reproduced
+  both. The final logic retains every supported band and rejects a
+  search that would truncate it. A 34×34 repeated grid previously
+  caused 1,291 confidence checks. The revised guard rejected it before
+  any confidence call. Both 512- and 513-origin cases are covered.
+* The same reviewer exposed an empty corrected coordinate sample in
+  a 29-rectangle frame. Both axes raised an exception before the
+  guard. The supported-box tests and the [search measurements](benchmarks.md#full-frame-board-search)
+  also cover an expensive 477-pixel inset. The final focused
+  locator, tracker, UI and calibration run passed 64 tests.
+  The earlier `locator-guards-green-01` request used a nonexistent
+  test module name. Its 47 other tests passed. The intended
+  `test_auto_ui` passed separately and in the later combined run.

@@ -9,7 +9,7 @@ Windows chessboard. Compare up to three Stockfish lines, follow their scores
 and save the position you want to revisit. The study board works without a
 screen capture, an account or a network connection after setup.
 
-**Local review build · 1.0.0-rc.1.** Work on this branch has no published
+**Local review build · 1.0.0-rc.2.** Work on this branch has no published
 1.0.0 release. The [release checklist](docs/development-status.md) separates
 local results from native desktop, clean installation, security and
 distribution checks that remain open. Use the program only for offline
@@ -110,6 +110,10 @@ Use one complete, square, unobstructed 2D board. A larger PNG works best.
 The program searches the image for the board. Review the proposed position
 and supply missing information before accepting it. A picture alone cannot
 recover move counts, repetition history or all castling and en passant rights.
+When **Confirm en passant** appears, select the target square of the
+capture or **No en passant capture**. The same visible pieces can mean
+checkmate or a legal escape. If the last move is unknown, cancel and
+check the recording. Opening a full FEN uses its explicit target field.
 Prefer PGN for an exact replay.
 
 Cburnett pieces have built-in references. For another set, choose
