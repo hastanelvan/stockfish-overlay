@@ -3,6 +3,14 @@
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.**
+
+**Latest recognition checks.** See the [color and redraw trial](evidence/palette-changes.json).
+All 1,024 moves and 768 clean redraws passed. The tests covered 249
+cases on Python 3.15 and 73 on 3.11. Recorded interruptions remained
+incomplete. The tracker missed 17 of 288 matched marks during color
+changes and 69 of 999 during small exposure changes. Recheck the
+packaged runtime separately.
+
 **Preparing the next standalone build.** The [offline comparison](evidence/digest-comparison.json)
 covers the four OpenSSL exclusions and Windows SHA-256. Both Python
 3.11 and 3.15 passed the 80 focused tests. The reviewer's positioned

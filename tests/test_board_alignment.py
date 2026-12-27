@@ -14,6 +14,7 @@ from board_visibility import _change, _common_light, _local_contrast
 from preferences import Options
 from tools.study_matrix import SCENES, board_crop
 from tools.visibility_matrix import BADGES, PATCHES, cover
+from tools.vision_matrix import tile_board
 from tracker import BoardTracker, CalibrationError
 
 
@@ -57,6 +58,21 @@ class LocalContrastTests(unittest.TestCase):
         diff.fill(0)
         diff[0, 0] = 90
         self.assertFalse(_local_contrast(diff))
+
+    def test_a_single_resampled_edge_is_not_sufficient_after_a_tint_change(self):
+        for orientation in (False, True):
+            diff = np.zeros((22, 22), dtype=np.int16)
+            diff[9, 6:15] = 54
+            diff[10, 6:15] = -52
+            diff[12, 6:15] = 22
+            sample = diff.T if orientation else diff
+            self.assertTrue(_local_contrast(sample))
+            self.assertFalse(_local_contrast(sample, resized_tint=True))
+            # Adjacent lines of the same sign need independent assessment.
+            diff[10] *= -1
+            self.assertTrue(_local_contrast(sample, resized_tint=True))
+            diff[10] = 0
+            self.assertFalse(_local_contrast(sample, resized_tint=True))
 
 
 class StudyRedrawTests(unittest.TestCase):
@@ -192,6 +208,81 @@ class StudyRedrawTests(unittest.TestCase):
                 tracker = self.known_position(start, before, False)
                 self.assert_patch_suspends(tracker, mark)
                 self.assert_transition(tracker, clear, after, flip)
+
+    def test_local_contrast_survives_a_change_of_both_board_colors(self):
+        before = chess.Board()
+        for move in ('e3', 'b6', 'Bd3'):
+            before.push_san(move)
+        start = render_svg(before, lastmove=before.peek())
+        after = before.copy()
+        after.push_san('Na6')
+        for flipped, center in ((False, (199, 334)), (True, (259, 154))):
+            with self.subTest(flipped=flipped):
+                clear = tile_board(after, 'cburnett', flipped, 'slate', 480)
+                self.assert_transition(self.known_position(start, before, False), clear, after, flipped)
+                ink = clear.copy()
+                cv2.ellipse(ink, center, (11, 8), 33, 0, 360, (237, 237, 237), -1, cv2.LINE_AA)
+                covered = cv2.addWeighted(clear, 0.5, ink, 0.5, 0)
+                tracker = self.known_position(start, before, False)
+                self.assert_patch_suspends(tracker, covered)
+                self.assert_transition(tracker, clear, after, flipped)
+
+    def test_redrawn_rook_baseline_does_not_hide_a_bishop_move(self):
+        # The h8 rook's thin horizontal stroke spans a different pixel
+        # row after resizing. No new paint was added to the diagram.
+        board = chess.Board('2b4r/8/2p1P1kp/P2pQ2R/p1PP2P1/4r1PN/8/2b2K2 b - - 1 45')
+        start = tile_board(board, 'cburnett', False, 'walnut', 246)
+        tracker = self.known_position(start, board, False)
+        board.push_uci('c1a3')
+        self.assert_transition(tracker, tile_board(board, 'cburnett', False, 'slate', 408), board, False)
+
+    def test_a_flipped_rook_can_shift_across_two_adjacent_rows(self):
+        before = chess.Board()
+        before.push_san('h3')
+        after = before.copy()
+        after.push_san('b6')
+        for flipped in (True, False):
+            with self.subTest(flipped=flipped):
+                old = ('slate', 253) if flipped else ('sage', 312)
+                new = ('sage', 312) if flipped else ('slate', 253)
+                start = tile_board(before, 'cburnett', flipped, *old)
+                clear = tile_board(after, 'cburnett', not flipped, *new)
+                self.assert_transition(self.known_position(start, before, flipped), clear, after, not flipped)
+
+    def test_ink_on_a_redrawn_rook_can_also_change_total_light_locally(self):
+        before = chess.Board()
+        for san in ('h4', 'a5', 'Rh3'):
+            before.push_san(san)
+        start = render_svg(before, lastmove=before.peek())
+        after = before.copy()
+        after.push_san('d6')
+        for size, center, axes in ((367, (15, 118), (8, 6)), (617, (24, 198), (14, 10))):
+            with self.subTest(size=size):
+                clear = tile_board(after, 'cburnett', True, 'slate', size)
+                self.assert_transition(self.known_position(start, before, False), clear, after, True)
+                overlay = clear.copy()
+                cv2.ellipse(overlay, center, axes, 33, 0, 360, (237, 237, 237), -1, cv2.LINE_AA)
+                tracker = self.known_position(start, before, False)
+                self.assert_patch_suspends(tracker, cv2.addWeighted(clear, 0.32, overlay, 0.68, 0))
+                self.assert_transition(tracker, clear, after, True)
+
+    def test_red_check_halo_appears_and_clears_around_a_stationary_king(self):
+        before = chess.Board()
+        before.push_san('e4')
+        before.push_san('d5')
+        checked = before.copy()
+        checked.push_san('Bb5+')
+        self.assertTrue(checked.is_check())
+        after = checked.copy()
+        after.push_san('c6')
+        self.assertFalse(after.is_check())
+        for flipped in (False, True):
+            with self.subTest(flipped=flipped):
+                start = tile_board(before, 'cburnett', flipped, 'slate', 480)
+                halo = render_svg(checked, not flipped, lichess_marks=(chess.C6,))
+                final = tile_board(after, 'cburnett', flipped, 'sage', 480)
+                self.assert_transition(self.known_position(start, before, flipped), halo, checked, not flipped)
+                self.assert_transition(self.known_position(halo, checked, not flipped), final, after, flipped)
 
     def test_check_and_last_move_colors_accept_resampled_glyphs(self):
         view = BoardView(Options())

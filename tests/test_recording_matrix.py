@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import chess
 
-from tools.recording_matrix import exposure_result, pawn_routes, sequence_result
+from tools.recording_matrix import PALETTE_GAMES, exposure_result, paired_result, pawn_routes, sequence_result
 
 
 class SequenceTests(unittest.TestCase):
@@ -46,6 +46,26 @@ class SequenceTests(unittest.TestCase):
         swapped[0]['status'], swapped[-1]['status'] = swapped[-1]['status'], swapped[0]['status']
         for bad in (rows[:-1], [*rows, rows[0]], [*rows[:-1], rows[0]], swapped):
             self.assertTrue(sequence_result(bad)[1])
+
+
+class PaletteOutcomeTests(unittest.TestCase):
+    def test_a_full_count_cannot_hide_crossed_games_or_an_unusable_control(self):
+        rows = [
+            dict(group=group, seed=seed, ply=ply, clean='ok', covered='suspended')
+            for group, seeds in PALETTE_GAMES.items()
+            for seed in seeds
+            for ply in range(1, 49)
+        ]
+        self.assertEqual(len(rows), 288)
+        _, failed, incomplete = paired_result(rows, PALETTE_GAMES)
+        self.assertFalse(failed or incomplete)
+        rows[0]['clean'] = 'suspended'
+        summary, failed, incomplete = paired_result(rows, PALETTE_GAMES)
+        self.assertFalse(failed)
+        self.assertTrue(incomplete)
+        self.assertEqual(summary[rows[0]['group']]['covered_when_clean_ok'], {'suspended': 95})
+        rows[0]['seed'], rows[-1]['seed'] = rows[-1]['seed'], rows[0]['seed']
+        self.assertTrue(paired_result(rows, PALETTE_GAMES)[1])
 
 
 class ExposureOutcomeTests(unittest.TestCase):

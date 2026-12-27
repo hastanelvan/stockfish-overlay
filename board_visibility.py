@@ -42,7 +42,7 @@ def _change(tiles, backdrop=0):
     return diff
 
 
-def _local_contrast(diff):
+def _local_contrast(diff, *, resized_tint=False):
     """A translucent spot can erase both light and dark details in one place."""
     if cv2.norm(diff, cv2.NORM_INF) < 2 * 24:
         return False
@@ -51,7 +51,22 @@ def _local_contrast(diff):
     # a single 9x9 region (under a fifth of the reference interior).
     windows = cv2.sqrBoxFilter(diff, cv2.CV_32F, (9, 9), normalize=False)[4:-4, 4:-4]
     peak = cv2.minMaxLoc(windows)[1]
-    return peak >= 25 * 24**2 and 10 * peak >= 9 * cv2.norm(diff, cv2.NORM_L2SQR)
+    total = round(cv2.norm(diff, cv2.NORM_L2SQR))
+    if peak < 25 * 24**2 or 10 * peak < 9 * total:
+        return False
+    if resized_tint:
+        # A resampled edge can darken one line and lighten the next.
+        # Removing the tint can erase one of them. Reject either edge
+        # pattern if it accounts for half the energy. For the opposing
+        # pair the projection onto (1, -1) has energy (a - b)^2 / 2.
+        for rows in (diff, diff.T):
+            single = np.square(rows, dtype=np.int32).sum(axis=1)
+            opposing = np.square(np.diff(rows, axis=0), dtype=np.int32).sum(axis=1)
+            if 2 * single.max() >= total or opposing.max() >= total:
+                # A mark can follow the same thin stroke. Require the
+                # signed light in that area to corroborate the contrast.
+                return _concentrated(diff)
+    return True
 
 
 def _concentrated(diff, *, min_peak=2 * 255):
@@ -166,13 +181,17 @@ class PieceSamples:
                     source = matches[0]
                 before, after = old_gray[source[3]], new_gray[index]
                 if cv2.norm(background, source[0], cv2.NORM_INF) > 4:
-                    # Same square, different highlight. Its total brightness
+                    # Same square, different background. Its total brightness
                     # cannot estimate redraw noise. Require stronger local
                     # evidence and a reliable correspondence on the board.
-                    if not stable_palette or max(direct, reverse) < 3 or direct == reverse:
+                    if max(direct, reverse) < 3 or direct == reverse:
                         continue
                     backdrop = round(float((raw - source[0]) @ (0.299, 0.587, 0.114))) - (exposure or 0)
-                    if _concentrated(_change((before, after), backdrop), min_peak=3 * 255):
+                    diff = _change((before, after), backdrop)
+                    # A palette switch can shift all translucent edges.
+                    # Only count signed light on an otherwise stable board.
+                    spot = _local_contrast(diff, resized_tint=self.shape != previous.shape)
+                    if spot or (stable_palette and _concentrated(diff, min_peak=3 * 255)):
                         yield symbol, None, source[2], ink, (before, after)
                     continue
                 shift = int(light - source[1]) if exposure is None else int((after - before).sum())

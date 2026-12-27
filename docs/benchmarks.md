@@ -321,6 +321,59 @@ After the fix all 75 variants suspended tracking. The independent ordinary
 redraw workload still accepted 768 of 768 legal transitions. The grid is
 a focused regression and does not add 75 independent boards to the table.
 
+#### Palette changes and local contrast
+
+The [paired recordings and independent checks](evidence/palette-changes.json)
+use lossless synthetic crops with known starting state. A stationary piece
+can lose its highlight even when the board also rotates, resizes or changes
+color. The detector separates a possible background blend from the change
+in the glyph. A stroke can darken along one edge and lighten along the
+other during scaling. A narrow residual across one or two rows or columns
+needs supporting evidence of a concentrated, signed light change.
+
+The `--palette` workload uses six seeded games and 48 moves per game.
+All 288 clean frames advanced by exactly one legal move on the second
+read in both versions. The paired copy adds a circular mark at half
+opacity using near-white or near-black ink on a stationary piece. The
+old destination is preferred if it still holds the same piece. The
+underlying Cburnett artwork is shared across the palettes.
+
+| Input pair | Clear successes | Suspended at `434f376` | Suspended after correction | Missed marks |
+| --- | ---: | ---: | ---: | ---: |
+| Last-move colors to a plain palette | 96 | 67 | 94 | 2 |
+| Different palettes at 480 px | 96 | 76 | 95 | 1 |
+| Different palettes and board sizes | 96 | 49 | 82 | 14 |
+| Total | 288 | 192 | 271 | 17 |
+
+Every RGB triple matched by SHA-256. This is **incomplete** (exit 2).
+A legal move under a visible mark still counts as a missed interruption.
+Two earlier versions illustrate the trade-off. One stopped at ply 90
+of seed 602 when the h8 rook changed size. A stricter check removed
+that error but still stopped after 1.h3 b6 on a 253 to 312 px switch.
+Both cases have dedicated regression tests. The first version caught two more marks on the 288 pairs
+but failed the ordinary game replay.
+
+The reviewer independently fixed 178 frames before the first change.
+In 84 matched trials with oblique marks, the number of suspensions rose
+from 53 at `c50f75b` to 68 at `434f376`. After examining those misses
+we used the same images for regression. The final replay suspended
+all 84, recovered on all 84 clean returns and passed all 84 controls.
+This last result is specific to the reviewed cases.
+
+The same revision preserved the 999 clean successes from the separate
+1,152-case exposure trial above. Suspensions with a successful control
+increased from 906 to 930, leaving 69 misses. All 768 ordinary redraws
+and the 1,024 moves across eight games passed.
+
+A separate check paired known piece labels at different sizes. Each
+position used four styles at each size in both directions between sizes.
+The corrected comparison flagged no clean retinted pieces in 12,672
+pairs across 12 sizes, 19,200 pairs across 16 sizes and 29,568 pairs
+across 22 additional sizes. The first two sets informed development.
+The third set used four different positions at 243–819 px. These are
+comparisons within a detection stage. They omit location search, glyph
+classification, legal tracking and any real display.
+
 #### Cost of checking a shifted image
 
 Compare `86493cf` with `25d240e` on this host. Both used CPython 3.15.2,
@@ -912,6 +965,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/recording_matrix.py --compact --output "$out/compact.json"
 & $py -B tools/recording_matrix.py --interruptions --output "$out/small-marks.json"
 & $py -B tools/recording_matrix.py --exposure --output "$out/exposure.json"
+& $py -B tools/recording_matrix.py --palette --output "$out/palette.json"
 & $py -B tools/registration_matrix.py --output "$out/registration.json"
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
 & $py -B tools/visibility_matrix.py --badges --output "$out/badges.json"

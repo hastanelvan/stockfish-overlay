@@ -1838,3 +1838,33 @@ native entry and invalid option. It is excluded from release artifacts.
   and a changed background. Hold release and use the same corpus for
   regression. See `heldout-colour-f386adf5e407392d5919` and its
   `after62f4-comparison.json` receipt.
+
+### 27 December · Color changes, position continuity and repeated strokes
+
+* The independent review found that a changed background bypassed
+  the new check. Replay of 1.e3 b6 2.Bd3 Na6 reproduced the problem
+  in three alternate palettes and both orientations. A mark on d3
+  allowed the tracker to advance. The new `--palette` test used
+  six other games. The control run at `434f376` with this driver
+  missed 96 of 288 marks and passed every clean control.
+* Applying local contrast to all matched retinted squares caught
+  81 additional marks. That first version failed seed 602 at ply
+  90 in `palette-full-01`. An unmarked h8 rook appeared to change
+  when the board grew and changed color. A test of 12,672 known
+  layout pairs found 114 flagged glyphs. Checking for single rows
+  and columns removed these errors. A second sweep found ten more
+  flags, reproduced in the legal tracker at 253 and 312 px.
+* Check the fraction of squared change attributable to a single
+  line or two opposite lines at a resampled edge. If the change
+  has this shape, require local signed change as well. Otherwise
+  a mark along a rook's edge can go unnoticed. Preserved failures
+  include `palette-red-01`, `palette-thin-red-01`,
+  `palette-pair-red-03` and `palette-mass-red-03`.
+* The [final comparison](evidence/palette-changes.json) includes
+  checksums for the independent inputs, source modules, per-game
+  workloads and focused tests. Only line endings differed in
+  `positions.py` between the first and final offscreen runners.
+  Local results in `palette-replay-04`, `palette-after-04`,
+  `palette-full-04`, `palette-redraw-04`, `palette-exposure-04`
+  and `palette-sweep-06` through `08` correspond to the tested
+  source. The sealed Windows distribution needs separate tests.

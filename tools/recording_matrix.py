@@ -464,11 +464,71 @@ def exposure_cases():
         view.close()
 
 
+# Use different games from the exposure and ordinary redraw trials. The
+# covered square and palette are chosen before any image is classified.
+PALETTE_GAMES = {
+    'highlight': (29119, 57527),
+    'theme': (71447, 92681),
+    'theme-resize': (131071, 15485863),
+}
+
+
+def palette_cases():
+    themes = tuple(PALETTES)
+    for group, seeds in PALETTE_GAMES.items():
+        for seed in seeds:
+            for ply, board in positions(seed, 48):
+                old = board.copy()
+                move = old.pop()
+                # When the preceding destination is still occupied, cover
+                # that glyph as the last-move highlight disappears.
+                square = old.peek().to_square if old.move_stack else None
+                if square is None or old.piece_at(square) != board.piece_at(square):
+                    square = next(
+                        s for s in chess.SQUARES if old.piece_at(s) and old.piece_at(s) == board.piece_at(s)
+                    )
+                piece = board.piece_at(square)
+                index = (ply + seed) % len(themes)
+                start_theme = 'marked' if group == 'highlight' else themes[index - 1]
+                end_theme = themes[index]
+                side = (347, 415, 578, 640)[ply % 4] if group == 'theme-resize' else 480
+                flip, view = bool(ply % 2), bool((ply // 2) % 2)
+                start = draw(old, flip, 480, start_theme)
+                clean = draw(board, view, side, end_theme)
+                offset = MARK_OFFSETS[(ply // 4) % len(MARK_OFFSETS)]
+                color = 235 if piece.color else 30
+                over, brush = draw_patch(clean, square, view, offset, 0.16, (color, color, color))
+                covered = cv2.addWeighted(clean, 0.5, over, 0.5, 0)
+                brush['opacity'] = 0.5
+                fingerprint = hashlib.sha256()
+                for frame in (start, clean, covered):
+                    fingerprint.update(frame.tobytes())
+                yield dict(
+                    group=group,
+                    seed=seed,
+                    ply=ply,
+                    move=move.uci(),
+                    views=[flip, view],
+                    themes=[start_theme, end_theme],
+                    sides=[480, side],
+                    square=chess.square_name(square),
+                    piece=piece.symbol(),
+                    patch=brush,
+                    input_sha256=fingerprint.hexdigest(),
+                    clean=redraw_status(old, board, start, clean, flip, view),
+                    covered=redraw_status(old, board, start, covered, flip, view, covered=True),
+                )
+
+
 def exposure_result(cases):
+    return paired_result(cases, {group: (*tiles, *study) for group, _, tiles, study in EXPOSURE_GROUPS})
+
+
+def paired_result(cases, games):
     summary = {}
-    failed = {c['group'] for c in cases} != {g for g, *_ in EXPOSURE_GROUPS}
+    failed = {c['group'] for c in cases} != set(games)
     incomplete = False
-    for group, _, tiles, study in EXPOSURE_GROUPS:
+    for group, seeds in games.items():
         rows = [c for c in cases if c['group'] == group]
         clean = Counter(c['clean'] for c in rows)
         covered = Counter(c['covered'] for c in rows)
@@ -476,7 +536,7 @@ def exposure_result(cases):
         # clean control lets us attribute the suspension to the patch.
         paired = Counter(c['covered'] for c in rows if c['clean'] == 'ok')
         summary[group] = dict(clean=clean, covered=covered, covered_when_clean_ok=paired)
-        expected = {(seed, ply) for seed in (*tiles, *study) for ply in range(1, 49)}
+        expected = {(seed, ply) for seed in seeds for ply in range(1, 49)}
         if (
             len(rows) != len(expected)
             or {(r['seed'], r['ply']) for r in rows} != expected
@@ -611,6 +671,7 @@ def main():
     )
     modes.add_argument('--interruptions', action='store_true', help='Probe small marks and tracker suspension')
     modes.add_argument('--exposure', action='store_true', help='Combine brightness, rotation, resize and marks')
+    modes.add_argument('--palette', action='store_true', help='Test changes of square colors and highlights')
     modes.add_argument(
         '--sequences', action='store_true', help='Test interrupted records with identical final pixels'
     )
@@ -631,6 +692,9 @@ def main():
     elif args.exposure:
         cases = list(exposure_cases())
         summary, failed, incomplete = exposure_result(cases)
+    elif args.palette:
+        cases = list(palette_cases())
+        summary, failed, incomplete = paired_result(cases, PALETTE_GAMES)
     elif args.redraw:
         cases = list(redraw_cases())
         summary = Counter(c['status'] for c in cases)

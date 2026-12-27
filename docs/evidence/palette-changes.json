@@ -1,0 +1,626 @@
+{
+  "scope": "Additional software-rendered controls and interruptions on known offline crops. Cases with accepted clean controls only contribute to the paired detection count. A missed mark is incomplete even if the transition is legal.",
+  "source_lf": {
+    "board_visibility.py": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+    "tracker.py": "89dda1f891b3fc5702dbf8fa299ec5a533d1389e70d9d40d936eed8f8cc3e722",
+    "tools/recording_matrix.py": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+    "tests/test_recording_matrix.py": "f0d9c042669e2882db5a8dce2b80f376a3c1a41a7f59977fc106d262279af061",
+    "tests/test_board_alignment.py": "f55b4c603a0e05a4feb3468216e748a0f91e0d9a21cf87b7ea028505cf2563ec"
+  },
+  "comparisons": {
+    "palette_base": "434f376 with the same new trial driver",
+    "exposure_base": "ex-full09 after the exposure work at 25d240e",
+    "palette": {
+      "workload": "palette",
+      "before": {
+        "mode": "palette",
+        "source": {
+          "board_visibility.py": "62f4dde063600e8bc12ab0783dac1e2b2bbc20e1a4c1ff1e593713271add1bed",
+          "tracker.py": "6881edfea17d88112ae04e08ea198495d6765353fab22d1c8773206ca8f32958",
+          "tools/recording_matrix.py": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+          "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4",
+          "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839"
+        },
+        "start": "2026-12-27T12:30:52.8301953Z",
+        "end": "2026-12-27T12:31:30.6807318Z",
+        "sha256": "375d52e92413e7e76fb277bdf1ccbb02a4bd0eab72b78d9259861727dfc0eea6",
+        "exit_code": 2
+      },
+      "after": {
+        "mode": "palette",
+        "source": {
+          "board_visibility.py": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+          "tracker.py": "6881edfea17d88112ae04e08ea198495d6765353fab22d1c8773206ca8f32958",
+          "tools/recording_matrix.py": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+          "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4",
+          "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839"
+        },
+        "start": "2026-12-27T13:10:48.0372237Z",
+        "end": "2026-12-27T13:11:40.9318284Z",
+        "sha256": "95e7753f01d71a5b9c74a2a8f467e3df5f456c9cb391896aeb69569169e4625d",
+        "exit_code": 2
+      },
+      "matched": {
+        "equal_pixel_triples": 288,
+        "prior_input_sha256": "c9477e29c4d1d743ea0c5163dbe6dd94e9c0c66684ce9b395dfe27b6dd7304f5",
+        "input_sha256": "c9477e29c4d1d743ea0c5163dbe6dd94e9c0c66684ce9b395dfe27b6dd7304f5",
+        "status_changes": {
+          "clean": {},
+          "covered": {
+            "missed patch -> suspended": 79
+          }
+        },
+        "prior": {
+          "tested": 288,
+          "clean": {
+            "ok": 288
+          },
+          "covered": {
+            "suspended": 192,
+            "missed patch": 96
+          },
+          "covered_when_clean_ok": {
+            "suspended": 192,
+            "missed patch": 96
+          }
+        },
+        "trial": {
+          "tested": 288,
+          "clean": {
+            "ok": 288
+          },
+          "covered": {
+            "suspended": 271,
+            "missed patch": 17
+          },
+          "covered_when_clean_ok": {
+            "suspended": 271,
+            "missed patch": 17
+          }
+        }
+      },
+      "groups": {
+        "highlight": {
+          "prior": {
+            "suspended": 67,
+            "missed patch": 29
+          },
+          "current": {
+            "suspended": 94,
+            "missed patch": 2
+          }
+        },
+        "theme": {
+          "prior": {
+            "suspended": 76,
+            "missed patch": 20
+          },
+          "current": {
+            "suspended": 95,
+            "missed patch": 1
+          }
+        },
+        "theme-resize": {
+          "prior": {
+            "suspended": 49,
+            "missed patch": 47
+          },
+          "current": {
+            "suspended": 82,
+            "missed patch": 14
+          }
+        }
+      }
+    },
+    "exposure": {
+      "workload": "exposure",
+      "before": {
+        "sha256": "d43cc3d68c54c8b72212bf7128c4158994da4ebe3d0c01b8514a3c4431ecf2ea"
+      },
+      "after": {
+        "mode": "exposure",
+        "source": {
+          "board_visibility.py": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+          "tracker.py": "6881edfea17d88112ae04e08ea198495d6765353fab22d1c8773206ca8f32958",
+          "tools/recording_matrix.py": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+          "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4",
+          "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839"
+        },
+        "start": "2026-12-27T13:13:45.6073888Z",
+        "end": "2026-12-27T13:16:12.6607951Z",
+        "sha256": "28f9cc535b86ef1453a371c2a7687a6addd7ebe433ca4ffc326448b493276003",
+        "exit_code": 2
+      },
+      "matched": {
+        "equal_pixel_triples": 1152,
+        "prior_input_sha256": "c293b4cf4a6680762a7515de69e0096cd93340bfffa1dda2ef0147f40ee76a2d",
+        "input_sha256": "c293b4cf4a6680762a7515de69e0096cd93340bfffa1dda2ef0147f40ee76a2d",
+        "status_changes": {
+          "clean": {},
+          "covered": {
+            "missed patch -> suspended": 24
+          }
+        },
+        "prior": {
+          "tested": 1152,
+          "clean": {
+            "ok": 999,
+            "unclear next": 130,
+            "unclear start": 23
+          },
+          "covered": {
+            "suspended": 1036,
+            "missed patch": 93,
+            "unclear start": 23
+          },
+          "covered_when_clean_ok": {
+            "suspended": 906,
+            "missed patch": 93
+          }
+        },
+        "trial": {
+          "tested": 1152,
+          "clean": {
+            "ok": 999,
+            "unclear next": 130,
+            "unclear start": 23
+          },
+          "covered": {
+            "suspended": 1060,
+            "missed patch": 69,
+            "unclear start": 23
+          },
+          "covered_when_clean_ok": {
+            "suspended": 930,
+            "missed patch": 69
+          }
+        }
+      },
+      "groups": {
+        "channels": {
+          "prior": {
+            "suspended": 290,
+            "missed patch": 31
+          },
+          "current": {
+            "suspended": 298,
+            "missed patch": 23
+          }
+        },
+        "paired": {
+          "prior": {
+            "suspended": 307,
+            "missed patch": 31
+          },
+          "current": {
+            "suspended": 318,
+            "missed patch": 20
+          }
+        },
+        "uniform": {
+          "prior": {
+            "suspended": 309,
+            "missed patch": 31
+          },
+          "current": {
+            "suspended": 314,
+            "missed patch": 26
+          }
+        }
+      }
+    }
+  },
+  "interpretation": "A full driver exit 1 signals failure. A 2 indicates limited recognition. Only accepted clean readings count as matched controls. Board comparisons use known glyphs and are separate from tracking.",
+  "frozen_offscreen": {
+    "note": "Frames fixed independently before the first revision. Subsequent diagnostics informed changes. The final replay is regression evidence. Each record includes a control, a covered trial, and recovery observations.",
+    "runs": {
+      "c50f75b": {
+        "cpu_seconds": 50.406,
+        "decisions": {
+          "control_ready": 84,
+          "obstruction_accepted": 31,
+          "suspended": 53
+        },
+        "manifest_sha256": "931e12ae3266d6cbc9bd6eb1f473aa69c8b5860953e822d0888bb222c600dc33",
+        "module_sha256": {
+          "board_visibility.py": "291123f002d4a80cb886ad2273925d9aaade47959dc598bcf653e00e96763695",
+          "i18n.py": "3b44ad1a1403e2873588d51098baae459e0087ddeca8d6d363d8595f0416fbdd",
+          "piece_templates.py": "16059fd6aceeae495d2db1fada5b668e5ebe4985a9d812cfea6d1afc2ed3a845",
+          "positions.py": "5573b6dd1b98c0ebf5a8938d2b5e8fe6f946068c525dc5ce1c56d2628a604ad3",
+          "tracker.py": "6881edfea17d88112ae04e08ea198495d6765353fab22d1c8773206ca8f32958"
+        },
+        "name": "baseline",
+        "raw_sha256": "c0192a4a2f96845baf139ad503acfde4375fedc1c065640d1044c2cca8ce4b15",
+        "runner_sha256": "0448974503c59607646b9531e59e97fff26c524ae67c24b439bd5528f1517471",
+        "runtime": {
+          "chess": "1.11.2",
+          "numpy": "2.5.5",
+          "opencv": "4.14.0",
+          "python": "3.15.2",
+          "qt": "6.12.1"
+        },
+        "source_sha256": "73f92dee69949c9b83055848689f2bdcbcef21fcb37e6b2c91e3179ae034d3dd",
+        "suspended_and_recovered": 53,
+        "unblocked_moves_under_patch": 10,
+        "marked_by_kind": {
+          "fade": {
+            "suspended": 7,
+            "obstruction_accepted": 5
+          },
+          "fade_recolor": {
+            "suspended": 7,
+            "obstruction_accepted": 5
+          },
+          "fade_rotate": {
+            "suspended": 7,
+            "obstruction_accepted": 5
+          },
+          "fade_smaller": {
+            "obstruction_accepted": 6,
+            "suspended": 6
+          },
+          "next": {
+            "suspended": 7,
+            "obstruction_accepted": 5
+          },
+          "next_redraw": {
+            "suspended": 7,
+            "obstruction_accepted": 5
+          },
+          "steady": {
+            "suspended": 12
+          }
+        },
+        "source_normalized_lf": {
+          "board_visibility.py": "1057113f5ee77a17f0cf65d2ff120343613da88f7fbfc2643a8cd4aa2b0c73b3",
+          "i18n.py": "728a0678ab7c2542996f6a7239f53e11e46c47dca7ea3770f57ce13aac850002",
+          "piece_templates.py": "0ef433937e104487870d22968e38a3b094122aa1bcf06e602b0a6cb4a7a9a80a",
+          "positions.py": "8486187223f7a076dd3025912b0187bfb3320f3075636cb6091c4039a530f872",
+          "tracker.py": "89dda1f891b3fc5702dbf8fa299ec5a533d1389e70d9d40d936eed8f8cc3e722"
+        }
+      },
+      "434f376": {
+        "cpu_seconds": 21.359,
+        "decisions": {
+          "control_ready": 84,
+          "obstruction_accepted": 16,
+          "suspended": 68
+        },
+        "manifest_sha256": "931e12ae3266d6cbc9bd6eb1f473aa69c8b5860953e822d0888bb222c600dc33",
+        "module_sha256": {
+          "board_visibility.py": "62f4dde063600e8bc12ab0783dac1e2b2bbc20e1a4c1ff1e593713271add1bed",
+          "i18n.py": "3b44ad1a1403e2873588d51098baae459e0087ddeca8d6d363d8595f0416fbdd",
+          "piece_templates.py": "16059fd6aceeae495d2db1fada5b668e5ebe4985a9d812cfea6d1afc2ed3a845",
+          "positions.py": "5573b6dd1b98c0ebf5a8938d2b5e8fe6f946068c525dc5ce1c56d2628a604ad3",
+          "tracker.py": "6881edfea17d88112ae04e08ea198495d6765353fab22d1c8773206ca8f32958"
+        },
+        "name": "after62f4",
+        "raw_sha256": "09b45ba1e9bac9ef7e3bbf307644b0582dac7975aa19715a0c4375c04514e991",
+        "runner_sha256": "0448974503c59607646b9531e59e97fff26c524ae67c24b439bd5528f1517471",
+        "runtime": {
+          "chess": "1.11.2",
+          "numpy": "2.5.5",
+          "opencv": "4.14.0",
+          "python": "3.15.2",
+          "qt": "6.12.1"
+        },
+        "source_sha256": "d6c3e32bb35701eafcfcb1e217345e5b53cbff5c1502c199450b6013f4401225",
+        "suspended_and_recovered": 68,
+        "unblocked_moves_under_patch": 6,
+        "marked_by_kind": {
+          "fade": {
+            "suspended": 11,
+            "obstruction_accepted": 1
+          },
+          "fade_recolor": {
+            "suspended": 7,
+            "obstruction_accepted": 5
+          },
+          "fade_rotate": {
+            "suspended": 11,
+            "obstruction_accepted": 1
+          },
+          "fade_smaller": {
+            "suspended": 9,
+            "obstruction_accepted": 3
+          },
+          "next": {
+            "suspended": 11,
+            "obstruction_accepted": 1
+          },
+          "next_redraw": {
+            "suspended": 7,
+            "obstruction_accepted": 5
+          },
+          "steady": {
+            "suspended": 12
+          }
+        },
+        "source_normalized_lf": {
+          "board_visibility.py": "62f4dde063600e8bc12ab0783dac1e2b2bbc20e1a4c1ff1e593713271add1bed",
+          "i18n.py": "728a0678ab7c2542996f6a7239f53e11e46c47dca7ea3770f57ce13aac850002",
+          "piece_templates.py": "0ef433937e104487870d22968e38a3b094122aa1bcf06e602b0a6cb4a7a9a80a",
+          "positions.py": "8486187223f7a076dd3025912b0187bfb3320f3075636cb6091c4039a530f872",
+          "tracker.py": "89dda1f891b3fc5702dbf8fa299ec5a533d1389e70d9d40d936eed8f8cc3e722"
+        },
+        "changes_from_prior": {
+          "obstruction_accepted to suspended": 15
+        }
+      },
+      "review": {
+        "cpu_seconds": 35.547,
+        "decisions": {
+          "control_ready": 84,
+          "suspended": 84
+        },
+        "manifest_sha256": "931e12ae3266d6cbc9bd6eb1f473aa69c8b5860953e822d0888bb222c600dc33",
+        "module_sha256": {
+          "board_visibility.py": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+          "i18n.py": "3b44ad1a1403e2873588d51098baae459e0087ddeca8d6d363d8595f0416fbdd",
+          "piece_templates.py": "16059fd6aceeae495d2db1fada5b668e5ebe4985a9d812cfea6d1afc2ed3a845",
+          "positions.py": "8486187223f7a076dd3025912b0187bfb3320f3075636cb6091c4039a530f872",
+          "tracker.py": "6881edfea17d88112ae04e08ea198495d6765353fab22d1c8773206ca8f32958"
+        },
+        "name": "revision",
+        "raw_sha256": "48ea9a0a8cb7a88de0424935c47a827d1351b23524138c04547fd901fd5ac3d2",
+        "runner_sha256": "0448974503c59607646b9531e59e97fff26c524ae67c24b439bd5528f1517471",
+        "runtime": {
+          "chess": "1.11.2",
+          "numpy": "2.5.5",
+          "opencv": "4.14.0",
+          "python": "3.15.2",
+          "qt": "6.12.1"
+        },
+        "source_sha256": "3cb610d25d81ad8960b7a2d93b1d71319ccf60c07da186d8e09ece341567472b",
+        "suspended_and_recovered": 84,
+        "unblocked_moves_under_patch": 0,
+        "marked_by_kind": {
+          "fade": {
+            "suspended": 12
+          },
+          "fade_recolor": {
+            "suspended": 12
+          },
+          "fade_rotate": {
+            "suspended": 12
+          },
+          "fade_smaller": {
+            "suspended": 12
+          },
+          "next": {
+            "suspended": 12
+          },
+          "next_redraw": {
+            "suspended": 12
+          },
+          "steady": {
+            "suspended": 12
+          }
+        },
+        "source_normalized_lf": {
+          "tracker.py": "89dda1f891b3fc5702dbf8fa299ec5a533d1389e70d9d40d936eed8f8cc3e722",
+          "positions.py": "8486187223f7a076dd3025912b0187bfb3320f3075636cb6091c4039a530f872",
+          "board_visibility.py": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+          "piece_templates.py": "0ef433937e104487870d22968e38a3b094122aa1bcf06e602b0a6cb4a7a9a80a",
+          "i18n.py": "728a0678ab7c2542996f6a7239f53e11e46c47dca7ea3770f57ce13aac850002"
+        },
+        "changes_from_prior": {
+          "obstruction_accepted to suspended": 16
+        }
+      }
+    }
+  },
+  "grid_changed_background": [
+    {
+      "source": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+      "driver": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+      "sizes": [
+        240,
+        246,
+        260,
+        303,
+        320,
+        358,
+        408,
+        431,
+        480,
+        527,
+        640,
+        713
+      ],
+      "scenes": [
+        [
+          602,
+          90
+        ],
+        [
+          36433,
+          1
+        ],
+        [
+          67523,
+          5
+        ],
+        [
+          48611,
+          13
+        ],
+        [
+          87179,
+          38
+        ],
+        [
+          90121,
+          52
+        ]
+      ],
+      "controls": 12672,
+      "stats": {
+        "same": 3168,
+        "switch": 9504
+      },
+      "alerts": [],
+      "scope": "Check same-square comparisons after a change of background. Known glyphs. Skips the full image reader and tracker.",
+      "prior_module": "bb0d28e190796c1d3a920ce8a94cc4b2fa2890a47b7ab0ec72117ff5f0dd316b",
+      "prior_alert_count": 114,
+      "prior_alert_inputs": 112
+    },
+    {
+      "source": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+      "driver": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+      "sizes": [
+        248,
+        253,
+        267,
+        279,
+        294,
+        312,
+        327,
+        371,
+        402,
+        428,
+        456,
+        481,
+        496,
+        534,
+        601,
+        813
+      ],
+      "scenes": [
+        [
+          45131,
+          2
+        ],
+        [
+          177217,
+          8
+        ],
+        [
+          315431,
+          19
+        ],
+        [
+          719991,
+          32
+        ],
+        [
+          631521,
+          27
+        ]
+      ],
+      "controls": 19200,
+      "stats": {
+        "same": 4800,
+        "switch": 14400
+      },
+      "alerts": [],
+      "scope": "Check same-square comparisons after a change of background. Known glyphs. Skips the full image reader and tracker.",
+      "prior_module": "21a0f8cc41d20c0149ae878c9415a4f3ef03cda4bb1299c89d6c79189591c7aa",
+      "prior_alert_count": 10,
+      "prior_alert_inputs": 10
+    },
+    {
+      "source": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+      "driver": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+      "sizes": [
+        243,
+        249,
+        257,
+        264,
+        275,
+        280,
+        302,
+        314,
+        333,
+        345,
+        377,
+        390,
+        416,
+        444,
+        463,
+        493,
+        501,
+        555,
+        585,
+        660,
+        740,
+        819
+      ],
+      "scenes": [
+        [
+          130663,
+          3
+        ],
+        [
+          943993,
+          11
+        ],
+        [
+          180653,
+          27
+        ],
+        [
+          191829,
+          43
+        ]
+      ],
+      "controls": 29568,
+      "stats": {
+        "same": 7392,
+        "switch": 22176
+      },
+      "alerts": [],
+      "scope": "Check same-square comparisons after a change of background. Known glyphs. Skips the full image reader and tracker."
+    }
+  ],
+  "controls": {
+    "games": {
+      "sequences": 8,
+      "correct_plies": 1024,
+      "outcomes": {
+        "complete": 8
+      }
+    },
+    "game_receipt": {
+      "mode": "default",
+      "source": {
+        "board_visibility.py": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+        "tracker.py": "6881edfea17d88112ae04e08ea198495d6765353fab22d1c8773206ca8f32958",
+        "tools/recording_matrix.py": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+        "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4",
+        "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839"
+      },
+      "start": "2026-12-27T13:11:42.6258406Z",
+      "end": "2026-12-27T13:12:27.2773076Z",
+      "sha256": "a279ca1dcba372b48b2eb77ba57699d06bad74e5c1aabc7955d1f1debd34b9c8",
+      "exit_code": 0
+    },
+    "redraws": 768,
+    "redraw_receipt": {
+      "mode": "redraw",
+      "source": {
+        "board_visibility.py": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+        "tracker.py": "6881edfea17d88112ae04e08ea198495d6765353fab22d1c8773206ca8f32958",
+        "tools/recording_matrix.py": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+        "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4",
+        "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839"
+      },
+      "start": "2026-12-27T13:12:29.5980682Z",
+      "end": "2026-12-27T13:13:43.20444Z",
+      "sha256": "882431509be81ae698b5ad511a01dea9afb6804b58c5cba4d5d06da97ef99f1b",
+      "exit_code": 0
+    }
+  },
+  "focused": {
+    "3.15": {
+      "passes": 249,
+      "skipped": 0,
+      "raw_sha256": "7bb23c20fb46e787fa183b67fdc498ba890308ae9d462398f8ad237183e181bc"
+    },
+    "3.11": {
+      "passes": 73,
+      "skipped": 0,
+      "raw_sha256": "92168c29b8d63e09510077913e9fec91fd6aca3543e6948b02b6df551c655d82"
+    }
+  }
+}
