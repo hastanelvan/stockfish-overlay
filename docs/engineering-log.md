@@ -1909,3 +1909,39 @@ native entry and invalid option. It is excluded from release artifacts.
   existing validation error. `rc6-targets-01` and `rc6-targets-311-01`
   each passed 82 tests. The installer version is `0.99.6`.
   No Windows Installer transaction ran.
+
+## 27 December · Hold Windows rc.6
+
+The [private receipts](evidence/hold-bd25dde.json) apply to
+`bd25dde53d5fb73ee792424074b23d3e5e712def`. No release or installation.
+
+* Compared 217 Git blobs with the clean archive. The source companion
+  delivered 215 of these files, with only the ignore list and agent
+  instructions omitted. Each of the five Python versions ran 576 tests,
+  575 passing and the symlink privilege case skipped. The fresh builds
+  from Git and the source ZIP matched byte for byte. Their application
+  and source inventories had 298 and 327 files respectively.
+* The independent packaging review matched 297 shared component IDs and
+  registry targets against rc.5. One new digest module and seven removed
+  runtime files account for the difference. Both PowerShell versions
+  verified all files and rejected eight negative fixtures apiece.
+  The fixed privacy scan flagged no local path or secret markers.
+  All 104 SDK checks completed with zero errors and 304 warnings.
+  Review the six conditional advertising actions and 298 per-user
+  destinations. A guest must still test upgrade cancellation, including
+  stopping and continuing, cleanup, repair and full rollback.
+* Independent checks of 12 packaged workloads replayed 252 lines with
+  2,901 half-moves and 102 mate scores. The first summary compared the
+  locator with the pre-CNG source hash. After reviewing the two import
+  and digest changes, verified both versions separately against the
+  [CNG trial](evidence/digest-comparison.json) and retained the original
+  geometry and pixel checks. See `rc6-embedded-summary-01` and `02`.
+* The independent synthetic review found a locator crop omitted
+  from a sequence, an expired en-passant answer reused between retry
+  attempts and lost obstruction samples on an identical reference import.
+  An unsuccessful reread could also retain the Ready indicator.
+  `locator-gaps-red-02` captured eight failures. The study reviewer
+  found stale optional PGN fields on completing the main line.
+  `metadata-red-01` captured five failures including both saved formats.
+  Defer the complete visual and performance campaign to a corrected build.
+  The 24-hour endurance test was skipped at the owner's request.
