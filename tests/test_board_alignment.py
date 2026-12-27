@@ -5,9 +5,13 @@ import unittest
 import chess
 import cv2
 import numpy as np
+from PySide6.QtWidgets import QApplication
 from test_calibration import silver
 from test_tracker import render, render_svg
 
+from board_view import BoardView
+from preferences import Options
+from tools.study_matrix import SCENES, board_crop
 from tools.visibility_matrix import BADGES, PATCHES, cover
 from tracker import BoardTracker, CalibrationError
 
@@ -28,7 +32,89 @@ def custom(board, flipped=False):
     return np.maximum(silver(board, 480, 238, flipped), 30)
 
 
+class StudyRedrawTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_a_queen_keeps_its_color_on_pale_and_dark_squares(self):
+        view = BoardView(Options())
+        self.addCleanup(view.close)
+        for fen, flipped, scene in (
+            (chess.STARTING_FEN, False, (470, 414, 21, 8, 1.25, 'png')),
+            (
+                'r1bqkbnr/p1p3pp/1n1p1p2/1p6/3P3P/1P2Pp2/PBP1QPP1/RN2KB1R w KQkq - 2 9',
+                False,
+                (397, 352, 21, 8, 1.5, 'png'),
+            ),
+            (
+                'rn2k3/2p2pp1/4bn2/1p1Pp1p1/P4qPr/b1PP4/PBK2P2/R4BR1 b q - 0 19',
+                True,
+                (416, 382, 21, 8, 1.5, 'png'),
+            ),
+        ):
+            with self.subTest(fen=fen):
+                board = chess.Board(fen)
+                crop = board_crop(view, board, flipped, scene)
+                actual = BoardTracker(crop, flipped, turn=board.turn, remember_theme=False)
+                self.assertEqual(actual.board.board_fen(), board.board_fen())
+
+    def test_redrawing_thin_strokes_does_not_freeze_the_position(self):
+        view = BoardView(Options())
+        self.addCleanup(view.close)
+        for opening, move, start, final, flipped in (
+            (None, 'e2e4', SCENES[0], SCENES[2], False),
+            (None, 'e2e4', SCENES[1], SCENES[3], True),
+            ('b1a3', 'g8f6', (723, 634, 21, 8, 1.25, 'png'), (731, 640, 21, 8, 1.25, 'png'), True),
+            (None, 'e2e4', SCENES[3], SCENES[0], False),
+        ):
+            with self.subTest(first=start, last=final):
+                board = chess.Board()
+                if opening:
+                    board.push_uci(opening)
+                first = board_crop(view, board, flipped, start)
+                tracker = BoardTracker(
+                    first,
+                    flipped,
+                    turn=board.turn,
+                    castling=board.castling_xfen(),
+                    trust_highlights=False,
+                    remember_theme=False,
+                )
+                board.push_uci(move)
+                second = board_crop(view, board, flipped, final)
+                self.assertIsNone(tracker.observe(second))
+                self.assertFalse(tracker.last_position_matches)
+                self.assertEqual(tracker.observe(second).moves, [move])
+                self.assertEqual(tracker.board.board_fen(), board.board_fen())
+
+
 class AlignmentTests(unittest.TestCase):
+    def test_fractional_scroll_across_the_board_is_not_a_local_badge(self):
+        for draw in (render_svg, render, custom):
+            for flip in (False, True):
+                board = chess.Board()
+                opening = draw(board, flip)
+                bank = BoardTracker.learn_reference(opening, flip)
+                board.push_san('e4')
+                image = draw(board, flip)
+                for dx, dy in ((0.25, 0), (0, 0.5), (0.25, 0.25)):
+                    with self.subTest(art=draw.__name__, flip=flip, dx=dx, dy=dy):
+                        tracker = BoardTracker(opening, None, templates=bank)
+                        bad = shifted(cover(image, flip, BADGES['red']), dx, dy)
+                        for _ in range(2):
+                            tracker.observe(bad)
+                            self.assertFalse(tracker.last_position_matches)
+                            self.assertFalse(tracker.board.move_stack)
+                        frame = shifted(image, dx, dy)
+                        self.assertIsNone(tracker.observe(frame))
+                        self.assertFalse(tracker.last_position_matches)
+                        move = tracker.observe(frame)
+                        self.assertIsNotNone(move)
+                        self.assertEqual(move.moves, ['e2e4'])
+                        self.assertEqual(tracker.board.fen(), board.fen())
+                        self.assertEqual(tracker.black_bottom, flip)
+
     def test_local_badge_on_king_cannot_be_explained_by_a_shared_shift(self):
         for flipped in (False, True):
             board = chess.Board()

@@ -222,7 +222,8 @@ class BoardView(QWidget):
             p.restore()
 
     def _squares(self, p, view, focus):
-        light, dark = QColor('#f0e5cb'), QColor('#789989')
+        # Keep enough contrast with white artwork after fractional scaling.
+        light, dark = QColor('#f0e5bf'), QColor('#789989')
         last = self.board.peek() if self.board.move_stack else None
         king = self.board.king(self.board.turn) if self.board.is_check() else None
         targets = {m.to_square for m in self.board.legal_moves if m.from_square == self.selected}
@@ -256,7 +257,7 @@ class BoardView(QWidget):
                     p.fillRect(rect, QColor(255, 210, 72, 112))
                 piece = self.board.piece_at(square)
                 if piece:
-                    gap = view.pitch * 0.027
+                    gap = view.pitch * 0.025
                     self._pieces[piece.symbol()].render(p, rect.adjusted(gap, gap, -gap, -gap))
                 if square in targets:
                     p.save()

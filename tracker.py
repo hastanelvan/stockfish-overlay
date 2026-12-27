@@ -11,7 +11,7 @@ import chess
 import cv2
 import numpy as np
 
-from board_visibility import EMPTY_LIMIT, align_grid, unique_crown_ink, unobscured
+from board_visibility import EMPTY_LIMIT, PieceSamples, align_grid, colored_patch, unique_crown_ink, unobscured
 from i18n import Message
 from positions import game_outcome, possible_ep_targets, possible_pawn_origins, valid_castling, valid_diagram
 
@@ -34,6 +34,10 @@ class OrientationError(CalibrationError):
 
 class LastMoveConflict(CalibrationError):
     """A correction contradicts the source. A faded highlight cannot resolve it."""
+
+
+class ObscuredFrame(CalibrationError):
+    """Retry this theme when the obstruction clears. Do not adopt a new one."""
 
 
 class _SquareError(CalibrationError):
@@ -87,10 +91,15 @@ class BoardTracker:
         orientations = (False, True) if self.auto_orientation else (self.black_bottom,)
         for bank in banks:
             self._set_templates(bank)
+            # The identities are in image order. Test both square mappings
+            # against one reading, never against a different frame or bank.
+            reading = None
             for orientation in orientations:
                 self.black_bottom = orientation
                 try:
-                    placement, error = self._read_placement(features, image)
+                    if reading is None:
+                        reading = self._classify(features, image)
+                    placement, error = self._placement(reading)
                     if turn is not None:
                         placement.turn = turn
                         if not placement.is_valid():
@@ -148,7 +157,7 @@ class BoardTracker:
             self._set_templates(bank)
             placement = chess.Board()
             learned = True
-        self._adopt(placement, image, turn, castling, en_passant)
+        self._adopt(placement, image, turn, castling, en_passant, features)
         self.learned_start = learned
         if learned and remember_theme and saved is None:
             try:
@@ -158,8 +167,24 @@ class BoardTracker:
 
     def _set_templates(self, bank):
         self.templates = bank
+        self._verified_pieces = None
+        self._builtin = None
         self._cached_features = None
         self.__dict__.pop('_template_vectors', None)
+
+    def _uses_builtin(self):
+        if self._builtin is None:
+            from piece_templates import template_sets
+
+            # A confirmed reference can be the built-in bank round-tripped
+            # through the float32 profile format. Match the entire set exactly.
+            reference = template_sets(self.features)[0]
+            self._builtin = self.templates is reference or (
+                self.templates.keys() == reference.keys()
+                and all(np.array_equal(np.asarray(self.templates[s], np.float32), np.asarray(v, np.float32))
+                        for s, v in reference.items())
+            )
+        return self._builtin
 
     def change_templates(self, bank):
         """Validate future frames against a new theme without rebuilding the game."""
@@ -608,7 +633,10 @@ class BoardTracker:
         return residual**2
 
     def _detail_obscured(self, feature, symbol, gap):
-        if np.mean(self._ink_error(feature, symbol)) > .02:
+        ink = self._ink_error(feature, symbol)
+        # Ink matching the piece color can cover a local detail while
+        # leaving the mean over the entire center almost unchanged.
+        if np.mean(ink) > .02 or cv2.blur(ink, (5, 5)).max() > .08:
             return True
         if gap >= _SMALL_GAP:
             return False
@@ -620,7 +648,75 @@ class BoardTracker:
         residual = np.maximum(0, np.maximum(low - mask, mask - high))
         return cv2.blur(residual**2, (2, 2)).max() > .08
 
-    def _piece(self, features, costs, i, *, check_detail=True):
+    def _compact_match(self, feature, symbol, best, runner_up, ink_limit):
+        """Corroborate the same piece independently at a lower rendering scale."""
+        from piece_templates import template_sets
+
+        small = template_sets(self.features, compact=True)[0]
+        measured = [(self.distance(feature, sample), key, sample)
+                    for key, samples in small.items() for sample in samples]
+        error, winner, sample = min(measured, key=lambda item: item[0])
+        # No change of identity, no relaxed gap. Require at least a twofold
+        # improvement and separation from every rival in both renderings.
+        if winner != symbol or error * 2 > min(best, _SMALL_GAP):
+            return False
+        if abs(self.brightness(feature) - self.brightness(sample)) > ink_limit:
+            return False
+        rival = min(cost for cost, other, _ in measured if other != symbol)
+        if min(runner_up, rival) - error < _SMALL_GAP:
+            return False
+        # A change of scale cannot justify a local patch of unexplained ink.
+        residual = (self._central_ink(feature) - self._central_ink(sample)) ** 2
+        return cv2.blur(residual, (3, 3)).max() <= .02
+
+    def _matches_ink(self, feature, symbol):
+        # An overlay can turn a black piece into a plausible white one if
+        # each stroke is compared with a different drawing. Require at
+        # least one complete reference for this piece and color.
+        from piece_templates import ink_patterns
+
+        ink = feature[..., 0] - feature[..., 1]
+        for compact in (False, True):
+            examples = ink_patterns(self.features, compact=compact)[symbol]
+            if np.square(examples - ink).mean(axis=(1, 2)).min() <= .02:
+                return True
+        return False
+
+    def _clearer_strokes(self, symbol, old, new, *, factor):
+        """A cold read might contain a mark. Allow demonstrable recovery."""
+        from piece_templates import ink_patterns
+
+        if self._uses_builtin():
+            references = np.concatenate([ink_patterns(self.features, compact=c)[symbol] for c in (False, True)])
+        else:
+            patterns = np.stack(self.templates[symbol])
+            references = patterns[..., 0] - patterns[..., 1]
+
+        def errors(ink):
+            difference = (references - ink) ** 2
+            return (difference.mean(axis=(1, 2)).min(), min(cv2.blur(d, (5, 5)).max() for d in difference))
+
+        mean, worst = errors(new)
+        previous, peak = errors(old)
+        return factor * mean < previous and factor * worst < peak
+
+    def _check_visible(self, image, features):
+        reading = self._classify(features, image)
+        samples = PieceSamples(image, reading[0], features)
+        for symbol, old, new in samples.patches(self._verified_pieces):
+            # Resampling can improve stroke scores under a patch. Across
+            # scales, permit recovery only on the same diagram with more
+            # pixels and at least a twofold improvement in both errors.
+            prior = self._verified_pieces.shape
+            resized = samples.shape != prior
+            if resized and (min(samples.shape) <= max(prior)
+                            or not self._matches(self.board, reading[0], self.black_bottom)):
+                raise ObscuredFrame('Image unclear. Waiting for the pieces to settle.')
+            if not self._clearer_strokes(symbol, old, new, factor=2 if resized else 1):
+                raise ObscuredFrame('Image unclear. Waiting for the pieces to settle.')
+        return reading, samples
+
+    def _piece(self, features, costs, i, *, check_detail=True, compact=False):
         ranked = sorted((values[i], symbol) for symbol, values in costs.items())
         best, symbol = ranked[0]
         runner_up = ranked[1][0]
@@ -633,13 +729,19 @@ class BoardTracker:
         deviation = min(abs(ink - v) for kind, v in zip(
             self._template_symbols, self._template_brightness, strict=True
         ) if kind == symbol)
-        if opposite - best < _SMALL_GAP or deviation > (.18 if own_color else .09):
-            raise _SquareError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
+        ink_limit = .18 if own_color else .09
+        unclear = deviation > ink_limit or opposite - best < _SMALL_GAP
+        if unclear or best > (.04 if own_color else .03):
+            if not compact or not self._compact_match(features[i], symbol, best, runner_up, ink_limit):
+                reason = ('{}: unclear piece color. Retrying.' if unclear
+                          else '{}: piece not recognized. Read the board again.')
+                raise _SquareError(Message(reason, chess.square_name(self.square_at(i))))
         # A legal promotion does not resolve which piece was drawn.
         # Require separation even when both candidates are poor matches.
-        if best > (.04 if own_color else .03) or runner_up - best < .0015 or best > .68 * runner_up:
+        if runner_up - best < .0015 or best > .68 * runner_up:
             raise _SquareError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
-        if check_detail and self._detail_obscured(features[i], symbol, runner_up - best):
+        if check_detail and (self._detail_obscured(features[i], symbol, runner_up - best)
+                             or self._builtin and not self._matches_ink(features[i], symbol)):
             raise _DetailError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
         return symbol, best
 
@@ -671,7 +773,13 @@ class BoardTracker:
 
     def _classify(self, features, image=None):
         try:
-            return self._read_symbols(features)
+            builtin = image is not None and self._uses_builtin()
+            compact = (builtin and 192 <= min(image.shape[:2])
+                       and max(image.shape[:2]) <= 320 and any(n % 8 for n in image.shape[:2]))
+            symbols, errors = self._read_symbols(features, compact=compact)
+            if builtin and colored_patch(image, symbols):
+                raise CalibrationError('Image unclear. Waiting for the pieces to settle.')
+            return symbols, errors
         except _DetailError:
             # A single opening reference has no bank of rendering scales.
             # Avoid moving small, ambiguous, sparse or built-in diagrams.
@@ -711,7 +819,7 @@ class BoardTracker:
                     raise
             return symbols, errors
 
-    def _read_symbols(self, features, *, check_detail=True):
+    def _read_symbols(self, features, *, check_detail=True, compact=False):
         occupancy = self.occupancy(features)
         costs = self.costs(features)
         symbols = []
@@ -722,13 +830,13 @@ class BoardTracker:
                     raise _SquareError(Message('{}: unclear piece or marker.', chess.square_name(self.square_at(i))))
                 symbols.append(None)
                 continue
-            symbol, best = self._piece(features, costs, i, check_detail=check_detail)
+            symbol, best = self._piece(features, costs, i, check_detail=check_detail, compact=compact)
             symbols.append(symbol)
             errors.append(best)
         return tuple(symbols), errors
 
-    def _read_placement(self, features, image=None, *, reverse=False):
-        symbols, errors = self._classify(features, image)
+    def _placement(self, reading, *, reverse=False):
+        symbols, errors = reading
         if reverse:
             symbols = symbols[::-1]
         board = chess.Board(None)
@@ -852,7 +960,7 @@ class BoardTracker:
             needs_confirmation=True,
         )
 
-    def _adopt(self, board, image, turn, castling, en_passant):
+    def _adopt(self, board, image, turn, castling, en_passant, features):
         standard = board.board_fen() == chess.STARTING_BOARD_FEN
         if castling is None:
             castling = 'KQkq' if standard else '-'
@@ -920,6 +1028,8 @@ class BoardTracker:
         self._interrupted = False
         self._possible_rewind = False
         self._confirmed_frame = self._rejected_frame = None
+        symbols = [p.symbol() if (p := board.piece_at(self.square_at(i))) else None for i in range(64)]
+        self._verified_pieces = PieceSamples(image, symbols, features)
         self.partial_state = not standard
         self.turn_assumed = assumed
         self.last_observed = self.expected(board)
@@ -943,6 +1053,11 @@ class BoardTracker:
     def resync(self, image, turn=None, castling=None, *, en_passant=None):
         """Rebuild from visible pieces and any available last-move evidence."""
         features = self.features(image)
+        try:
+            reading, samples = self._check_visible(image, features)
+        except ObscuredFrame:
+            self.interrupt()
+            raise
         # Explicit state corrections start a fresh section, even when the
         # supplied rights happen to match the last position.
         if not self.turn_assumed and turn is None and castling is None and en_passant is None:
@@ -950,12 +1065,13 @@ class BoardTracker:
             # authoritative move stacks, clocks, en passant or castling rights.
             for flip in ((False, True) if self.auto_orientation else (False,)):
                 try:
-                    visible, _ = self._read_placement(features, image, reverse=flip)
+                    visible, _ = self._placement(reading, reverse=flip)
                 except CalibrationError:
                     continue
                 if (visible.board_fen() == self.board.board_fen()
                         and self._marks_agree(self.board, self.black_bottom ^ flip, self._marks(image))):
                     self.set_orientation(self.black_bottom ^ flip, automatic=self.auto_orientation)
+                    self._verified_pieces = samples
                     self._mark_conflict = False
                     self._pending_marks.clear()
                     self.last_position_matches = True
@@ -966,8 +1082,8 @@ class BoardTracker:
             self.black_bottom = candidate.black_bottom
             board = candidate.board
         else:
-            board, _ = self._read_placement(features, image)
-        return self._adopt(board, image, turn, castling, en_passant)
+            board, _ = self._placement(reading)
+        return self._adopt(board, image, turn, castling, en_passant, features)
 
     def _abandon_candidate(self):
         """Keep evidence of backward navigation even after one short-lived frame."""
@@ -1038,7 +1154,7 @@ class BoardTracker:
         # checks. A nearest-template guess from a bad frame is never a vote.
         try:
             features = self.features(image)
-            symbols, _ = self._classify(features, image)
+            (symbols, _), samples = self._check_visible(image, features)
         except CalibrationError:
             self.last_position_matches = False
             self._abandon_candidate()
@@ -1059,6 +1175,7 @@ class BoardTracker:
                 return self._confirm_marks(image)
             self._mark_conflict = False
             self._confirmed_frame = image.copy()
+            self._verified_pieces = samples
             if matched_before:
                 self._interrupted = self._possible_rewind = False
                 self._pending_marks.clear()
@@ -1153,6 +1270,7 @@ class BoardTracker:
         self._pending_marks.clear()
         self._interrupted = self._possible_rewind = False
         self._confirmed_frame = image.copy()
+        self._verified_pieces = samples
         self.last_position_matches = True
         self.streak = 0
         self.last_candidate = None

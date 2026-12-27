@@ -64,6 +64,25 @@ class TrackerTests(unittest.TestCase):
         self.assertTrue(result.moves, result.message)
         self.assertEqual(tracker.board.fen(),board.fen())
 
+    def test_orientation_candidates_share_one_read_but_frames_vote_separately(self):
+        board = chess.Board()
+        first = render_svg(board, flipped=True)
+        with patch.object(BoardTracker, '_classify', autospec=True, side_effect=BoardTracker._classify) as read:
+            tracker = BoardTracker(first, None)
+            self.assertTrue(tracker.black_bottom)
+            self.assertEqual(read.call_count, 1)
+            tracker.resync(render_svg(board))
+            self.assertFalse(tracker.black_bottom)
+            self.assertEqual(read.call_count, 2)
+            board.push_san('e4')
+            frame = render_svg(board, flipped=True)
+            self.assertIsNone(tracker.observe(frame))
+            self.assertEqual(read.call_count, 3)
+            self.assertEqual(tracker.observe(frame).moves, ['e2e4'])
+            self.assertTrue(tracker.black_bottom)
+            self.assertEqual(read.call_count, 4)
+            self.assertEqual(tracker.board.fen(), board.fen())
+
     def test_only_identical_confirmed_frames_skip_recognition(self):
         board = chess.Board()
         image = render(board)

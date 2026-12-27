@@ -44,7 +44,7 @@ from piece_templates import import_reference_image
 from positions import game_outcome
 from recognition import State, logical_board
 from release_info import bundled_engine, selected_engine
-from tracker import BoardTracker, CalibrationError, LastMoveConflict, OrientationError
+from tracker import BoardTracker, CalibrationError, LastMoveConflict, ObscuredFrame, OrientationError
 
 # At ten captures per second this allows ordinary scheduling jitter, but
 # twenty missed ticks break the evidence for a continuous move sequence.
@@ -453,7 +453,7 @@ class AutoWindow(QMainWindow):
         if tracker is not None:
             try:
                 tracker.resync(image, turn, rights, en_passant=ep)
-            except LastMoveConflict:
+            except (LastMoveConflict, ObscuredFrame):
                 raise
             except CalibrationError:
                 # The user may have switched to a different piece set.

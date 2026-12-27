@@ -261,6 +261,298 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(view.black_bottom, flipped)
             self.assertEqual(view.board.board_fen(), board.board_fen())
 
+    def test_translucent_color_on_a_small_queen_cannot_confirm_a_move(self):
+        board = chess.Board('7k/8/8/8/6q1/8/4P3/K7 w - - 0 1')
+        first = render_svg(board)
+        board.push_uci('e2e4')
+        for flip in (False, True):
+            clean = cv2.resize(render_svg(board, flip), (246, 246), interpolation=cv2.INTER_AREA)
+            x, y = (46, 108) if flip else (200, 138)
+            for radius, offset, alpha in ((3, 0, .45), (4, 8, .45), (4, 8, 1.0),
+                                          (4, 10, .45), (5, 10, .45), (4, 10, 1.0)):
+                with self.subTest(flip=flip, radius=radius, offset=offset, alpha=alpha):
+                    view = BoardTracker(first, False, turn=True)
+                    view.set_orientation(False, automatic=True)
+                    overlay = clean.copy()
+                    cv2.circle(overlay, (x, y+offset), radius, (0, 175, 0), -1, cv2.LINE_AA)
+                    image = cv2.addWeighted(clean, 1-alpha, overlay, alpha, 0)
+                    for _ in range(3):
+                        seen = view.observe(image)
+                        self.assertFalse(seen and seen.moves)
+                        self.assertFalse(view.last_position_matches)
+                    with self.assertRaises(CalibrationError):
+                        BoardTracker(image, flip, turn=False)
+                    self.assertFalse(view.board.move_stack)
+                    self.assertIsNone(view.observe(clean))
+                    self.assertEqual(view.observe(clean).moves, ['e2e4'])
+                    self.assertEqual(view.black_bottom, flip)
+
+    def test_saved_builtin_reference_keeps_resampling_checks_after_round_trip(self):
+        bank = BoardTracker.learn_reference(render_svg(chess.Board()), False)
+        board = chess.Board('7k/8/8/8/6q1/8/4P3/K7 w - - 0 1')
+        first = render_svg(board)
+        board.push_uci('e2e4')
+        with tempfile.TemporaryDirectory() as folder:
+            profile = Path(folder) / 'opening.npz'
+            BoardTracker.save_profile(profile, bank, reference=True)
+            loaded = BoardTracker.load_profile(profile, reference_only=True)
+            self.assertIsNotNone(loaded)
+            for flip in (False, True):
+                frame = cv2.resize(render_svg(board, flip), (246, 246), interpolation=cv2.INTER_AREA)
+                with self.subTest(flip=flip):
+                    view = BoardTracker(first, False, turn=True, profile_path=profile, remember_theme=False)
+                    view.set_orientation(False, automatic=True)
+                    self.assertIsNone(view.observe(frame))
+                    self.assertEqual(view.observe(frame).moves, ['e2e4'])
+                    self.assertEqual(view.black_bottom, flip)
+            altered = {s: glyphs.copy() for s, glyphs in loaded.items()}
+            altered['P'][0, 0, 0, 0] = .00001
+            view = BoardTracker(first, False, turn=True, templates=loaded)
+            view.change_templates(altered)
+            frame = cv2.resize(render_svg(board), (246, 246), interpolation=cv2.INTER_AREA)
+            for _ in range(3):
+                view.observe(frame)
+                self.assertFalse(view.board.move_stack)
+                self.assertFalse(view.last_position_matches)
+
+    def test_same_ink_badge_off_center_on_a_small_queen_is_not_a_clean_diagram(self):
+        board = chess.Board('r1b1k2r/pppn1ppp/4pn2/3p3q/2P5/N2PP3/PP3PPP/R1BQKBNR w KQkq - 1 8')
+        for flipped in (False, True):
+            with self.subTest(flipped=flipped):
+                frame = tile_board(board, 'cburnett', flipped, 'slate', 253)
+                clean = BoardTracker(frame, flipped, turn=True)
+                self.assertEqual(clean.board.board_fen(), board.board_fen())
+                col, row = (0, 4) if flipped else (7, 3)
+                center = (round((col+.65)*253/8-.5), round((row+.64)*253/8-.5))
+                cv2.circle(frame, center, 5, (0, 0, 0), -1, cv2.LINE_AA)
+                with self.assertRaises(CalibrationError):
+                    BoardTracker(frame, flipped, turn=True)
+                clean.observe(frame)
+                self.assertFalse(clean.last_position_matches)
+
+    def test_a_local_mark_on_a_familiar_piece_cannot_supply_a_vote(self):
+        # On c8 and a6 the bishop shares the same background and grid
+        # alignment. In the other recording the marked knight stays on b5.
+        cases = (
+            ('r1b4r/1p1k1ppp/4pn2/pNpp4/2P5/3PP2q/PP1BNPPP/R3KB1R b KQ - 1 12',
+             'h3g3', True, 244, (193, 133), (36, 39, 47)),
+            ('rn1q1bnr/p3kp2/bp4p1/2pppB1p/P1P4P/2N1P3/1P1P1PP1/R1BQK1NR b KQ - 1 10',
+             'a6c8', False, 196, (61, 12), (0, 0, 0)),
+            # The mark also touches the top edge midpoint of b1. It
+            # must not invalidate the comparison against a clean knight.
+            ('5kr1/ppp3pp/P2p3n/2P1r1b1/b4P2/PQ5N/3PP1BP/RNBK2R1 w - - 3 29',
+             'f4f5', False, 213, (39, 194), (36, 39, 47)),
+        )
+        for fen, move, flipped, side, center, paint in cases:
+            with self.subTest(move=move):
+                board = chess.Board(fen)
+                start = tile_board(board, 'cburnett', flipped, 'slate', side)
+                view = BoardTracker(start, flipped, turn=board.turn, castling=board.castling_xfen())
+                before = view.board.fen()
+                board.push_uci(move)
+                clean = tile_board(board, 'cburnett', flipped, 'slate', side)
+                patch = clean.copy()
+                cv2.circle(patch, center, round(.16*side/8), paint, -1, cv2.LINE_AA)
+                covered = cv2.addWeighted(clean, .55, patch, .45, 0)
+                with self.subTest(resize='480 to compact'):
+                    prior = board.copy()
+                    prior.pop()
+                    large = tile_board(prior, 'cburnett', flipped, 'slate', 480)
+                    changed = BoardTracker(large, flipped, turn=prior.turn, castling=prior.castling_xfen())
+                    for _ in range(3):
+                        result = changed.observe(covered)
+                        self.assertFalse(result and result.moves)
+                        self.assertFalse(changed.last_position_matches)
+                        self.assertFalse(changed.board.move_stack)
+                    self.assertIsNone(changed.observe(clean))
+                    self.assertEqual(changed.observe(clean).moves, [move])
+                with self.subTest(resize='combined with flip'):
+                    reversed_start = tile_board(prior, 'cburnett', not flipped, 'slate', 480)
+                    changed = BoardTracker(reversed_start, not flipped, turn=prior.turn,
+                                           castling=prior.castling_xfen())
+                    changed.set_orientation(not flipped, automatic=True)
+                    for _ in range(2):
+                        result = changed.observe(covered)
+                        self.assertFalse(result and result.moves)
+                        self.assertFalse(changed.last_position_matches)
+                        self.assertFalse(changed.board.move_stack)
+                        self.assertEqual(changed.black_bottom, not flipped)
+                    self.assertIsNone(changed.observe(clean))
+                    self.assertEqual(changed.observe(clean).moves, [move])
+                    self.assertEqual(changed.black_bottom, flipped)
+                with self.subTest(brightness=4):
+                    shifted = cv2.add(covered, (4,4,4,0))
+                    for _ in range(2):
+                        result = view.observe(shifted)
+                        self.assertFalse(result and result.moves)
+                        self.assertFalse(view.last_position_matches)
+                self.assertIsNone(view.observe(clean))
+                for _ in range(3):
+                    seen = view.observe(covered)
+                    self.assertFalse(seen and seen.moves)
+                    self.assertFalse(view.last_position_matches)
+                    self.assertEqual(view.board.fen(), before)
+                self.assertIsNone(view.observe(clean))
+                self.assertEqual(view.observe(clean).moves, [move])
+                verified = view.board.fen()
+                # A new patch over an otherwise unchanged position must
+                # suspend the current result on the first affected frame.
+                view.observe(covered)
+                self.assertFalse(view.last_position_matches)
+                self.assertEqual(view.board.fen(), verified)
+                view.observe(clean)
+                self.assertTrue(view.last_position_matches)
+                # A retry cannot turn the same rejected sample into a new
+                # reference, even with an explicit side or slight color drift.
+                for retry in (covered, cv2.add(covered, (1, 1, 1, 0))):
+                    for turn in (None, board.turn):
+                        with self.assertRaises(CalibrationError):
+                            view.resync(retry, turn=turn)
+                        self.assertFalse(view.last_position_matches)
+                        self.assertEqual(view.board.fen(), verified)
+                        self.assertEqual(view.board.move_stack, [board.peek()])
+                view.resync(clean)
+                self.assertTrue(view.last_position_matches)
+                self.assertEqual(view.board.move_stack, [board.peek()])
+                # A cold still can be readable despite the partial mark. A
+                # demonstrably better stroke match must restore the reference.
+                cold = BoardTracker(covered, flipped, turn=board.turn)
+                cold.observe(clean)
+                self.assertTrue(cold.last_position_matches)
+                cold.observe(covered)
+                self.assertFalse(cold.last_position_matches)
+                cold.resync(clean)
+                self.assertTrue(cold.last_position_matches)
+                cold.observe(covered)
+                self.assertFalse(cold.last_position_matches)
+                # A clean, sharper copy of the very same position can
+                # recover even when the initial mark went undetected.
+                cold = BoardTracker(covered, flipped, turn=board.turn)
+                sharper = tile_board(board, 'cburnett', flipped, 'slate', 480)
+                cold.observe(sharper)
+                self.assertTrue(cold.last_position_matches)
+                self.assertEqual(cold.board.board_fen(), board.board_fen())
+                cold.observe(covered)
+                self.assertFalse(cold.last_position_matches)
+                self.assertFalse(cold.board.move_stack)
+
+    def test_a_resize_can_improve_the_match_of_a_partly_covered_knight(self):
+        board = chess.Board('r1b4r/1p1k1ppp/4pn2/pNpp4/2P5/3PP2q/PP1BNPPP/R3KB1R b KQ - 1 12')
+        large = tile_board(board, 'cburnett', True, 'slate', 480)
+        view = BoardTracker(large, True, turn=board.turn, castling=board.castling_xfen())
+        board.push_uci('h3g3')
+        clean = tile_board(board, 'cburnett', True, 'slate', 244)
+        marked = clean.copy()
+        cv2.circle(marked, (111, 50), 5, (255, 255, 255), -1, cv2.LINE_AA)
+        frame = cv2.addWeighted(clean, .55, marked, .45, 0)
+        for _ in range(3):
+            move = view.observe(frame)
+            self.assertFalse(move and move.moves)
+            self.assertFalse(view.last_position_matches)
+            self.assertFalse(view.board.move_stack)
+        self.assertIsNone(view.observe(clean))
+        self.assertEqual(view.observe(clean).moves, ['h3g3'])
+
+    def test_marks_cannot_turn_black_queens_and_bishops_into_white_pieces(self):
+        # A wrong color can still make a plausible orthodox position.
+        # Check the complete PNG path, including both orientation choices.
+        cases = (
+            ('2rk4/8/rp1N1Pp1/B1p4p/P1P1P3/1P6/6bP/K4B1R b - - 0 37', 202, False, (164, 159), 1.0),
+            ('r2k4/4b3/4Pr2/1pp2PpP/Pp1p3P/1P6/8/1K2B1Nb b - - 1 35', 194, True, (12, 7), 1.0),
+            ('3k2r1/ppp3pp/P1B2b2/2p4b/6N1/P6P/2K5/2B5 w - - 4 49', 231, False, (216, 95), 1.0),
+            ('7k/1pp2p2/5r2/pP6/NP1Q2q1/3nQPPp/4P2R/K4BN1 w - - 3 47', 231, True, (43, 101), .45),
+            ('6r1/2p4p/ppPpk2P/4ppb1/PP1P1P2/1NQ5/r1q5/R1B2K1R b - - 6 32', 235, False, (73, 190), .45),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'diagram.png'
+            for fen, size, flip, center, opacity in cases:
+                with self.subTest(fen=fen):
+                    board = chess.Board(fen)
+                    image = tile_board(board, 'cburnett', flip, 'slate', size)
+                    cover = image.copy()
+                    cv2.circle(cover, center, round(.255*size/8), (255, 255, 255), -1, cv2.LINE_AA)
+                    marked = cv2.addWeighted(image, 1-opacity, cover, opacity, 0)
+                    ok, encoded = cv2.imencode('.png', cv2.cvtColor(marked, cv2.COLOR_RGB2BGR))
+                    self.assertTrue(ok)
+                    path.write_bytes(encoded.tobytes())
+                    reader = DocumentReader(path, path.with_suffix('.npz'))
+                    reader.run()
+                    self.assertEqual(reader.choices, [])
+                    self.assertIsNone(reader.study)
+                    self.assertIsNotNone(reader.error)
+                    with self.assertRaises(CalibrationError):
+                        BoardTracker(marked, flip, trust_highlights=False, remember_theme=False)
+                    clear = render_svg(board, flip)
+                    self.assertEqual(BoardTracker(clear, flip).board.board_fen(), board.board_fen())
+
+    def test_compact_piece_scale_requires_the_same_identity(self):
+        # Light tile fill affects the detected outline of a white knight.
+        for fen in (
+            'r1b4r/1p1k1ppp/4pn2/pNpp4/2P5/3PP1q1/PP1BNPPP/R3KB1R w KQ - 2 13',
+            'r1b2b1r/ppppqkpp/n6n/1P2pQ2/2P2P2/8/P2PPNPP/RNB1KB1R b KQ - 0 12',
+        ):
+            with self.subTest(fen=fen):
+                board = chess.Board(fen)
+                frame = tile_board(board, 'cburnett', True, 'slate', 244)
+                view = BoardTracker(frame, True, turn=board.turn)
+                self.assertEqual(view.board.board_fen(), board.board_fen())
+        # This 203 px view ranks g1 as a pawn at one scale and a rook
+        # at another. The legal position cannot settle conflicting pixels.
+        uncertain = chess.Board('r1b2b1r/ppp2kpp/n2p1q1n/1P2pQ2/2P2P2/8/P2PPNPP/RNB1KBR1 w Q - 0 14')
+        image = tile_board(uncertain, 'cburnett', True, 'sage', 203)
+        with self.assertRaises(CalibrationError):
+            BoardTracker(image, True, turn=uncertain.turn)
+
+    def test_small_resampled_queens_survive_resize_but_reject_obstructions(self):
+        # Independent legal plies from longer seeded recordings, including a
+        # capture and a view flip. Each board has both a black and a white queen.
+        cases = (
+            ('1n6/rppk3p/2N2rp1/pQp1p3/4p1q1/1PP2P2/P2bKRPn/5BNR b - - 3 25', 'a7a6', True),
+            ('1nb1k2r/3P1p1p/npr1q2p/p1pPpQ2/1P4P1/3PNP1N/P3B2P/2R1K1R1 b k - 0 25', 'b8d7', True),
+            ('2b1k2r/3n1p1p/1pr1q2p/p1PPpQ2/1n4P1/3PNP1N/P3B2P/2R1KR2 b k - 2 27', 'e6g6', False),
+            ('r5r1/5ppp/5b1k/1q2n3/3R4/P3pNnP/1P2P3/2QK1BR1 w - - 19 44', 'c1c4', True),
+            ('r5r1/5ppp/5b1k/2q1n3/3R4/P3pNnP/1P2P3/2QK1BR1 b - - 18 43', 'c5b5', False),
+        )
+        for fen, move, marked in cases:
+            for flipped in (False, True):
+                with self.subTest(move=move, flipped=flipped):
+                    board = chess.Board(fen)
+                    tracker = BoardTracker(render_svg(board), False, turn=board.turn,
+                                           castling=board.castling_xfen(), trust_highlights=marked)
+                    # The initial orientation is known from the recorded game.
+                    tracker.set_orientation(False, automatic=True)
+                    before = tracker.board.fen()
+                    board.push_uci(move)
+                    if marked:
+                        frame = cv2.resize(render_svg(board, flipped, board.peek()),
+                                           (246, 246), interpolation=cv2.INTER_AREA)
+                    else:
+                        frame = tile_board(board, 'cburnett', flipped, 'walnut', 246)
+                    queen = next(iter(board.pieces(chess.QUEEN, chess.BLACK)))
+                    file, rank = chess.square_file(queen), chess.square_rank(queen)
+                    col, row = (7 - file, rank) if flipped else (file, 7 - rank)
+                    center = (round((col + .5) * 246 / 8), round((row + .5) * 246 / 8))
+                    for color in ((0, 0, 0), (255, 255, 255), (32, 38, 50)):
+                        covered = frame.copy()
+                        cv2.circle(covered, center, 8, color, -1, cv2.LINE_AA)
+                        with self.assertRaises(CalibrationError):
+                            BoardTracker(covered, flipped, turn=board.turn)
+                        for _ in range(2):
+                            seen = tracker.observe(covered)
+                            self.assertFalse(seen and seen.moves)
+                            self.assertFalse(tracker.last_position_matches)
+                            self.assertEqual(tracker.board.fen(), before)
+                    self.assertIsNone(tracker.observe(frame))
+                    self.assertFalse(tracker.last_position_matches)
+                    result = tracker.observe(frame)
+                    self.assertIsNotNone(result)
+                    self.assertEqual(result.moves, [move])
+                    self.assertEqual(tracker.black_bottom, flipped)
+                    self.assertEqual(tracker.board.board_fen(), board.board_fen())
+                    self.assertEqual(tracker.board.castling_xfen(), board.castling_xfen())
+                    reread = BoardTracker(frame, flipped, turn=board.turn)
+                    self.assertEqual(reread.board.board_fen(), board.board_fen())
+
     def test_rounded_badge_cannot_confirm_a_knight(self):
         board = chess.Board()
         view = BoardTracker(render_svg(board), None, remember_theme=False)
@@ -520,6 +812,33 @@ class RecoveryTests(unittest.TestCase):
             self.feed(frames[-1], 2)
         self.assertEqual(self.window.history.text, '1. Nf3 Nf6')
         return board, frames
+
+    def test_reread_cannot_replace_a_tracker_when_a_known_piece_is_obscured(self):
+        board = chess.Board('5kr1/ppp3pp/P2p3n/2P1r1b1/b4P2/PQ5N/3PP1BP/RNBK2R1 w - - 3 29')
+        window = self.window
+        opening = tile_board(board, 'cburnett', False, 'slate', 213)
+        window.tracker = tracker = BoardTracker(opening, False, turn=board.turn)
+        board.push_uci('f4f5')
+        image = tile_board(board, 'cburnett', False, 'slate', 213)
+        mark = image.copy()
+        cv2.circle(mark, (39, 194), 4, (36, 39, 47), -1, cv2.LINE_AA)
+        blocked = cv2.addWeighted(image, .55, mark, .45, 0)
+        self.feed(blocked, 2)
+        self.assertFalse(window.last_capture_ok)
+        prior = tracker.board.fen()
+        window.resync_turn.setCurrentIndex(2)
+        with patch.object(window, '_screenshot', return_value=blocked):
+            window.resync_position()
+        self.assertIs(window.tracker, tracker)
+        self.assertTrue(window.resync_retry)
+        self.assertEqual(tracker.board.fen(), prior)
+        self.assertFalse(window.overlay.moves)
+        with patch.object(window, '_screenshot', return_value=image):
+            window.resync_position()
+        self.assertIs(window.tracker, tracker)
+        self.assertFalse(window.resync_retry)
+        self.assertEqual(tracker.board.board_fen(), board.board_fen())
+        self.assertEqual(tracker.board.turn, board.turn)
 
     def test_fading_last_move_cannot_retry_a_conflicting_correction(self):
         window = self.window

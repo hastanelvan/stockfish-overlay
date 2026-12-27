@@ -5,6 +5,7 @@ from functools import lru_cache
 
 import chess
 import chess.svg
+import cv2
 import numpy as np
 from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
@@ -13,8 +14,8 @@ from PySide6.QtSvg import QSvgRenderer
 from i18n import Message
 
 
-@lru_cache(maxsize=1)
-def template_sets(extractor):
+@lru_cache(maxsize=2)
+def template_sets(extractor, *, compact=False):
     """Build per-symbol features with the same background removal used on screen."""
     symbols = 'PNBRQKpnbrqk'
     renderers = {
@@ -26,11 +27,16 @@ def template_sets(extractor):
     # rendering scales. This covers browser padding and antialiased edges.
     cell = 64
     backgrounds = (QColor('#f0d9b5'), QColor('#769656'))
-    for scale in (0.90, 1.0, 1.08):
+    if compact:
+        # Small pale interiors blend into the tile. Cover a range of
+        # neutral backgrounds without learning any pixel from the input.
+        backgrounds += tuple(QColor(n, n, n) for n in (192, 208, 224))
+    count = len(symbols) * len(backgrounds)
+    for scale in ((1.0,) if compact else (0.90, 1.0, 1.08)):
         sheet = QImage(cell * 8, cell * 8, QImage.Format.Format_RGB888)
         sheet.fill(backgrounds[0])
         with QPainter(sheet) as painter:
-            for index in range(len(symbols) * 2):
+            for index in range(count):
                 row, col = divmod(index, 8)
                 x, y = col * cell, row * cell
                 tile = QRectF(x, y, cell, cell)
@@ -41,11 +47,22 @@ def template_sets(extractor):
                 renderers[symbols[index % len(symbols)]].render(painter, QRectF(x + pad, y + pad, side, side))
                 painter.setClipping(False)
         pixels = np.frombuffer(sheet.constBits(), dtype=np.uint8).reshape(cell * 8, cell * 8, 3)
+        if compact:
+            # Half-pixel pitch models resampling on a small, fractional
+            # grid. The normal extractor then treats it like the recording.
+            pixels = cv2.resize(pixels, (260, 260), interpolation=cv2.INTER_AREA)
         # The internal reference sheet has no alternating board grid.
         features = extractor(pixels, reference_sheet=True)
-        for index in range(len(symbols) * 2):
+        for index in range(count):
             references[symbols[index % len(symbols)]].append(features[index])
     return (references,)
+
+
+@lru_cache(maxsize=2)
+def ink_patterns(extractor, *, compact=False):
+    """Full grayscale strokes, keeping each rendering separate."""
+    bank = template_sets(extractor, compact=True)[0] if compact else template_sets(extractor)[0]
+    return {s: np.stack([sample[..., 0] - sample[..., 1] for sample in samples]) for s, samples in bank.items()}
 
 
 @dataclass(frozen=True)

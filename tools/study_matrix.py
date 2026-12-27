@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import chess
+import numpy as np
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
@@ -53,6 +54,18 @@ def fixture(view, board, flipped, scene, occlusion=None):
                 rect = QRect(rect.center().x() - 110, rect.center().y() - 30, 230, 60)
             painter.fillRect(rect, QColor('#303c4b'))
     return frame, extension
+
+
+def board_crop(view, board, flipped, scene):
+    """Return just the painted squares using the widget geometry as ground truth."""
+    frame, _ = fixture(view, board, flipped, scene)
+    image = frame.convertToFormat(QImage.Format.Format_RGB888)
+    pixels = np.frombuffer(image.constBits(), np.uint8).reshape(image.height(), image.bytesPerLine())
+    rgb = pixels[:, : image.width() * 3].reshape(image.height(), image.width(), 3)
+    rect = view.layout_info.board
+    x, y, scale = scene[2:5]
+    left, top, side = (round(n * scale) for n in (x + rect.left(), y + rect.top(), rect.width()))
+    return rgb[top : top + side, left : left + side].copy()
 
 
 def evaluate(view, root, text, flipped, scene, occlusion=None):

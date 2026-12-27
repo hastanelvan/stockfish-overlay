@@ -9,6 +9,145 @@ import numpy as np
 # Larger patches can obscure an empty square without looking like a piece.
 EMPTY_LIMIT = 0.025
 
+# Upper-quartile multiples from the small-board and independent redraw
+# trials. These are outlier thresholds, not a probability of visibility.
+_LIGHT_OUTLIER = 24
+_REDRAW_LIMIT = 2 * 22 * 22
+
+
+class PieceSamples:
+    """Short-lived, quantized features from one board, in image order."""
+
+    def __init__(self, image, symbols, features):
+        h, w = image.shape[:2]
+        self.shape = (h, w)
+        cells = [i for i, symbol in enumerate(symbols) if symbol]
+        self.samples = {}
+        if not cells:
+            return
+        row, col = np.divmod(cells, 8)
+        # A badge touching the middle of an edge must not masquerade as
+        # a different background and suppress comparison. Use the corners.
+        offsets = np.array([0.1, 0.9])
+        y = ((row[:, None] + offsets) * h / 8).astype(int)
+        x = ((col[:, None] + offsets) * w / 8).astype(int)
+        samples = image[y[:, :, None], x[:, None, :], :3].reshape(len(cells), 4, 3)
+        # A fractional rescale can blend one corner with a nearby stroke.
+        backgrounds = np.median(samples, axis=1)
+
+        # Area averaging preserves total light even when the two grids
+        # have different subpixel phases. Stay inside cell seams. Retain
+        # a scalar sum and the existing stroke estimate, no colour image.
+        gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+        tiles = cv2.resize(gray, (192, 192), interpolation=cv2.INTER_AREA)
+        light = tiles.reshape(8, 24, 8, 24)[:, 1:-1, :, 1:-1].sum(axis=(1, 3), dtype=np.int32)
+        data = np.stack([features[i] for i in cells])
+        strokes = np.rint((data[..., 0] - data[..., 1]) * 255).astype(np.uint8)
+        for cell, tile, ink in zip(cells, backgrounds, strokes, strict=True):
+            self.samples.setdefault(symbols[cell], {})[cell] = (tile, light.flat[cell], ink)
+
+    def _comparable(self, previous):
+        # Infer a correspondence only for comparing ink. Game orientation
+        # still needs independent confirmation by the legal tracker.
+        direct = reverse = 0
+        for symbol, tiles in self.samples.items():
+            known = previous.samples.get(symbol, {})
+            for cell in tiles:
+                direct += cell in known
+                reverse += 63 - cell in known
+        rotated = reverse >= 3 and reverse > direct
+        for symbol, tiles in self.samples.items():
+            known = previous.samples.get(symbol)
+            if not known:
+                continue
+            for cell, (background, light, ink) in tiles.items():
+                # Prefer the same square. A unique matching glyph elsewhere
+                # can also expose an obstruction after a move or view flip.
+                source = known.get(63 - cell if rotated else cell)
+                if source is None:
+                    matches = [v for v in known.values() if cv2.norm(background, v[0], cv2.NORM_INF) <= 4]
+                    source = matches[0] if len(matches) == 1 else None
+                if source is not None and cv2.norm(background, source[0], cv2.NORM_INF) <= 4:
+                    yield symbol, int(light - source[1]), source[2], ink
+
+    def patches(self, previous):
+        """Yield local changes to check against an independent stroke reference."""
+        if previous is None:
+            return
+        pairs = list(self._comparable(previous))
+        if not pairs:
+            return
+        # A redraw can change the thickness of light and dark pieces by
+        # different amounts. Use the upper quartile across comparable tiles
+        # so a large group of identical pawns cannot set the noise to zero.
+        # Require a one-pixel imbalance and a clear outlier across the board.
+        bias = typical = 0
+        threshold = 255
+        if len(pairs) >= 5:
+            shifts = np.array([d for _, d, _, _ in pairs])
+            bias = np.median(shifts)
+            typical = np.quantile(np.abs(shifts - bias), 0.75)
+            threshold = max(threshold, _LIGHT_OUTLIER * typical)
+            # A large redraw also resamples the strokes at 512 px. Allow
+            # a two-level rounding difference across the 22x22 interior.
+            # At fixed geometry, cap the allowance so an exposure change
+            # cannot explain away a local mark on one piece.
+            if self.shape == previous.shape:
+                threshold = min(threshold, _REDRAW_LIMIT)
+            elif typical > 1 and max(self.shape + previous.shape) > 512:
+                threshold = max(threshold, _REDRAW_LIMIT)
+        for symbol, imbalance, old, new in pairs:
+            if abs(imbalance - bias) <= threshold:
+                continue
+            # After a redraw, thin horizontal strokes on both rooks can
+            # snap to the grid together. A shift within the same allowance
+            # needs independent support from a second instance of that art.
+            if (
+                typical > 1
+                and abs(imbalance - bias) <= _REDRAW_LIMIT
+                and any(
+                    other == symbol and ink is not new and abs(amount - imbalance) <= 64
+                    for other, amount, _, ink in pairs
+                )
+            ):
+                continue
+            if np.count_nonzero(cv2.absdiff(old, new) > 24) >= 4:
+                yield symbol, old.astype(np.float32) / 255, new.astype(np.float32) / 255
+
+
+def colored_patch(image, symbols):
+    """Find non-neutral paint over the built-in grayscale artwork.
+
+    A blend of gray ink and the local tile color has channel differences
+    between zero and those of the tile. A translucent mark can break this
+    rule while retaining the silhouette and average brightness. Exclude
+    the kings because a check halo can change the background radially.
+    """
+    occupied = [i for i, s in enumerate(symbols) if s and s not in ('K', 'k')]
+    if not occupied:
+        return False
+    row, col = np.divmod(occupied, 8)
+    h, w = image.shape[:2]
+
+    def differences(steps):
+        y = ((row[:, None] + steps) * h / 8).astype(int)
+        x = ((col[:, None] + steps) * w / 8).astype(int)
+        pixels = image[y[:, :, None], x[:, None, :], :3].astype(np.int16)
+        return pixels.take([1, 2, 0], axis=-1) - pixels
+
+    corners = differences(np.array([0.11, 0.89])).reshape(len(occupied), 4, 3)
+    tile = np.median(corners, axis=1).astype(np.int16)[:, None, None, :]
+    # Probe the same interior as foreground extraction, stopping short of
+    # coordinates and cell seams. A badge may cover only the piece's base.
+    steps = (np.arange(3, 21) + 0.5) / 24
+    interior = differences(steps)
+    residual = np.maximum(interior - np.maximum(tile, 0), np.minimum(tile, 0) - interior)
+    # Only count complete 3x3 patches within an individual square.
+    a, b, c = np.moveaxis(residual, -1, 0)
+    worst = np.maximum(np.maximum(a, b), c).reshape(-1, len(steps))
+    sustained = cv2.erode(worst, np.ones((3, 3), np.uint8)).reshape(a.shape)
+    return bool(np.any(sustained[:, 1:-1, 1:-1] > 32))
+
 
 def align_grid(image, pairs):
     """Correct one shared raster offset from contrast gradients on several pieces.
