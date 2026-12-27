@@ -49,12 +49,17 @@ def main():
     finally:
         sys.path.pop()
     require(psutil.__version__ == '7.2.2', 'Use the reviewed psutil measurement wheel')
+    # Load only the adjacent test helper. The isolated runtime omits the script directory.
+    sys.path.append(str(Path(__file__).resolve().parent))
+    try:
+        from stability_clock import StabilityClock
+    finally:
+        sys.path.pop()
     parent = psutil.Process()
     home = args.evidence.resolve()
     require(not home.is_relative_to(RUNTIME.parent), 'Keep measurements outside the software')
     home.mkdir()
     output = home / 'measurements.jsonl'
-    start = time.monotonic()
 
     def pump(seconds):
         event = QEventLoop()
@@ -86,6 +91,7 @@ def main():
             elapsed=round(time.monotonic() - start, 3),
             host=resources(parent),
             children=len(parent.children()),
+            continuity=clock.summary(),
             **extra,
         )
         with output.open('a', encoding='utf-8') as file:
@@ -113,6 +119,11 @@ def main():
     window = StudyWindow(data_dir=home, study=study)
     require(window.binary and window.binary.expected_sha256, 'Missing pinned Stockfish')
     window.show()
+    start = time.monotonic()
+    clock = StabilityClock()
+    heartbeat = QTimer()
+    heartbeat.timeout.connect(clock.sample)
+    heartbeat.start(clock.SAMPLE_MS)
     cycles = 0
     log(
         'start',
@@ -166,12 +177,18 @@ def main():
             log('paused', cycle=cycles)
             while (remaining := scheduled - time.monotonic()) > 0:
                 pump(remaining)
+            clock.verify()
     except BaseException as error:
+        clock.sample()
         log('error', cycle=cycles, error=str(error))
         raise
     finally:
         window.close()
         wait(lambda: window.engine.idle and not parent.children() and not window.isVisible(), 'close')
+        heartbeat.stop()
+        clock.sample()
+        log('closed', cycles=cycles)
+    clock.verify()
     log('complete', cycles=cycles)
     print('Completed', cycles, 'cycles in', round(time.monotonic() - start, 3), 's')
 

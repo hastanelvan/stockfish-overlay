@@ -1,0 +1,761 @@
+{
+  "date": "2026-12-25",
+  "system": "Windows x64",
+  "workload": "test_handshake_and_bestmove_timeouts with a synthetic UCI peer. Monotonic seconds. Each stage includes a fresh engine process and explicit garbage collection. Watch covers only the running watchdog. Handles and threads are observations at the end of each trial in one Python process per set.",
+  "scope": "Instrumented repeats. Not a separate pass count or evidence of the cause of the original wall time. The last two revisions verify each stalled command was reached. Stop and close milliseconds count from entry to _collect until the watchdog calls the corresponding method. End-to-end measurements include host scheduling and overlap with other local checks.",
+  "session_timeout": 1,
+  "search_seconds": 0.1,
+  "assertion_seconds": 6,
+  "original_unattributed_stall_seconds": 6.668618900002912,
+  "records": [
+    {
+      "revision": "2ee7548b733d4ba05f4304f85679e6c15ce5576e",
+      "observed_from": "archived commit",
+      "expected_stop_ms": 2100,
+      "expected_close_ms": 2750,
+      "stop_ms": [
+        2097.6181,
+        2107.8316,
+        2085.9544,
+        2097.747,
+        2105.9791,
+        2101.9598,
+        2093.1506,
+        2101.3649
+      ],
+      "close_ms": [
+        2761.5874,
+        2758.4117,
+        2750.5607,
+        2760.2394,
+        2771.5188,
+        2767.1737,
+        2744.0854,
+        2752.1114
+      ],
+      "raw_sha256": "04c023e469926967c7b0dda89c80e191b0fbf02b5c2e868d56662f5da1575500",
+      "stage_markers_checked": false,
+      "python": "3.15.2",
+      "trials": [
+        {
+          "index": 1,
+          "start": "2026-12-25T13:58:06.714251+00:00",
+          "finish": "2026-12-25T13:58:11.211279+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1777,
+              "run": 1.1778,
+              "incl_gc": 1.1832
+            },
+            "stall": {
+              "start_to_uci": 0.5195,
+              "watch": 2.7615,
+              "run": 3.2836,
+              "incl_gc": 3.2893
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 2,
+          "start": "2026-12-25T13:58:11.223678+00:00",
+          "finish": "2026-12-25T13:58:15.590245+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1677,
+              "run": 1.1677,
+              "incl_gc": 1.1734
+            },
+            "stall": {
+              "start_to_uci": 0.4203,
+              "watch": 2.7584,
+              "run": 3.1821,
+              "incl_gc": 3.1906
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 3,
+          "start": "2026-12-25T13:58:15.602869+00:00",
+          "finish": "2026-12-25T13:58:20.013488+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1804,
+              "run": 1.1805,
+              "incl_gc": 1.1864
+            },
+            "stall": {
+              "start_to_uci": 0.4637,
+              "watch": 2.7504,
+              "run": 3.2171,
+              "incl_gc": 3.222
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 4,
+          "start": "2026-12-25T13:58:20.036646+00:00",
+          "finish": "2026-12-25T13:58:25.048237+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.7976,
+              "run": 1.7977,
+              "incl_gc": 1.803
+            },
+            "stall": {
+              "start_to_uci": 0.4354,
+              "watch": 2.7602,
+              "run": 3.1982,
+              "incl_gc": 3.2062
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 5,
+          "start": "2026-12-25T13:58:25.062616+00:00",
+          "finish": "2026-12-25T13:58:29.433501+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1615,
+              "run": 1.1615,
+              "incl_gc": 1.1696
+            },
+            "stall": {
+              "start_to_uci": 0.4185,
+              "watch": 2.7715,
+              "run": 3.193,
+              "incl_gc": 3.1988
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 6,
+          "start": "2026-12-25T13:58:29.446942+00:00",
+          "finish": "2026-12-25T13:58:34.094158+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1661,
+              "run": 1.1661,
+              "incl_gc": 1.1719
+            },
+            "stall": {
+              "start_to_uci": 0.691,
+              "watch": 2.7668,
+              "run": 3.4612,
+              "incl_gc": 3.4666
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 7,
+          "start": "2026-12-25T13:58:34.107638+00:00",
+          "finish": "2026-12-25T13:58:38.414362+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1306,
+              "run": 1.1307,
+              "incl_gc": 1.1374
+            },
+            "stall": {
+              "start_to_uci": 0.4141,
+              "watch": 2.7437,
+              "run": 3.1607,
+              "incl_gc": 3.1669
+            }
+          },
+          "children": 0,
+          "handles": 233,
+          "threads": 5
+        },
+        {
+          "index": 8,
+          "start": "2026-12-25T13:58:38.428010+00:00",
+          "finish": "2026-12-25T13:58:42.956620+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1977,
+              "run": 1.1978,
+              "incl_gc": 1.2029
+            },
+            "stall": {
+              "start_to_uci": 0.5616,
+              "watch": 2.752,
+              "run": 3.3169,
+              "incl_gc": 3.3238
+            }
+          },
+          "children": 0,
+          "handles": 233,
+          "threads": 5
+        }
+      ]
+    },
+    {
+      "revision": "3344154dc38dca29d1d9ad9437cc73ab8cf7c8cc",
+      "observed_from": "archived commit",
+      "expected_stop_ms": 1100,
+      "expected_close_ms": 1750,
+      "stop_ms": [
+        1094.823,
+        1097.8712,
+        1091.9684,
+        1102.2472,
+        1094.0058,
+        1102.8508,
+        1116.0052,
+        1103.9826
+      ],
+      "close_ms": [
+        1749.8383,
+        1750.0681,
+        1750.1855,
+        1758.6217,
+        1752.5743,
+        1757.9274,
+        1752.7036,
+        1755.7302
+      ],
+      "raw_sha256": "6af93d253dab5333555fcc0407c05c210a02c62c7a25ad785a4493196315e6cc",
+      "stage_markers_checked": true,
+      "python": "3.15.2",
+      "trials": [
+        {
+          "index": 1,
+          "start": "2026-12-25T14:07:40.296471+00:00",
+          "finish": "2026-12-25T14:07:45.294211+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.2029,
+              "run": 1.203,
+              "incl_gc": 1.2087
+            },
+            "ready_stall": {
+              "start_to_uci": 0.4675,
+              "run": 1.4882,
+              "incl_gc": 1.4932
+            },
+            "stall": {
+              "start_to_uci": 0.5065,
+              "watch": 1.7499,
+              "run": 2.2621,
+              "incl_gc": 2.2705
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 2,
+          "start": "2026-12-25T14:07:45.307871+00:00",
+          "finish": "2026-12-25T14:07:50.281936+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1712,
+              "run": 1.1713,
+              "incl_gc": 1.1805
+            },
+            "ready_stall": {
+              "start_to_uci": 0.4456,
+              "run": 1.4676,
+              "incl_gc": 1.4721
+            },
+            "stall": {
+              "start_to_uci": 0.5574,
+              "watch": 1.7499,
+              "run": 2.3119,
+              "incl_gc": 2.3178
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 3,
+          "start": "2026-12-25T14:07:50.297526+00:00",
+          "finish": "2026-12-25T14:07:55.208566+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1701,
+              "run": 1.1702,
+              "incl_gc": 1.1774
+            },
+            "ready_stall": {
+              "start_to_uci": 0.4083,
+              "run": 1.4246,
+              "incl_gc": 1.4342
+            },
+            "stall": {
+              "start_to_uci": 0.5315,
+              "watch": 1.7517,
+              "run": 2.2881,
+              "incl_gc": 2.2949
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 4,
+          "start": "2026-12-25T14:07:55.228955+00:00",
+          "finish": "2026-12-25T14:08:00.414607+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1833,
+              "run": 1.1834,
+              "incl_gc": 1.1937
+            },
+            "ready_stall": {
+              "start_to_uci": 0.6638,
+              "run": 1.6799,
+              "incl_gc": 1.6849
+            },
+            "stall": {
+              "start_to_uci": 0.5281,
+              "watch": 1.7584,
+              "run": 2.2904,
+              "incl_gc": 2.3013
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 5,
+          "start": "2026-12-25T14:08:00.427169+00:00",
+          "finish": "2026-12-25T14:08:05.294691+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1924,
+              "run": 1.1925,
+              "incl_gc": 1.2013
+            },
+            "ready_stall": {
+              "start_to_uci": 0.38,
+              "run": 1.4012,
+              "incl_gc": 1.4073
+            },
+            "stall": {
+              "start_to_uci": 0.4899,
+              "watch": 1.7528,
+              "run": 2.2483,
+              "incl_gc": 2.2543
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 6,
+          "start": "2026-12-25T14:08:05.315510+00:00",
+          "finish": "2026-12-25T14:08:10.342746+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.0907,
+              "run": 1.0908,
+              "incl_gc": 1.0986
+            },
+            "ready_stall": {
+              "start_to_uci": 0.3998,
+              "run": 1.4187,
+              "incl_gc": 1.4234
+            },
+            "stall": {
+              "start_to_uci": 0.4762,
+              "watch": 1.7577,
+              "run": 2.4951,
+              "incl_gc": 2.5016
+            }
+          },
+          "children": 0,
+          "handles": 232,
+          "threads": 5
+        },
+        {
+          "index": 7,
+          "start": "2026-12-25T14:08:10.356598+00:00",
+          "finish": "2026-12-25T14:08:16.250648+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 2.1132,
+              "run": 2.1132,
+              "incl_gc": 2.1188
+            },
+            "ready_stall": {
+              "start_to_uci": 0.4931,
+              "run": 1.5133,
+              "incl_gc": 1.5203
+            },
+            "stall": {
+              "start_to_uci": 0.4891,
+              "watch": 1.7527,
+              "run": 2.2452,
+              "incl_gc": 2.2513
+            }
+          },
+          "children": 0,
+          "handles": 232,
+          "threads": 5
+        },
+        {
+          "index": 8,
+          "start": "2026-12-25T14:08:16.267787+00:00",
+          "finish": "2026-12-25T14:08:20.958395+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1812,
+              "run": 1.1813,
+              "incl_gc": 1.1886
+            },
+            "ready_stall": {
+              "start_to_uci": 0.45,
+              "run": 1.4822,
+              "incl_gc": 1.4919
+            },
+            "stall": {
+              "start_to_uci": 0.2346,
+              "watch": 1.7556,
+              "run": 1.994,
+              "incl_gc": 2.0035
+            }
+          },
+          "children": 0,
+          "handles": 232,
+          "threads": 5
+        }
+      ]
+    },
+    {
+      "revision": "6ab0bd0282c2bfa1c7c96d4645b235f59129ffb5",
+      "observed_from": "working tree just before commit",
+      "expected_stop_ms": 1100,
+      "expected_close_ms": 1750,
+      "stop_ms": [
+        1102.428,
+        1104.0072,
+        1115.1011,
+        1101.1268,
+        1106.3556,
+        1113.0596,
+        1101.4773,
+        1115.8977
+      ],
+      "close_ms": [
+        1755.8495,
+        1756.5146,
+        1752.024,
+        1765.5417,
+        1759.5889,
+        1761.5606,
+        1751.6079,
+        1752.548
+      ],
+      "raw_sha256": "0247e788ee53c45d1d1bb860bb637400a9a3b93181d13c198b93843de916c875",
+      "stage_markers_checked": true,
+      "python": "3.15.2",
+      "trials": [
+        {
+          "index": 1,
+          "start": "2026-12-25T14:10:09.803343+00:00",
+          "finish": "2026-12-25T14:10:15.276922+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1969,
+              "run": 1.197,
+              "incl_gc": 1.2023
+            },
+            "ready_stall": {
+              "start_to_uci": 0.7027,
+              "run": 1.7155,
+              "incl_gc": 1.7202
+            },
+            "stall": {
+              "start_to_uci": 0.747,
+              "watch": 1.7556,
+              "run": 2.5053,
+              "incl_gc": 2.5113
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 2,
+          "start": "2026-12-25T14:10:15.293807+00:00",
+          "finish": "2026-12-25T14:10:20.319254+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1833,
+              "run": 1.1834,
+              "incl_gc": 1.19
+            },
+            "ready_stall": {
+              "start_to_uci": 0.5004,
+              "run": 1.5094,
+              "incl_gc": 1.5178
+            },
+            "stall": {
+              "start_to_uci": 0.5493,
+              "watch": 1.7562,
+              "run": 2.3079,
+              "incl_gc": 2.3134
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 3,
+          "start": "2026-12-25T14:10:20.379705+00:00",
+          "finish": "2026-12-25T14:10:26.127932+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.3678,
+              "run": 1.3678,
+              "incl_gc": 1.3735
+            },
+            "ready_stall": {
+              "start_to_uci": 0.9648,
+              "run": 1.9742,
+              "incl_gc": 1.9797
+            },
+            "stall": {
+              "start_to_uci": 0.6281,
+              "watch": 1.752,
+              "run": 2.3832,
+              "incl_gc": 2.3903
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 4,
+          "start": "2026-12-25T14:10:26.139389+00:00",
+          "finish": "2026-12-25T14:10:31.811056+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.2717,
+              "run": 1.2717,
+              "incl_gc": 1.2766
+            },
+            "ready_stall": {
+              "start_to_uci": 0.9977,
+              "run": 2.0149,
+              "incl_gc": 2.0209
+            },
+            "stall": {
+              "start_to_uci": 0.5949,
+              "watch": 1.7652,
+              "run": 2.364,
+              "incl_gc": 2.3691
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 5,
+          "start": "2026-12-25T14:10:31.823167+00:00",
+          "finish": "2026-12-25T14:10:37.660293+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.2149,
+              "run": 1.215,
+              "incl_gc": 1.2209
+            },
+            "ready_stall": {
+              "start_to_uci": 1.0603,
+              "run": 2.0733,
+              "incl_gc": 2.0783
+            },
+            "stall": {
+              "start_to_uci": 0.7638,
+              "watch": 1.7594,
+              "run": 2.5265,
+              "incl_gc": 2.532
+            }
+          },
+          "children": 0,
+          "handles": 231,
+          "threads": 3
+        },
+        {
+          "index": 6,
+          "start": "2026-12-25T14:10:37.675340+00:00",
+          "finish": "2026-12-25T14:10:43.121508+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.2313,
+              "run": 1.2313,
+              "incl_gc": 1.2371
+            },
+            "ready_stall": {
+              "start_to_uci": 0.8294,
+              "run": 1.8517,
+              "incl_gc": 1.8571
+            },
+            "stall": {
+              "start_to_uci": 0.5751,
+              "watch": 1.7615,
+              "run": 2.3399,
+              "incl_gc": 2.3466
+            }
+          },
+          "children": 0,
+          "handles": 233,
+          "threads": 5
+        },
+        {
+          "index": 7,
+          "start": "2026-12-25T14:10:43.142160+00:00",
+          "finish": "2026-12-25T14:10:47.605530+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.1284,
+              "run": 1.1285,
+              "incl_gc": 1.1363
+            },
+            "ready_stall": {
+              "start_to_uci": 0.2682,
+              "run": 1.2899,
+              "incl_gc": 1.2972
+            },
+            "stall": {
+              "start_to_uci": 0.2609,
+              "watch": 1.7516,
+              "run": 2.0163,
+              "incl_gc": 2.0237
+            }
+          },
+          "children": 0,
+          "handles": 233,
+          "threads": 5
+        },
+        {
+          "index": 8,
+          "start": "2026-12-25T14:10:47.625653+00:00",
+          "finish": "2026-12-25T14:10:52.470032+00:00",
+          "ok": true,
+          "failures": 0,
+          "errors": 0,
+          "timings": {
+            "startup_stall": {
+              "start_to_uci": 1.0825,
+              "run": 1.0825,
+              "incl_gc": 1.0881
+            },
+            "ready_stall": {
+              "start_to_uci": 0.5139,
+              "run": 1.528,
+              "incl_gc": 1.5332
+            },
+            "stall": {
+              "start_to_uci": 0.4587,
+              "watch": 1.7524,
+              "run": 2.2138,
+              "incl_gc": 2.2195
+            }
+          },
+          "children": 0,
+          "handles": 233,
+          "threads": 5
+        }
+      ]
+    }
+  ]
+}

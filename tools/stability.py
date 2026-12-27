@@ -25,6 +25,7 @@ from test_tracker import render_svg
 from auto_app import AutoWindow
 from board_locator import configure_vision
 from tools.benchmark import machine, resources
+from tools.stability_clock import StabilityClock
 
 
 class SyntheticWindow(AutoWindow):
@@ -107,11 +108,15 @@ def run(args):
     home.mkdir()
     log = (home / 'measurements.jsonl').open('x', encoding='utf-8', buffering=1)
     start = time.monotonic()
+    clock = StabilityClock()
+    heartbeat = QTimer()
+    heartbeat.timeout.connect(clock.sample)
+    heartbeat.start(clock.SAMPLE_MS)
 
     def record(action, **fields):
         item = dict(action=action, utc=datetime.now(UTC).isoformat(),
                     elapsed=round(time.monotonic() - start, 3), host=resources(),
-                    parent_cpu_s=round(time.process_time(), 4), **fields)
+                    parent_cpu_s=round(time.process_time(), 4), continuity=clock.summary(), **fields)
         print(json.dumps(item), file=log, flush=True)
 
     record('start', environment=machine(), commit=args.commit,
@@ -143,6 +148,7 @@ def run(args):
             remaining = min(tick + args.interval, start + args.seconds) - time.monotonic()
             if remaining > 0:
                 pump(round(remaining * 1000))
+            clock.verify()
             check(not errors, f'Unhandled Qt errors {errors!r}')
             check(window.engine_session.engine is engine, 'Engine changed while idle')
             check(window.last_capture_ok and window.overlay.moves, 'Lost verified board')
@@ -158,12 +164,19 @@ def run(args):
             check(not psutil.Process().children(), 'Remaining owned child at stop')
             cycles += 1
             record('stopped', cycle=cycles)
+    except BaseException as exc:
+        clock.sample()
+        record('failed', cycle=cycles + 1, error=str(exc))
+        raise
     finally:
         if not window.close():
             wait_for(window.close, 'window shutdown')
         app.processEvents()
+        heartbeat.stop()
+        clock.sample()
         record('closed', cycles=cycles, errors=errors)
         log.close()
+    clock.verify()
     check(not errors, 'Unhandled errors')
     check(not psutil.Process().children(), 'Remaining child at shutdown')
     print(f'Completed {cycles} cycles in {time.monotonic()-start:.3f} s')

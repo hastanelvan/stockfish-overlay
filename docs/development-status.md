@@ -1,9 +1,9 @@
 # Current engineering checkpoint
 
-**Phases 14 and 15 · Windows x64 candidate qualification · 25 December 2026**
+**Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
-Local branch `feature/v0.2.0-quality`. The deadline fix supersedes
-`2ee7548b733d4ba05f4304f85679e6c15ce5576e`. The label `1.0.0-rc.1`
+Local branch `feature/v0.2.0-quality`. The last sealed inputs were
+`6ab0bd0282c2bfa1c7c96d4645b235f59129ffb5`. The label `1.0.0-rc.1`
 identifies a private build under review. Public release remains on hold.
 Use the full revision recorded by each artifact when comparing results.
 
@@ -24,22 +24,23 @@ Use the full revision recorded by each artifact when comparing results.
   and the [Windows build and verification procedure](windows.md).
   No remote action is authorized by this checkpoint.
 
-## Evidence before the final matrix
+## Evidence before the next build
 
 | Area | Result and remaining check |
 | --- | --- |
 | Owner recovery | Verified the backup. The beta had 51 passes. The owner snapshot had 65 passes and one symlink privilege skip. |
-| Rules, history and UCI | One Python 3.15.2 timeout failure at `2ee7548`. A delayed watchdog could separately accept a late move. The fix passed 64 focused tests and 17 independent schedules. Repeat all versions with the pinned engine. |
-| Recognition and display | Synthetic tests covered reversals, both sides, custom references, promotion identity and obstructions. The latest diagnostic checks had 114 passes. A jump identical to a legal move may be indistinguishable. Real recordings and native display checks remain open. |
+| Rules, history and UCI | The [timer trials](evidence/uci-watch-windows.json) record the original timeout and two deadline corrections. At `6ab0bd0` each of five Python versions had 339 passes and one privilege skip. Combined statement and branch coverage was 93.09% across 28 application modules. |
+| Recognition and display | Synthetic tests covered reversals, both sides, custom references, promotion identity and obstructions. Twenty-two external stills exposed theme limitations. A simulated long gap reproduced stale results, a false rewind and a retained session during rapid restart. Retest after correcting these cases. |
 | Source setup | [Five fresh installations and five reuse attempts](evidence/source-setup.json) passed with the new pins and isolated paths. A forced failure restored the previous environment. The isolation suite had 44 passes and one Windows symlink privilege skip. |
-| Private delivery | Earlier portable, source and MSI samples passed scoped file checks. Rebuild from one clean revision. Verify the exact package and independent reproduction before relying on it. |
+| Private delivery | Two `6ab0bd0` builds matched byte for byte for portable, source and MSI. Rebuild after any application change. |
+| Endurance | [Four interrupted runs and one timeout](evidence/interrupted-runs.json). No 24-hour pass. The updated drivers detect and reject long event-loop gaps. |
 
 ## Next actions and release gates
 
-1. Finish the five-version test runs, branch coverage, fixture
-   checks, measurements and artifact reconciliation. Keep the two earlier
-   stability workloads separate from any new build. Require actual elapsed
-   time, final records, process exit and cleanup for each.
+1. Finish interruption, retry and calibration regressions. Repeat the
+   five-version test runs, branch coverage, fixture checks, measurements
+   and artifact reconciliation on the resulting clean revision. Require
+   continuous observations, final records, process exit and cleanup.
 2. Use a disposable Windows desktop for [native acceptance](windows.md#disposable-windows-acceptance).
    Test display transitions, keyboard accessibility, focus, startup and
    maintenance. Offscreen checks cannot close these gates. Verify a full

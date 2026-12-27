@@ -730,3 +730,28 @@ verified 17 simulated schedules with early returns, including immediate
 cancellation and completion without closing a reusable engine
 (`earlywait-review-3344154-1410`). These are local measurements on the
 test peer. A signaled event interrupts either wait immediately.
+
+## 27 December · Reconcile the interrupted Windows workloads
+
+The [watchdog trials](evidence/uci-watch-windows.json) and the five
+`matrix-6ab0bd0` logs cover the deadline fix. CPython 3.11 through 3.15
+each ran 340 tests with 339 passes and one Windows directory symlink
+privilege skip. In order, elapsed times were 88.134, 82.621, 82.642,
+81.999 and 80.263 seconds. `coverage-6ab0bd0.json` recorded 5,327/5,621
+lines and 1,514/1,728 branches. The same revision's independently
+reproduced private ZIPs and MSI passed file checks (`compare-6ab0bd0`,
+`privacy-6ab0bd0` and `delta-6ab0bd0-0f4dd02c`). Neither these results
+nor the MSI's 341 validator warnings cover an actual installation.
+
+The [earlier stability records](evidence/interrupted-runs.json) have
+discontinuities. Four processes exited zero despite a final interval
+exceeding 88,800 seconds between samples. Tracking at `2ee7548` failed
+while waiting for 2.Nf3 after 33 complete cycles. That log has a
+1,453.734-second gap. All five logged zero children after close. These
+records establish neither uninterrupted service nor the cause of the gap.
+Both drivers now sample the event loop every two seconds and fail on any
+interval above 15 seconds. Four clock tests passed. Short offscreen driver
+checks completed three cycles each (`clock-valid-study1` and
+`clock-valid-track1`). Private driver copies with a 1,453.734-second clock
+offset failed as intended and closed with zero children (`clock-injected1`).
+The operating system clock and power settings were untouched.

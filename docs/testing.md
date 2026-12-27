@@ -111,7 +111,11 @@ legal plies, history on disk, occlusion, flip, movement, resizing, recovery and 
 exit on every cycle. Tracking remains active between cycles. Raw JSONL records separate
 parent and engine resource samples. Only count completed cycles and actual elapsed
 time after checking the process exit, the final closed record and the diagnostic log.
-An interrupted or short run cannot meet a 24-hour gate.
+An interrupted or short run cannot meet a 24-hour gate. Both drivers
+sample the monotonic clock on the Qt event loop every two seconds. They
+record the largest gap and fail on any unobserved interval above 15 seconds,
+including a delayed final wake. This is a continuity check for the workload.
+It does not diagnose which process or host event caused a gap.
 
 ```powershell
 $priorPath = $env:PYTHONPATH
@@ -126,7 +130,7 @@ try {
 
 For the study workload first verify the [Windows package](windows.md)
 and extract its contents into a new directory. Use the same revision's
-test script. Set `$portable` to the extracted directory containing
+test script alongside `tools/stability_clock.py`. Set `$portable` to the extracted directory containing
 `runtime`. The embedded interpreter imports the application from the
 package. It loads psutil from the separate QA environment for measurements.
 This exercises navigation, repeated engine launches, three candidates,
