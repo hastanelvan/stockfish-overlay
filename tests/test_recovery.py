@@ -1514,6 +1514,27 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.window.tracker.board.move_stack, board.move_stack)
         self.assertEqual(self.window.history.text, '1. c4 e5 2. Nc3 Nf6')
 
+    def test_incompatible_forward_glimpse_cannot_fabricate_moves_or_analysis(self):
+        window = self.window
+        board, _ = self.knight_opening()
+        original = board.copy()
+        saved = window.history.path.read_bytes()
+        starts = self.start.call_count
+        board.push_san('e3')
+        self.feed(render_svg(board))
+        window.suspend_tracking()
+        window.board_visible = True
+        board.push_san('a6')
+        board.push_san('e4')
+        self.feed(render_svg(board, flipped=True), 4)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.overlay.moves)
+        self.assertEqual(window.tracker.board.move_stack, original.move_stack)
+        self.assertEqual(window.history.text, '1. Nf3 Nf6')
+        self.assertEqual(window.history.path.read_bytes(), saved)
+        self.assertEqual(self.start.call_count, starts)
+
     def test_earlier_intermediate_position_conflicts_with_new_two_ply_path(self):
         verified, (_, first, second) = self.knight_opening()
         later = verified.copy()

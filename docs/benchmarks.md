@@ -842,6 +842,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/locator_benchmark.py --samples 12 --output "$out/locator.json"
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
 & $py -B tools/recording_matrix.py --output "$out/recording.json"
+& $py -B tools/recording_matrix.py --sequences --output "$out/sequences.json"
 & $py -B tools/recording_matrix.py --redraw --output "$out/redraw.json"
 & $py -B tools/recording_matrix.py --compact --output "$out/compact.json"
 & $py -B tools/recording_matrix.py --interruptions --output "$out/small-marks.json"

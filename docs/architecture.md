@@ -158,6 +158,24 @@ to no castling rights without evidence. It cannot reveal clocks or repetitions.
 The user can correct the side and rights, supply a theme reference or use exact FEN.
 The UI suspends engine presentation on the first mismatch. Legal changes require
 two independently classified observations with matching piece identities.
+Up to eight distinct consecutive readings retain their pieces and any
+trusted marks in order, including across an interruption. A single
+reading may rule out a proposed path but cannot supply another vote.
+Each step can be flipped. A lifted source piece or another preview at
+the promotion target can be compatible with the path. They do not
+choose the promotion. A valid off-path diagram can require confirmation
+even when it lies beyond the two-ply search. A critical ambiguity is
+`e3 Nf6 e4` versus `e4 Nf6`. The final pixels can be identical while
+the player to move differs.
+
+When a conflict is established, matching pieces and a repeated bishop,
+knight, king, queen or rook mark cannot restore the earlier rights.
+An exact trusted mark for the verified pawn move can identify a
+return within the same game. A pawn cannot repeat its move. Otherwise
+read again and supply the known rights. A new section cannot recover
+the missing history. An unobserved cycle with no conflicting evidence
+remains indistinguishable from a pause.
+
 An unchanged layout needs two consecutive clear frames to resume after a
 mismatch. A repeated diagram reached by skipping a ply or after a gap can
 also be backward navigation in a recording. The tracker checks prior

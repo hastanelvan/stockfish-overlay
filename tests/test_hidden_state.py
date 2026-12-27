@@ -115,6 +115,224 @@ class RecordedPositionTests(unittest.TestCase):
         self.assertFalse(tracker.last_position_matches)
         self.assertEqual(tracker.board.move_stack, old.move_stack)
 
+    def test_shortcut_cannot_erase_an_observed_pawn_step_and_change_the_turn(self):
+        for trusted in (False, True):
+            for flip in (False, True):
+                with self.subTest(trusted=trusted, flip=flip):
+                    tracker, game = self.tracked('', trusted=trusted)
+                    game.push_san('e3')
+                    first = render_svg(game, flipped=not flip, lastmove=game.peek())
+                    self.assertIsNone(tracker.observe(first))
+                    tracker.interrupt()
+                    game.push_san('a6')
+                    game.push_san('e4')
+                    image = render_svg(game, flipped=flip)
+                    self.assertIsNone(tracker.observe(image))
+                    result = tracker.observe(image)
+                    self.assertTrue(result.needs_confirmation)
+                    self.assertFalse(result.moves)
+                    self.assertFalse(tracker.last_position_matches)
+                    self.assertEqual(tracker.board.fen(), chess.STARTING_FEN)
+                    self.assertFalse(tracker.black_bottom)
+                    self.assertEqual(game.turn, chess.BLACK)
+                    # Repeating, rotating or losing the marks cannot cure the conflict.
+                    tracker.interrupt()
+                    for _ in range(3):
+                        tracker.observe(render_svg(game, flipped=not flip))
+                        self.assertFalse(tracker.last_position_matches)
+                    self.assertFalse(tracker.board.move_stack)
+                    corrected = tracker.resync(image, turn=game.turn, castling='KQkq')
+                    self.assertEqual(corrected.board_fen(), game.board_fen())
+                    self.assertEqual(corrected.turn, game.turn)
+                    self.assertFalse(corrected.move_stack)
+
+    def test_shortcut_cannot_restore_lost_castling_even_with_matching_final_marks(self):
+        for tail in ('', 'e4', 'e4 a6'):
+            with self.subTest(tail=tail):
+                tracker, game = self.tracked('Nf3 Nf6 g3 g6 Bg2 Bg7')
+                original = game.copy()
+                game.push_san('Rg1')
+                self.assertIsNone(tracker.observe(render_svg(game, lastmove=game.peek())))
+                tracker.interrupt()
+                for san in ('Rg8 Rh1 Rh8 ' + tail).split():
+                    game.push_san(san)
+                self.assertEqual(game.castling_xfen(), 'Qq')
+                image = render_svg(game, flipped=tail == 'e4 a6', lastmove=game.peek() if tail else None)
+                answers = [tracker.observe(image) for _ in range(3)]
+                self.assertTrue(any(answer and answer.needs_confirmation for answer in answers))
+                self.assertFalse(any(answer and answer.moves for answer in answers))
+                self.assertFalse(tracker.last_position_matches)
+                self.assertEqual(tracker.board.move_stack, original.move_stack)
+                self.assertEqual(tracker.board.fen(), original.fen())
+                # The bishop's last move can recur in a longer game. Even
+                # two identical copies cannot establish the old rights.
+                restored = render_svg(original, lastmove=original.peek())
+                for _ in range(3):
+                    notice = tracker.observe(restored)
+                    self.assertFalse(notice and notice.moves)
+                    self.assertFalse(tracker.last_position_matches)
+                self.assertEqual(tracker.board.move_stack, original.move_stack)
+                confirmed = tracker.resync(restored, original.turn, original.castling_xfen())
+                self.assertTrue(tracker.last_position_matches)
+                self.assertEqual(confirmed.castling_xfen(), original.castling_xfen())
+                self.assertFalse(confirmed.move_stack)
+
+    def test_intermediate_marks_must_match_the_first_move_in_the_pair(self):
+        for correct in (False, True):
+            with self.subTest(correct=correct):
+                tracker, game = self.tracked('Nf3 Nf6')
+                original = game.copy()
+                game.push_san('e4')
+                mark = game.peek() if correct else chess.Move.from_uci('g1f3')
+                self.assertIsNone(tracker.observe(render_svg(game, flipped=True, lastmove=mark)))
+                tracker.interrupt()
+                game.push_san('a6')
+                image = render_svg(game, lastmove=game.peek())
+                self.assertIsNone(tracker.observe(image))
+                result = tracker.observe(image)
+                if correct:
+                    self.assertEqual(result.moves, ['e2e4', 'a7a6'])
+                    self.assertEqual(tracker.board.move_stack, game.move_stack)
+                else:
+                    self.assertTrue(result.needs_confirmation)
+                    self.assertFalse(result.moves)
+                    self.assertEqual(tracker.board.move_stack, original.move_stack)
+
+    def test_intermediate_positions_are_ordered_and_never_cast_a_second_vote(self):
+        tracker, game = self.tracked('')
+        game.push_san('e4')
+        middle = render_svg(game)
+        game.push_san('a6')
+        final = render_svg(game)
+        for frame in (final, middle, final):
+            self.assertIsNone(tracker.observe(frame))
+            self.assertFalse(tracker.board.move_stack)
+        self.assertTrue(tracker.observe(final).needs_confirmation)
+        self.assertFalse(tracker.board.move_stack)
+
+    def test_lifting_the_moving_piece_is_neither_a_second_vote_nor_a_conflicting_move(self):
+        for opening, san in (('', 'e4'), ('', 'Nf3'), ('e4 d5', 'exd5'), ('e4 e5 Nf3 Nc6 Bc4 Bc5', 'O-O')):
+            with self.subTest(san=san):
+                tracker, board = self.tracked(opening)
+                before = tracker.board.fen()
+                move = board.parse_san(san)
+                lifted = board.copy()
+                lifted.remove_piece_at(move.from_square)
+                self.assertIsNone(tracker.observe(render_svg(lifted, flipped=True)))
+                board.push(move)
+                final = render_svg(board, lastmove=move)
+                self.assertIsNone(tracker.observe(final))
+                self.assertFalse(tracker.last_position_matches)
+                self.assertEqual(tracker.board.fen(), before)
+                self.assertEqual(tracker.observe(final).moves, [move.uci()])
+                self.assertEqual(tracker.board.move_stack, board.move_stack)
+
+    def test_a_distant_unmarked_position_can_still_disprove_a_shortcut(self):
+        for middle, tail in (('Rg1 Rg8 Rh1', 'Rh8 e4'), ('Rg1 Rg8 e4', 'Rh8 Rh1 a6')):
+            with self.subTest(middle=middle):
+                tracker, game = self.tracked('Nf3 Nf6 g3 g6 Bg2 Bg7')
+                original = game.copy()
+                for san in middle.split():
+                    game.push_san(san)
+                tracker.interrupt()
+                tracker.observe(render_svg(game, flipped=True))
+                tracker.interrupt()
+                for san in tail.split():
+                    game.push_san(san)
+                self.assertEqual(game.castling_xfen(), 'Qq')
+                image = render_svg(game, lastmove=game.peek())
+                self.assertIsNone(tracker.observe(image))
+                self.assertTrue(tracker.observe(image).needs_confirmation)
+                self.assertFalse(tracker.last_position_matches)
+                self.assertEqual(tracker.board.move_stack, original.move_stack)
+
+    def test_one_frame_of_the_original_position_does_not_clear_a_conflict(self):
+        tracker, game = self.tracked('Nf3 Nf6')
+        original = game.copy()
+        game.push_san('e3')
+        tracker.observe(render_svg(game, flipped=True, lastmove=game.peek()))
+        tracker.interrupt()
+        game.push_san('a6')
+        game.push_san('e4')
+        final = render_svg(game)
+        self.assertIsNone(tracker.observe(final))
+        self.assertTrue(tracker.observe(final).needs_confirmation)
+        saved = render_svg(original, lastmove=original.peek())
+        notice = tracker.observe(saved)
+        self.assertTrue(notice.needs_confirmation)
+        self.assertFalse(notice.moves)
+        self.assertFalse(tracker.last_position_matches)
+        self.assertIsNone(tracker.observe(final))
+        self.assertTrue(tracker.observe(final).needs_confirmation)
+        self.assertFalse(tracker.last_position_matches)
+        self.assertEqual(tracker.board.move_stack, original.move_stack)
+        for _ in range(2):
+            tracker.observe(saved)
+            self.assertFalse(tracker.last_position_matches)
+        tracker.resync(saved, original.turn, original.castling_xfen())
+        original.push_san('d4')
+        image = render_svg(original)
+        self.assertIsNone(tracker.observe(image))
+        self.assertEqual(tracker.observe(image).moves, ['d2d4'])
+
+    def test_forward_repetition_of_an_old_mark_never_restores_castling(self):
+        for count in (1, 2, 3):
+            for flip in (False, True):
+                with self.subTest(count=count, flip=flip):
+                    self.check_return_cycle(count, flip)
+
+    def check_return_cycle(self, count, flip):
+        tracker, game = self.tracked('Nf3 Nf6 g3 g6 Bg2 Bg7')
+        original = game.copy()
+        game.push_san('Rg1')
+        tracker.observe(render_svg(game, lastmove=game.peek()))
+        tracker.interrupt()
+        for san in 'Rg8 Rh1 Rh8 Ng1'.split():
+            game.push_san(san)
+        image = render_svg(game, lastmove=game.peek())
+        self.assertIsNone(tracker.observe(image))
+        self.assertTrue(tracker.observe(image).needs_confirmation)
+        tracker.interrupt()
+        for san in 'Bf8 Nf3 Bg7'.split():
+            game.push_san(san)
+        self.assertEqual(game.board_fen(), original.board_fen())
+        self.assertEqual(game.peek(), original.peek())
+        self.assertEqual(game.castling_xfen(), 'Qq')
+        for _ in range(count):
+            notice = tracker.observe(render_svg(game, flipped=flip, lastmove=game.peek()))
+            self.assertFalse(notice and notice.moves)
+            self.assertFalse(tracker.last_position_matches)
+        game.push_san('e4')
+        image = render_svg(game, lastmove=game.peek())
+        self.assertIsNone(tracker.observe(image))
+        self.assertTrue(tracker.observe(image).needs_confirmation)
+        self.assertFalse(tracker.last_position_matches)
+        self.assertEqual(tracker.board.move_stack, original.move_stack)
+        reread = tracker.resync(image, game.turn, game.castling_xfen())
+        self.assertEqual(reread.castling_xfen(), 'Qq')
+        self.assertNotIn(chess.Move.from_uci('e8g8'), reread.legal_moves)
+        self.assertFalse(reread.move_stack)
+
+    def test_reversible_glimpse_prevents_silent_return_to_the_same_bishop_mark(self):
+        tracker, game = self.tracked('Nf3 Nf6 g3 g6 Bg2 Bg7')
+        original = game.copy()
+        game.push_san('Rg1')
+        tracker.observe(render_svg(game, lastmove=game.peek()))
+        tracker.interrupt()
+        for san in 'Rg8 Rh1 Rh8 Ng1 Bf8 Nf3 Bg7'.split():
+            game.push_san(san)
+        restored = render_svg(game, lastmove=game.peek())
+        self.assertEqual(game.board_fen(), original.board_fen())
+        self.assertEqual(game.peek(), original.peek())
+        self.assertEqual(game.castling_xfen(), 'Qq')
+        for _ in range(3):
+            tracker.observe(restored)
+            self.assertFalse(tracker.last_position_matches)
+        self.assertEqual(tracker.board.move_stack, original.move_stack)
+        fresh = tracker.resync(restored)
+        self.assertFalse(fresh.move_stack)
+        self.assertEqual(fresh.castling_xfen(), '-')
+
     def test_a_second_gap_or_flip_cannot_erase_the_only_contradictory_mark(self):
         for reason in ('gap', 'crop', 'flip'):
             for stale in (True, False):

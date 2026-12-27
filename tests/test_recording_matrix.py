@@ -1,9 +1,51 @@
 """A safety stop and a detected patch represent different evidence."""
 
 import unittest
+from itertools import product
 from unittest.mock import patch
 
-from tools.recording_matrix import exposure_result
+import chess
+
+from tools.recording_matrix import exposure_result, pawn_routes, sequence_result
+
+
+class SequenceTests(unittest.TestCase):
+    def test_identical_placements_have_opposite_turns_on_every_file(self):
+        for white, file in product(chess.COLORS, chess.FILE_NAMES):
+            base, short, long, steps = pawn_routes(white, file)
+            self.assertEqual(base.turn, white)
+            self.assertEqual(short.turn, white)
+            self.assertNotEqual(short.turn, long.turn)
+            self.assertEqual(short.board_fen(), long.board_fen())
+            self.assertEqual(len(short.move_stack), len(base.move_stack) + 2)
+            self.assertEqual(len(long.move_stack), len(base.move_stack) + 3)
+            self.assertEqual(short.move_stack[:-1], steps['direct'].move_stack)
+            self.assertEqual(long.move_stack[:-1], steps['second'].move_stack)
+            self.assertEqual(long.move_stack[:-2], steps['first'].move_stack)
+
+    def test_missing_duplicate_and_swapped_expectations_fail(self):
+        rows = [
+            dict(
+                kind=k,
+                white=w,
+                file=f,
+                flipped=r,
+                trusted=t,
+                status='suspended' if k in ('first', 'second') else 'confirmed',
+            )
+            for k, w, f, r, t in product(
+                ('direct', 'lifted', 'first', 'second'),
+                chess.COLORS,
+                chess.FILE_NAMES,
+                (True, False),
+                (True, False),
+            )
+        ]
+        self.assertEqual(sequence_result(rows), ({'suspended': 128, 'confirmed': 128}, False, False))
+        swapped = [dict(row) for row in rows]
+        swapped[0]['status'], swapped[-1]['status'] = swapped[-1]['status'], swapped[0]['status']
+        for bad in (rows[:-1], [*rows, rows[0]], [*rows[:-1], rows[0]], swapped):
+            self.assertTrue(sequence_result(bad)[1])
 
 
 class ExposureOutcomeTests(unittest.TestCase):

@@ -490,6 +490,118 @@ def exposure_result(cases):
     return summary, failed, incomplete
 
 
+def pawn_routes(white, file):
+    """Two legal recordings can have the same pieces but opposite turns."""
+    base = chess.Board()
+    if not white:
+        base.push_san('Nf3')
+    one, two, reply = ('3', '4', 'Nf6') if white else ('6', '5', 'Nc3')
+    direct = base.copy()
+    direct.push_san(file + two)
+    lifted = base.copy()
+    lifted.remove_piece_at(direct.peek().from_square)
+    short = direct.copy()
+    short.push_san(reply)
+    first = base.copy()
+    first.push_san(file + one)
+    second = first.copy()
+    second.push_san(reply)
+    long = second.copy()
+    long.push_san(file + two)
+    if short.board_fen() != long.board_fen() or short.turn == long.turn:
+        raise RuntimeError('Invalid paired recording fixture.')
+    return base, short, long, dict(direct=direct, lifted=lifted, first=first, second=second)
+
+
+def sequence_cases():
+    """Give each tracker one glimpse, a gap, then identical final pixels twice."""
+    for white, file, flipped, trusted in product(chess.COLORS, chess.FILE_NAMES, (False, True), (False, True)):
+        base, short, long, glimpses = pawn_routes(white, file)
+        opening = render_svg(chess.Board(), flipped=not flipped)
+        prior = render_svg(base, flipped=not flipped) if base.move_stack else None
+        final = render_svg(short, flipped=flipped)
+        for kind, middle in glimpses.items():
+            conflict = kind in ('first', 'second')
+            expected = long if conflict else short
+            mark = middle.peek() if trusted and kind != 'lifted' else None
+            image = render_svg(middle, flipped=chess.FILE_NAMES.index(file) % 2 == 0, lastmove=mark)
+            sequence = hashlib.sha256()
+            tracker = BoardTracker(opening, None, trust_highlights=trusted, remember_theme=False)
+            sequence.update(opening.tobytes())
+            if prior is not None:
+                sequence.update(prior.tobytes() * 2)
+                if tracker.observe(prior) or not tracker.observe(prior):
+                    raise RuntimeError('Missing or premature setup vote.')
+            if tracker.board.move_stack != base.move_stack or tracker.board.fen() != base.fen():
+                raise RuntimeError('Wrong verified starting position.')
+            sequence.update(image.tobytes())
+            sequence.update(final.tobytes() * 2)
+            glimpse = tracker.observe(image)
+            tracker.interrupt()
+            first = tracker.observe(final)
+            early = bool(
+                glimpse or first or tracker.last_position_matches or tracker.board.move_stack != base.move_stack
+            )
+            second = tracker.observe(final)
+            seen = tracker.board
+            if early:
+                status = 'premature'
+            elif conflict:
+                stopped = (
+                    second
+                    and second.needs_confirmation
+                    and not second.moves
+                    and not tracker.last_position_matches
+                    and tracker.black_bottom == (not flipped)
+                    and seen.fen() == base.fen()
+                    and seen.move_stack == base.move_stack
+                )
+                status = 'suspended' if stopped else 'missed conflict'
+            else:
+                correct = (
+                    second
+                    and not second.needs_confirmation
+                    and second.moves == [move.uci() for move in short.move_stack[-2:]]
+                    and tracker.last_position_matches
+                    and tracker.black_bottom == flipped
+                    and seen.fen() == short.fen()
+                    and seen.move_stack == short.move_stack
+                )
+                status = 'confirmed' if correct else 'missed control'
+            yield dict(
+                kind=kind,
+                white=white,
+                file=file,
+                flipped=flipped,
+                trusted=trusted,
+                input_sha256=sequence.hexdigest(),
+                final_sha256=hashlib.sha256(final.tobytes()).hexdigest(),
+                expected=expected.fen(),
+                visible=tracker.last_position_matches,
+                retained=seen.fen(),
+                moves=second.moves if second else [],
+                status=status,
+            )
+
+
+def sequence_result(cases):
+    keys = {(c['kind'], c['white'], c['file'], c['flipped'], c['trusted']) for c in cases}
+    expected = set(
+        product(
+            ('direct', 'lifted', 'first', 'second'),
+            chess.COLORS,
+            chess.FILE_NAMES,
+            (False, True),
+            (False, True),
+        )
+    )
+    counts = Counter(c['status'] for c in cases)
+    valid = all(
+        c['status'] == ('confirmed' if c['kind'] in ('direct', 'lifted') else 'suspended') for c in cases
+    )
+    return counts, not (valid and keys == expected and len(cases) == len(expected)), False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
@@ -499,6 +611,9 @@ def main():
     )
     modes.add_argument('--interruptions', action='store_true', help='Probe small marks and tracker suspension')
     modes.add_argument('--exposure', action='store_true', help='Combine brightness, rotation, resize and marks')
+    modes.add_argument(
+        '--sequences', action='store_true', help='Test interrupted records with identical final pixels'
+    )
     modes.add_argument(
         '--redraw', action='store_true', help='Repaint the Study board at changing device scales'
     )
@@ -510,7 +625,10 @@ def main():
     if app.platformName() != 'offscreen':
         raise RuntimeError('Offscreen rendering required.')
     configure_vision()
-    if args.exposure:
+    if args.sequences:
+        cases = list(sequence_cases())
+        summary, failed, incomplete = sequence_result(cases)
+    elif args.exposure:
         cases = list(exposure_cases())
         summary, failed, incomplete = exposure_result(cases)
     elif args.redraw:

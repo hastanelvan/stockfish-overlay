@@ -22,6 +22,8 @@ REFERENCE_MARK = b'Stockfish Overlay: orientation-checked standard reference v2'
 # In the weighted 24x24 feature distance, gaps smaller than this require
 # additional evidence. A same-color match can use the detailed outline.
 _SMALL_GAP = .012
+_MARK_CONFLICT = 'Last-move marks conflict with the recording. Check the position and read again.'
+_PATH_CONFLICT = 'An intermediate position conflicts with the move sequence. Check the recording and read again.'
 
 
 class CalibrationError(ValueError):
@@ -849,14 +851,16 @@ class BoardTracker:
             errors.append(best)
         return tuple(symbols), errors
 
-    def _placement(self, reading, *, reverse=False):
-        symbols, errors = reading
-        if reverse:
-            symbols = symbols[::-1]
+    def _piece_board(self, symbols):
         board = chess.Board(None)
         for i, symbol in enumerate(symbols):
             if symbol:
                 board.set_piece_at(self.square_at(i), chess.Piece.from_symbol(symbol))
+        return board
+
+    def _placement(self, reading, *, reverse=False):
+        symbols, errors = reading
+        board = self._piece_board(symbols[::-1] if reverse else symbols)
         if board.occupied.bit_count() == 32 and not possible_pawn_origins(board):
             raise OrientationError('Orientation uncertain. Choose the bottom side.')
         for turn in (chess.WHITE, chess.BLACK):
@@ -933,46 +937,110 @@ class BoardTracker:
     def _marks(self, image):
         return self._highlighted_cells(image) if self.trust_highlights else None
 
-    def _candidate_marks(self, symbols):
-        # A gap cancels a vote, but does not make its contrary evidence
-        # disappear. A board flip reverses both the pieces and the indices.
-        for layout, cells in self._pending_marks:
-            if layout == symbols:
-                yield cells
-            elif layout == symbols[::-1]:
-                yield tuple(63 - i for i in cells)
+    def _alternative(self, layout, *, returning):
+        """A plausible intervening diagram can lie outside our two-ply search."""
+        if self._possible_rewind and self._earlier_layout(layout, (False, True)):
+            return False  # The separate rewind guard requires a return to the verified board.
+        for symbols in (layout, layout[::-1]):
+            other = self._piece_board(symbols)
+            if returning and (
+                other.pawns != self.board.pawns or other.occupied.bit_count() != self.board.occupied.bit_count()
+            ):
+                # Captured material and advanced pawns cannot come back in a
+                # forward game. A return here is a rewind or a transient frame.
+                continue
+            for turn in chess.COLORS:
+                other.turn = turn
+                if valid_diagram(other):
+                    return True
+        return False
 
-    def _marks_agree(self, board, orientation, *observations):
-        """Trusted marks may veto a transition. They never create a move."""
+    @classmethod
+    def _path_step(cls, path, layout):
+        for step, position in enumerate(path):
+            for side in (False, True):
+                if cls._matches(position, layout, side):
+                    return step, side, position
+                if step and position.peek().promotion:
+                    # The picker can briefly preview other promotion choices.
+                    # Only the target piece may differ. Neither preview counts
+                    # towards the two identical final readings.
+                    square = position.peek().to_square
+                    index = chess.square_mirror(square)
+                    symbol = layout[63 - index if side else index]
+                    if symbol and symbol in ('qrbn' if position.turn else 'QRBN'):
+                        preview = position.copy(stack=False)
+                        preview.set_piece_at(square, chess.Piece.from_symbol(symbol))
+                        if cls._matches(preview, layout, side):
+                            return step, side, preview
+            if step + 1 < len(path):
+                # A dragged piece may be absent from its square. Treat only
+                # that exact missing source as a preview of the proposed ply.
+                lifted = position.copy(stack=False)
+                lifted.remove_piece_at(path[step + 1].peek().from_square)
+                for side in (False, True):
+                    if cls._matches(lifted, layout, side):
+                        return step, side, lifted
+        return None
+
+    def _expected_mark(self, board, move):
+        # A promotion can resemble a move by the resulting piece. Only
+        # the endpoints are evidence from the ink.
         expected = board.peek() if board.move_stack else self._initial_mark
-        confirmed = False
-        for cells in observations:
-            move = self._move_from_marks(cells, board, orientation)
-            if move is not None:
-                # A promotion can also look like a move by the resulting
-                # piece. Only the two endpoints are evidence from the ink.
-                if (expected is None or move.from_square != expected.from_square
-                        or move.to_square != expected.to_square):
-                    return False
-                confirmed = True
-        # Fading marks cannot restore a rejected shortcut. Either return
-        # to the verified frame or deliberately start a new section.
-        return not self._mark_conflict or (board is self.board and confirmed)
+        return expected is not None and (
+            move.from_square == expected.from_square and move.to_square == expected.to_square
+        )
 
-    def reject_marks(self):
+    def _path_error(self, board, moves, symbols, orientation, marks):
+        """One glimpse may veto a shortcut. It never confirms an extra move."""
+        last = self._move_from_marks(marks, board, orientation)
+        if last:
+            if not self._expected_mark(board, last):
+                return _MARK_CONFLICT
+            if board is self.board and board.piece_type_at(last.to_square) == chess.PAWN:
+                # A pawn cannot repeat the same push after a hidden cycle.
+                # Returning rooks, kings and other pieces could repeat their
+                # old marks while silently losing castling or draw rights.
+                return None
+        if self._conflict:
+            return self._conflict
+        if not self._pending_frames or self._pending_frames == [(symbols, marks)]:
+            return None
+
+        path = [self.board]
+        if len(moves) == 2:
+            middle = board.copy(stack=2)
+            middle.pop()
+            path.append(middle)
+        if moves:
+            path.append(board)
+
+        reached = 0
+        for layout, cells in self._pending_frames:
+            match = self._path_step(path, layout)
+            if match is None:
+                if self._alternative(layout, returning=not moves):
+                    return _PATH_CONFLICT
+                continue
+            step, side, visible = match
+            if step < reached:
+                return _PATH_CONFLICT
+            move = self._move_from_marks(cells, visible, side)
+            if move and not self._expected_mark(path[step], move):
+                return _MARK_CONFLICT
+            reached = step
+        return None
+
+    def reject_marks(self, reason=_MARK_CONFLICT):
         """Keep the verified game, but do not reuse it on placement alone."""
         self.interrupt()
-        self._pending_marks.clear()
-        self._mark_conflict = True
+        self._pending_frames.clear()
+        self._conflict = reason
 
-    def _confirm_marks(self, image):
-        self.reject_marks()
+    def _confirm_evidence(self, image, reason):
+        self.reject_marks(reason)
         self._rejected_frame = image.copy()
-        return Recognition(
-            self.board.copy(), [],
-            'Last-move marks conflict with the recording. Return to the verified position or read again.',
-            needs_confirmation=True,
-        )
+        return Recognition(self.board.copy(), [], reason, needs_confirmation=True)
 
     def _adopt(self, board, image, turn, castling, en_passant, features):
         standard = board.board_fen() == chess.STARTING_BOARD_FEN
@@ -1037,8 +1105,8 @@ class BoardTracker:
         self.ep_options = possible_ep_targets(board) if unknown_ep else ()
         self.board = board
         self._initial_mark = last_move
-        self._mark_conflict = False
-        self._pending_marks = set()
+        self._conflict = None
+        self._pending_frames = []
         self._interrupted = False
         self._possible_rewind = False
         self._confirmed_frame = self._rejected_frame = None
@@ -1067,7 +1135,7 @@ class BoardTracker:
             return False
         sides = (False, True) if self.auto_orientation else (self.black_bottom,)
         return any(self._matches(self.board, symbols, side)
-                   and self._marks_agree(self.board, side, self._marks(image)) for side in sides)
+                   and not self._path_error(self.board, (), symbols, side, self._marks(image)) for side in sides)
 
     def resync(self, image, turn=None, castling=None, *, en_passant=None):
         """Rebuild from visible pieces and any available last-move evidence."""
@@ -1088,11 +1156,11 @@ class BoardTracker:
                 except CalibrationError:
                     continue
                 if (visible.board_fen() == self.board.board_fen()
-                        and self._marks_agree(self.board, self.black_bottom ^ flip, self._marks(image))):
+                        and not self._path_error(self.board, (), reading[0], self.black_bottom ^ flip, self._marks(image))):
                     self.set_orientation(self.black_bottom ^ flip, automatic=self.auto_orientation)
                     self._verified_pieces = samples
-                    self._mark_conflict = False
-                    self._pending_marks.clear()
+                    self._conflict = None
+                    self._pending_frames.clear()
                     self.last_position_matches = True
                     return self.board.copy()
         if self.auto_orientation:
@@ -1163,7 +1231,8 @@ class BoardTracker:
         """
         if self._confirmed_frame is not None and np.array_equal(image, self._confirmed_frame):
             self._interrupted = self._possible_rewind = False
-            self._pending_marks.clear()
+            self._conflict = None
+            self._pending_frames.clear()
             return None
         if self._rejected_frame is not None and np.array_equal(image, self._rejected_frame):
             return None
@@ -1190,24 +1259,26 @@ class BoardTracker:
         matched_before = self.last_position_matches
         self.last_position_matches = self._matches(self.board, symbols, self.black_bottom)
         if self.last_position_matches:
-            if not self._marks_agree(self.board, self.black_bottom, self._marks(image)):
-                return self._confirm_marks(image)
-            self._mark_conflict = False
+            error = self._path_error(self.board, (), symbols, self.black_bottom, self._marks(image))
+            if error:
+                return self._confirm_evidence(image, error)
             self._confirmed_frame = image.copy()
             self._verified_pieces = samples
             if matched_before:
+                self._conflict = None
                 self._interrupted = self._possible_rewind = False
-                self._pending_marks.clear()
+                self._pending_frames.clear()
             self.streak = 0
             self.last_candidate = None
             self.missed = 0
             return None
         marks = self._marks(image)
-        if marks:
-            self._pending_marks.add((symbols, marks))
+        observation = symbols, marks
+        if not self._pending_frames or self._pending_frames[-1] != observation:
+            self._pending_frames.append(observation)
             # Bound memory even on a continuously changing, unverified source.
-            if len(self._pending_marks) > 8:
-                return self._confirm_marks(image)
+            if len(self._pending_frames) > 8:
+                return self._confirm_evidence(image, _PATH_CONFLICT)
         if symbols != self.last_candidate:
             self.last_candidate = symbols
             self.streak = 1
@@ -1275,8 +1346,9 @@ class BoardTracker:
                 self._rejected_frame = image.copy()
             return Recognition(self.board.copy(), [], 'Image unclear. Waiting for the pieces to settle.')
         _, moves, candidate, orientation = best
-        if not self._marks_agree(candidate, orientation, *self._candidate_marks(symbols)):
-            return self._confirm_marks(image)
+        error = self._path_error(candidate, moves, symbols, orientation, marks)
+        if error:
+            return self._confirm_evidence(image, error)
         # Preserve an uninterrupted repetition observed one ply at a time.
         # A skipped pair or an interruption removes that continuity evidence.
         if moves and (
@@ -1285,8 +1357,8 @@ class BoardTracker:
         ):
             return self._confirm_rewind(image)
         self.board, self.black_bottom = candidate, orientation
-        self._mark_conflict = False
-        self._pending_marks.clear()
+        self._conflict = None
+        self._pending_frames.clear()
         self._interrupted = self._possible_rewind = False
         self._confirmed_frame = image.copy()
         self._verified_pieces = samples

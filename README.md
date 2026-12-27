@@ -151,8 +151,12 @@ source. The study window above never needs access to another application.
   suspends suggestions. If recognition remains uncertain, clear the board
   area, correct the bottom side or use **Read again and resume** with the
   known turn and castling rights. Only enable last-move highlights for a
-  source that reliably marks the actual move. Conflicting marks pause
-  analysis. Return to the verified position or read the new one again.
+  source that reliably marks the actual move. A conflicting mark or
+  intermediate diagram pauses analysis. Check the recording, enter
+  the known turn, castling and en passant information and read again.
+  The same pieces and last move can recur after a rook lost castling
+  rights. A reliable mark for the original pawn move can confirm a
+  return because that pawn cannot make the same move twice.
   If a correction contradicts trusted marks, the app clears the rejected
   fields and waits for **Read again and resume**. Check the recording
   first. Returning a king or rook home cannot restore castling rights.
@@ -169,8 +173,10 @@ source. The study window above never needs access to another application.
   open **Correct or reread the position**. Enter the square the pawn crossed
   (for example, `d6` after Black played `d7–d5`), or `-` if the right has
   expired. Select **Read again and resume**. If the last move is unknown,
-  use the recording or a complete FEN before continuing. An unmarked
-  return to the same layout cannot reveal moves played out of sight.
+  use the recording or a complete FEN before continuing. Tracking
+  can catch up by at most two half-moves. Hidden moves, including
+  cycles that return to the same layout, can leave no visible evidence.
+  Import the PGN to replay the exact game.
 - Practice uses the selected strength and optional **Human-like moves**.
   The green recommendation may differ from the highest-scored variation.
   **Game history** records both sides even when suggestions are restricted to
