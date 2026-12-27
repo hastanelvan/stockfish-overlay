@@ -34,6 +34,7 @@ _MIN_CONTRAST = 9
 _CORNER_CHANGE = 15
 _MARK_CONFLICT = 'Last-move marks conflict with the recording. Check the position and read again.'
 _PATH_CONFLICT = 'An intermediate position conflicts with the move sequence. Check the recording and read again.'
+_BAD_RIGHTS = 'Castling rights must follow KQkq order. Omit lost rights or enter - for none.'
 
 
 class CalibrationError(ValueError):
@@ -93,6 +94,9 @@ class BoardTracker:
     def __init__(self, image: np.ndarray, black_bottom: bool | None = False, *, turn=None,
                  castling=None, en_passant=None, templates=None, profile_path=None, trust_highlights=True, remember_theme=True,
                  _reference=False):
+        # An invalid answer cannot be resolved by changing orientation or theme.
+        if castling is not None and not valid_castling(castling):
+            raise CalibrationError(_BAD_RIGHTS)
         self.auto_orientation = black_bottom is None
         self.trust_highlights = trust_highlights
         self.black_bottom = bool(black_bottom)
@@ -132,8 +136,6 @@ class BoardTracker:
                         if not placement.is_valid():
                             continue
                     if castling:
-                        if not valid_castling(castling):
-                            raise CalibrationError('Castling rights must use KQkq or -.')
                         placement.set_castling_fen(castling)
                         if not placement.is_valid():
                             continue
@@ -1122,12 +1124,12 @@ class BoardTracker:
         if castling is None:
             castling = 'KQkq' if standard else '-'
         if not valid_castling(castling):
-            raise CalibrationError('Castling rights must use KQkq or -.')
+            raise CalibrationError(_BAD_RIGHTS)
         board.ep_square = None
         try:
             board.set_castling_fen(castling)
         except ValueError as exc:
-            raise CalibrationError('Castling rights must use KQkq or -.') from exc
+            raise CalibrationError(_BAD_RIGHTS) from exc
         last_piece = board.piece_at(last_move.to_square) if last_move else None
         assumed = False
         if en_passant not in (None, '-'):

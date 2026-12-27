@@ -741,6 +741,115 @@ class TrackingGapTests(unittest.TestCase):
         self.assertTrue(window.close())
         self.assertIsNone(window.engine_session.engine)
 
+    def knight_cycles(self, count):
+        for move in ('Nf3', 'Nf6', 'Ng1', 'Ng8') * count:
+            self.board.push_san(move)
+            self.sample(2)
+        self.assertEqual(self.window.tracker.board.fen(), self.board.fen())
+
+    def test_blank_read_keeps_a_fivefold_draw_when_history_reopens(self):
+        self.knight_cycles(3)
+        window = self.window
+        saved = window.history.path.read_bytes()
+        window.recovery_panel.setChecked(True)
+        self.assertTrue(window.resync_button.isEnabled())
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)) as capture:
+            window.resync_button.click()
+        capture.assert_called_once_with()
+        self.assertFalse(window.last_capture_ok)
+        self.sample(2)
+        self.assertTrue(window.last_capture_ok)
+        self.assertEqual(window.history.path.read_bytes(), saved)
+        self.knight_cycles(1)
+        self.assertTrue(window.tracker.board.is_fivefold_repetition())
+        reopened = open_study(window.history.path)
+        reopened.select(len(reopened.games) - 1)
+        reopened.end()
+        self.assertEqual(reopened.fen, self.board.fen())
+        self.assertTrue(reopened.board.is_fivefold_repetition())
+        self.assertEqual(reopened.board.move_stack, self.board.move_stack)
+        self.assertEqual(len(reopened.games), 1)
+
+    def test_delayed_blank_read_only_resumes_the_verified_game(self):
+        self.knight_cycles(1)
+        window = self.window
+        self.now += 60
+        window.resync_position()
+        self.assertTrue(window.resync_retry)
+        self.assertFalse(window.last_capture_ok)
+        self.assertIsNone(window.history.last_position)
+        self.relocalize()
+        self.sample(3)
+        self.assertFalse(window.resync_retry)
+        self.assertTrue(window.last_capture_ok)
+        self.board.push_san('d4')
+        self.sample(2)
+        self.assertEqual(window.history.text, '1. Nf3 Nf6 2. Ng1 Ng8 3. d4')
+
+    def failed_then_blank(self, rights, *, missing):
+        self.knight_cycles(1)
+        window = self.window
+        saved = window.history.path.read_bytes()
+        window.castling.setText(rights)
+        if missing:
+            with patch.object(window, '_screenshot', side_effect=ValueError('Simulated frame loss.')):
+                window.resync_position()
+        else:
+            with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+                window.resync_position()
+        self.assertTrue(window.resync_retry)
+        self.assertFalse(window.last_capture_ok)
+        self.assertIsNone(window.history.last_position)
+        self.assertEqual(window.history.path.read_bytes(), saved)
+        window.castling.clear()
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_position()
+        self.sample(2)
+        self.assertTrue(window.last_capture_ok)
+        self.assertEqual(window.tracker.board.move_stack, self.board.move_stack)
+        self.board.push_san('e4')
+        self.sample(2)
+        self.assertEqual(window.history.text, '1. Nf3 Nf6 2. Ng1 Ng8 3. e4')
+
+    def test_a_failed_capture_does_not_commit_explicit_rights(self):
+        self.failed_then_blank('KQkq', missing=True)
+
+    def test_rejected_rights_do_not_commit_a_reset(self):
+        self.failed_then_blank('QK', missing=False)
+
+    def test_invalid_rights_report_syntax_instead_of_uncertain_orientation(self):
+        window = self.window
+        before = self.starts.call_count
+        window.castling.setText('QK')
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_position()
+        self.assertIn('Castling rights', window.status.text())
+        window.language.toggle_button.click()
+        self.assertIn('Rok hakları', window.status.text())
+        self.assertFalse(window.last_capture_ok)
+        self.assertEqual(self.starts.call_count, before)
+
+    def test_explicit_identical_rights_start_a_fresh_game_even_after_a_blank_read(self):
+        self.knight_cycles(1)
+        window = self.window
+        window.castling.setText('KQkq')
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_position()
+            window.resync_position()
+        self.sample(2)
+        self.assertTrue(window.last_capture_ok)
+        self.assertFalse(window.tracker.board.move_stack)
+        self.board = chess.Board()
+        self.board.push_san('d4')
+        self.sample(2)
+        self.assertEqual(window.history.text, f'1. Nf3 Nf6 2. Ng1 Ng8\n\nFEN: {chess.STARTING_FEN}\n1. d4')
+        reopened = open_study(window.history.path)
+        self.assertEqual(len(reopened.games), 2)
+        reopened.select(1)
+        reopened.end()
+        self.assertEqual(reopened.board.move_stack, self.board.move_stack)
+        self.assertFalse(reopened.board.is_repetition(2))
+
     def test_short_jitter_preserves_a_continuous_repetition(self):
         for san in ('Nf3', 'Nf6', 'Ng1', 'Ng8'):
             self.board.push_san(san)

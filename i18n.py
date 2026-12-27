@@ -370,7 +370,7 @@ TURKISH = {
     '{}: unclear piece color. Retrying.': '{}: taş rengi belirsiz; yeniden deneniyor.',
     '{}: piece not recognized. Read the board again.': '{}: taş net tanınamadı; yeniden okut.',
     'Invalid position. Check board orientation and piece theme.': 'Tanınan konum geçerli değil. Tahta yönünü ve taş temasını kontrol et.',
-    'Castling rights must use KQkq or -.': 'Rok hakları KQkq veya - olmalı.',
+    'Castling rights must follow KQkq order. Omit lost rights or enter - for none.': 'Rok haklarını KQkq sırasına göre yaz. Yalnızca kalanları belirt. Hiçbiri kalmadıysa - gir.',
     'Invalid position. Check the side to move and the image.': 'Tanınan konum geçerli değil. Hamle sırasını ve görüntüyü kontrol et.',
     'Position mismatch. Check for animation or recognition errors.': 'Pozisyon eşleşmedi; animasyon ya da algılama hatası. Tahtayı kontrol et.',
     'Image unclear. Waiting for the pieces to settle.': 'Görüntü belirsiz; taşların netleşmesi bekleniyor.',

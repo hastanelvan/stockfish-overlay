@@ -466,6 +466,7 @@ class AutoWindow(QMainWindow):
         self.corrections_pending = True
 
     def block_correction(self, message):
+        self.history.end_section()
         if self.tracker:
             # A blank manual read after a conflict cannot prove that a
             # visually identical position kept its turn, rights or stack.
@@ -522,6 +523,7 @@ class AutoWindow(QMainWindow):
             return
         turn, rights, ep = self.correction_values()
         tracker = self.tracker
+        previous = tracker.board if tracker is not None else None
         if tracker is not None:
             try:
                 tracker.resync(image, turn, rights, en_passant=ep)
@@ -561,9 +563,12 @@ class AutoWindow(QMainWindow):
             self.opening_rights_pending = False
         self.retry_target = None
         self.retry_answers = None
-        if self.resync_retry or not self.history.matches_position(self.tracker.board):
+        if self.resync_retry and self.tracker.board is previous and (turn, rights, ep) == (None, None, None):
+            # Only a view change retains the tracker board and its verified stack.
+            self.history.resume(previous)
+        elif self.resync_retry or not self.history.matches_position(self.tracker.board):
             # Even a section with no moves can interrupt the preceding game.
-            self.history.last_position = None
+            self.history.end_section()
         if self.tracker.turn_assumed or self.tracker.ep_options:
             # Even an automatic question with empty fields can receive
             # an answer after the recording has moved on.
@@ -584,9 +589,9 @@ class AutoWindow(QMainWindow):
             # Snapshot even blank answers before capture. Automatic retries
             # cannot submit later edits, including after a missing frame.
             self.retry_answers = self.correction_values()
-            # Requesting a reset ends continuity even when capture fails.
-            # Keep the saved section and the last verified position intact.
-            self.history.last_position = None
+            # A failed capture or invalid answer has not reset the game.
+            # Decide continuity only when a read succeeds or is vetoed.
+            self.history.pause()
             if self.expire_capture_gap():
                 self.remember_retry()
                 return

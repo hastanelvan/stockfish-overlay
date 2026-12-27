@@ -10,9 +10,28 @@ from storage import atomic_write
 class GameHistory:
     def __init__(self):
         self.text = ''
-        self.last_position = None
+        self.end_section()
         self.path = None
         self.unsaved = False
+
+    def end_section(self):
+        self.last_position = None
+        self._paused = None
+
+    def pause(self):
+        """Suspend appending until a reread has a usable image and valid answers."""
+        if self.last_position is not None:
+            self._paused = self.last_position
+            self.last_position = None
+
+    def resume(self, board):
+        """Resume a verified stack, never just a visually identical diagram."""
+        previous = self._paused
+        self._paused = None
+        if (previous is not None and previous.move_stack == board.move_stack
+                and previous.root().fen(en_passant='fen') == board.root().fen(en_passant='fen')
+                and previous.fen(en_passant='fen') == board.fen(en_passant='fen')):
+            self.last_position = previous
 
     def matches_position(self, board):
         # The first four FEN fields include legal en passant and castling rights.
@@ -64,6 +83,7 @@ class GameHistory:
                 text += ' '
             text += prefix + before.san_and_push(move)
         self.text = text
+        self._paused = None
         self.last_position = before
         if self.path is None:
             stamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
