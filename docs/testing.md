@@ -104,70 +104,18 @@ settings and unrelated files, including data in similarly named directories.
 
 ## Isolated stability workload
 
-**Skipped for this qualification at the owner's request.** The
-24-hour commands below document the historical procedure. Do not run
-them as part of the current campaign. Preserve evidence from the
-shorter, already scheduled checks on earlier builds.
+Long-duration soak, endurance and stress tests are optional research
+only. The owner removed them from release acceptance on 27 December
+2026. The 24-hour test was skipped at the owner's request. Do not
+restart cancelled runs or schedule replacements.
 
-Use an immutable checkout or archive and a dedicated local environment containing
-the runtime pins and psutil. `tools/stability.py` forces Qt offscreen and replaces
-the capture method with a synthetic canvas. It verifies the initial position, three
-legal plies, history on disk, occlusion, flip, movement, resizing, recovery and child
-exit on every cycle. Tracking remains active between cycles. Raw JSONL records separate
-parent and engine resource samples. Only count completed cycles and actual elapsed
-time after checking the process exit, the final closed record and the diagnostic log.
-For new runs require `child_pid_matched` in every active or ready row. Each
-sample must have exactly one direct child with the PID reported by the UCI
-transport. The drivers in the `51330ea` companion predate this check.
-An interrupted or short run cannot meet a 24-hour gate. Both drivers
-sample the monotonic clock on the Qt event loop every two seconds. They
-record the largest gap and fail on any unobserved interval above 15 seconds,
-including a delayed final wake. This is a continuity check for the workload.
-It does not diagnose which process or host event caused a gap.
-Both workloads reuse a single timer and event loop for polling. Creating a
-new timed connection on each wait retained allocations in the test driver.
-Late observations, nested waits and premature timer exits invalidate a run.
-Compare private bytes and resident memory separately on Windows. Keep idle
-and active measurements and engine samples distinct. The release workload
-does not force garbage collection or enable allocation tracing.
+Keep the historical [interruption evidence](evidence/interrupted-runs.json)
+and [allocation observations](evidence/binding-allocations.json).
+The [engineering log](engineering-log.md#27-december--owner-requested-stop)
+records the four cancellations. The previous procedure is available
+in `fca8322`. The drivers remain in the repository for reproducibility.
 
-```powershell
-$priorPath = $env:PYTHONPATH
-try {
-    $env:PYTHONPATH = "$qa/Lib/site-packages"
-    & $py -B -u tools/stability.py --engine $env:STOCKFISH_TEST_ENGINE --commit (git rev-parse HEAD) --seconds 86400 --interval 60 --output "$out/soak" *> "$out/soak.log"
-    if ($LASTEXITCODE) { throw 'Check soak.log and soak/measurements.jsonl' }
-} finally {
-    $env:PYTHONPATH = $priorPath
-}
-```
-
-For the portable workloads first verify the [Windows package](windows.md)
-and extract its contents into a new directory. Run tools from the matching
-source companion. Set `$portable` to the directory containing `runtime`.
-Use the full lower-case `$revision` and `$inventory` values in a trusted
-independent build record. The latter is the SHA-256 of the portable
-`SHA256SUMS`, distinct from the ZIP digest. Verify the ZIP before running
-its Python interpreter. Its internal checks cannot establish initial trust.
-
-The tracking workload substitutes synthetic frames for every screen read.
-Study exercises navigation, three candidate lines, repeated engine launches,
-flip, save and reopen, pause and shutdown. Both use the packaged application
-and its engine with a separate psutil 7.2.2 measurement wheel. Both bypass
-the native launcher. Use an isolated machine with a fresh output folder.
-
-```powershell
-$run = "$portable/runtime/python.exe"
-foreach ($mode in @('tracking', 'study')) {
-    & $run -I -S -B -u -X utf8 tools/portable_stability.py $mode --instrument "$qa/Lib/site-packages" --commit $revision --inventory $inventory --seconds 86400 --interval 120 --evidence "$out/$mode" *> "$out/$mode.log"
-    if ($LASTEXITCODE) { throw "Check $mode.log and $mode/measurements.jsonl" }
-}
-```
-
-Each of these sequential examples requests 24 hours. Check the exit status
-and final inventory and import verification in each log. Compare requested
-and observed time, continuity, active engine identity and cycle counts.
-Require zero children after every stop, pause and close. Tracking ends
-with a `closed` observation. Study also writes a `complete` observation.
-Keep the artifact hashes and logs separately. Time from different builds
-or simultaneous runs cannot be added together.
+For release review use bounded checks of worker ownership, engine
+timeouts, cancellation, interruption recovery, stale response rejection
+and shutdown. Report any observed leak or unresolved failure. Retain
+separate records for different revisions and workloads.

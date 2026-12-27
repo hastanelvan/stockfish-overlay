@@ -2194,3 +2194,37 @@ The last wording change passed six focused checks on 3.15. Ruff
 reported no issues in the six updated files. No prior history file
 was rewritten. A previously split game cannot be reconstructed
 reliably from just its final FEN.
+
+## 27 December · owner-requested stop
+
+At 16:38 UTC the four previously active tests stopped at the owner's
+request. Each test process exited with code −1. The two tracking
+engines exited with code 0 when their pipes closed. Neither Study
+process had a child at cancellation. The following figures are the last
+recorded observations. All four runs are incomplete.
+
+| Revision | Workload | Last cycle | Last observation | Measurement log SHA-256 |
+| --- | --- | ---: | --- | --- |
+| `51330ea` | Tracking | 448 | stopped | `d795fcdd8ed864f73db8c7bbd3920e18f958b79b9f69c6c45f615c152ceeb6d8` |
+| `51330ea` | Study | 343 | paused | `a40b152a85f4095ce52f2573264c0a02721f9aa32a78d08573dd0ed84f3a113d` |
+| `f40ec69` | Tracking | 295 | stopped | `643a9549c6e827d0b3b20b04d8cf4e84e9cfa8427737a236889a8ea11bdc1f2a` |
+| `f40ec69` | Study | 232 | paused | `e1148907b6fc77098f2ad5103bd415662f5e03bc86a3c39421429088e1676823` |
+
+The private copy is under
+`%LOCALAPPDATA%\StockfishOverlay\review\cancelled-20261227-163851-944164b8`.
+Original logs and the `owner-stop-04` receipts remain in the scratch
+directory. The 24-hour endurance test was skipped at the owner's
+request. All long-duration soak and stress requirements are retired.
+This decision supersedes earlier scheduling and acceptance notes.
+Do not restart these runs.
+
+**Recovery point.** `0b4016a` contains the latest code and `fca8322`
+records its review. The [rc.8 package](evidence/hold-a4198fa.json)
+predates that correction and remains on hold. A scratch filter found
+seven additional marks among 34 missed examples, but its fast version
+flagged 720 clean images in a set of 4,176. It was excluded. Preserve
+`fine-4176-02.json`, `salience-a4198fa-01` and the independent
+`review-glyph-bd9fcaa547384e38ae630480c1e46cde` baseline separately.
+Only the launcher experiment reached rc.9 metadata. No rc.9 package,
+new release qualification or publication followed. Testing stopped
+on instruction. This checkpoint changes documentation only.

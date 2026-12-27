@@ -15,10 +15,13 @@ Turkish wording adjustment, followed by six targeted language and retry
 checks on 3.15. Independent review checked both failed capture and
 invalid input. Repeat all seven history scenarios on the next private build.
 
-**24-hour endurance test · SKIPPED at the owner's request.** No
-86,400-second test was active at the 08:36 UTC check. Do not start one.
-Keep the logs for the separate shorter runs on older revisions. Their
-durations cannot be combined.
+**Stopped at the owner's request on 27 December 2026.** Long-duration
+soak, endurance and stress tests are excluded from release requirements.
+The 24-hour test was skipped at the owner's request. The four separate
+runs on `51330ea` and `f40ec69` were cancelled. Do not restart them.
+See the [preserved evidence](engineering-log.md#27-december--owner-requested-stop).
+The last code checkpoint is `0b4016a`. The experimental image filter
+and launcher preflight stayed outside the checkout. There is no rc.9 package.
 
 ## Resume here
 
@@ -62,15 +65,11 @@ is preserved at `7b7f6cc` in Git.
    [compressed image](benchmarks.md#compressed-diagrams), visual,
    engine and resource checks. Compare against matched inputs.
    Recognition still misses some small obstructions.
-2. Finish the four pre-existing tracking and Study runs on `51330ea`
-   and `f40ec69`. Check each exit, continuity, process cleanup and
-   memory trend independently. Preserve [earlier interruptions](evidence/interrupted-runs.json)
-   and the [allocation probes](evidence/binding-allocations.json).
-3. Use a disposable Windows environment for [native acceptance](windows.md#disposable-windows-acceptance).
+2. Use a disposable Windows environment for [native acceptance](windows.md#disposable-windows-acceptance).
    Test display changes, focus, keyboard access, installation, upgrade,
    rollback and uninstall. Offscreen tests cannot establish those results.
-4. Keep the [Qt source patch](../SECURITY.md) and review the remaining
+3. Keep the [Qt source patch](../SECURITY.md) and review the remaining
    dependency and [redistribution obligations](../THIRD_PARTY_NOTICES.md).
    The private build is unsigned. Signing would require fresh checks.
-5. Hosted CI that needs a push, publication, integration, tags and
+4. Hosted CI that needs a push, publication, integration, tags and
    releases require separate authorization.

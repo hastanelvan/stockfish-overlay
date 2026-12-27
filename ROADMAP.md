@@ -21,7 +21,10 @@ after extraction. Compare the packaged recognizer against the
 the [paired recordings](docs/evidence/sequence-check-c925eae.json),
 verify the embedded engine and inspect visual output. Physical Windows desktop,
 installer lifecycle, security and redistribution checks remain open.
-The 24-hour endurance test was skipped at the owner's request.
+The owner removed all mandatory long-duration soak, endurance and
+stress tests from release acceptance. The 24-hour test was skipped
+at the owner's request. Preserve the four cancelled runs as partial
+evidence and do not restart them.
 
 | Phase | Acceptance gate |
 | --- | --- |
@@ -39,7 +42,7 @@ The 24-hour endurance test was skipped at the owner's request.
 | 11 · Study | Import and export FEN and PGN, replay saved history, navigate, explore legal moves, inspect variations and adjust resources offline. |
 | 12 · Security and licenses | Review inputs, dependency records, third-party notices, source obligations, temporary files, workflows and provenance. Block distribution on unresolved obligations. |
 | 13 · Windows delivery | Build and verify local portable and installer artifacts. Exercise clean install, upgrade, interruption, reinstall and uninstall in a disposable Windows environment. |
-| 14 · QA | Repeat the supported interpreter matrix, negative fixtures, engine integration, visual checks and independent review. Target 90% critical logic coverage. The 24-hour endurance test was skipped at the owner's request. |
+| 14 · QA | Check supported interpreters, negative fixtures, engine integration, bounded resource cleanup and visual behavior. Obtain independent review. Target 90% critical logic coverage. |
 | 15 · Release | Reconcile documentation with artifacts, checksums, measurements and open risks. Prepare local commits only. Report each unverified gate. |
 
 Measurements precede optimization. Study and presentation depend on the state and engine contracts.
