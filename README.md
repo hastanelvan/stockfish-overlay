@@ -9,7 +9,7 @@ Windows chessboard. Compare up to three Stockfish lines, follow their scores
 and save the position you want to revisit. The study board works without a
 screen capture, an account or a network connection after setup.
 
-**Local review build · 1.0.0-rc.7.** Work on this branch has no published
+**Local review build · 1.0.0-rc.8.** Work on this branch has no published
 1.0.0 release. The [release checklist](docs/development-status.md) separates
 local results from native desktop, clean installation, security and
 distribution checks that remain open. Use the program only for offline

@@ -1,9 +1,20 @@
 # Changes
 
-## Unreleased · 1.0.0-rc.7
+## Unreleased · 1.0.0-rc.8
 
 Private Windows candidate for offline review. See the
 [qualification checklist](docs/development-status.md).
+
+* Preserve lost castling rights when the pieces return home. Practice
+  can ask for the remaining rights on a reread or a marked opening.
+  The question persists if the highlight fades or the theme changes.
+* Pause when a past diagram also fits a new continuation or the
+  trusted last move contradicts how the pieces reached that diagram.
+  Compare the changed squares to limit the work on this recovery path.
+
+## Seventh private candidate · 1.0.0-rc.7
+
+Held after [castling review](docs/evidence/hold-7b7f6cc.json).
 
 * Check intervening practice frames before accepting a move, including
   while waiting to confirm a repeated frame. Pause if those frames
