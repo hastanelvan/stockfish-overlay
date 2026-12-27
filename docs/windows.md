@@ -31,6 +31,95 @@ if ($LASTEXITCODE) { throw 'Offline package check failed' }
 This cannot validate the Windows desktop plugin, real DPI changes, screen
 readers, visible window placement, capture, Start menu or native installation.
 
+### Check a portable or installed copy
+
+Before first launch or after repair, close the application. Choose a private
+local directory on a fixed or removable drive with no other writers.
+Avoid mapped drives, substituted drives, aliases and synced folders.
+
+Obtain the SHA-256 of the **inventory** from the top-level `inventory`
+field in an independently verified `review.json` or `installer.json`. The
+consolidated report uses `build.inventory`. The ZIP hash covers a different
+file. This check reads all files, including hidden ones, refuses reparse
+points and verifies the full set of regular file names against the
+pinned list. Run it before the unrelated-file test below. The check
+must fail while a test sentinel is present. Investigate a mismatch before
+launching. Preserve any unexpected file for review.
+
+The following PowerShell function works without Python. It cannot
+authenticate a publisher, scan alternate data streams, protect a
+directory against concurrent modification, detect empty extra folders
+or qualify an installation. It checks the original build. A deliberate
+library replacement needs its own trusted inventory.
+
+```powershell
+function Test-StockfishOverlayPayload {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string] $Folder,
+        [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{64}$')][string] $ExpectedInventory
+    )
+    $ErrorActionPreference = 'Stop'
+    if ($Folder -notmatch '^[A-Za-z]:[\\/]') { throw 'Use an absolute local path.' }
+    $base = [IO.DirectoryInfo]::new([IO.Path]::GetFullPath($Folder))
+    $kind = [IO.DriveInfo]::new($base.Root.FullName).DriveType
+    if ($kind -notin @([IO.DriveType]::Fixed, [IO.DriveType]::Removable)) {
+        throw 'Use a fixed or removable local drive.'
+    }
+    $link = [IO.FileAttributes]::ReparsePoint
+    for ($part = $base; $null -ne $part; $part = $part.Parent) {
+        if (!$part.Exists -or ($part.Attributes -band $link)) { throw 'Indirect or missing directory.' }
+    }
+    $list = [IO.FileInfo]::new([IO.Path]::Combine($base.FullName, 'SHA256SUMS'))
+    if (!$list.Exists -or ($list.Attributes -band $link) -or $list.Length -gt 1MB) {
+        throw 'Invalid inventory file.'
+    }
+    $raw = [IO.File]::ReadAllBytes($list.FullName)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $id = [BitConverter]::ToString($sha.ComputeHash($raw)).Replace('-', '') }
+    finally { $sha.Dispose() }
+    if ($id -ne $ExpectedInventory) { throw 'Untrusted inventory.' }
+    $pending = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+    $pending.Add('SHA256SUMS', $id)
+    $utf8 = [Text.UTF8Encoding]::new($false, $true)
+    foreach ($line in $utf8.GetString($raw).TrimEnd([char]10).Split([char]10)) {
+        $record = [regex]::Match($line, '^([a-f0-9]{64})  (.+)$')
+        if (!$record.Success) { throw 'Malformed inventory.' }
+        $pending.Add($record.Groups[2].Value, $record.Groups[1].Value)
+    }
+    $count = $pending.Count
+    $prefix = $base.FullName.TrimEnd([char]92).Length + 1
+    $todo = [Collections.Generic.Queue[IO.DirectoryInfo]]::new()
+    $todo.Enqueue($base)
+    while ($todo.Count) {
+        foreach ($item in $todo.Dequeue().GetFileSystemInfos()) {
+            if ($item.Attributes -band $link) { throw 'Reparse point in package.' }
+            if ($item -is [IO.DirectoryInfo]) { $todo.Enqueue($item); continue }
+            $name = $item.FullName.Substring($prefix).Replace('\', '/')
+            if (!$pending.ContainsKey($name)) { throw 'Unexpected file.' }
+            $hash = Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256
+            if ($hash.Hash -ne $pending[$name]) { throw 'Damaged file.' }
+            $null = $pending.Remove($name)
+        }
+    }
+    if ($pending.Count) { throw 'Missing files.' }
+    [pscustomobject]@{ Files = $count; Inventory = $id.ToLowerInvariant() }
+}
+```
+
+For example, to inspect an extracted **rc.2** built from `f40ec69`,
+first compare the pin below with your trusted copy of the build record.
+For another build use its own pin. Change the folder to the one containing
+`Stockfish Overlay.exe` and `SHA256SUMS`.
+
+```powershell
+$pin = 'b44a03d39866322a51118ed84064bf77eb8bfaf81ba9b0a9dae5d8f9bfbb7198'
+Test-StockfishOverlayPayload -Folder 'C:\Review\Overlay' -ExpectedInventory $pin
+```
+
+The expected count for this exact build is 304 files including the
+inventory. The folder must be local, without junctions in its path.
+
 ## Maintainer build
 
 Use Windows x64, a trusted, clean checkout or a verified, fully extracted
