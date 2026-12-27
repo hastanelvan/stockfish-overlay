@@ -6,13 +6,12 @@ an engine in a game that prohibits assistance. Publication, signing and hosted t
 push need a separate owner decision. [Current evidence and blockers](docs/development-status.md)
 determine release readiness.
 
-**Current milestone · private rc.3 qualification.** The working features
-and local build recipes have reached the validation gates in phases 14
-and 15. Rebuild the exact source package independently, check the launcher
-and bundled engine offline, and compare against the preceding candidates.
-Keep the physical Windows desktop, installer lifecycle, security and
-redistribution checks open until each has its own evidence. Preserve
-earlier endurance records. The owner skipped the 24-hour run.
+**Current milestone · corrections after private rc.3 qualification.**
+Rebuild both packages and the MSI after confirming the cancellation,
+interrupted reread and recognition fixes on the target source. Preserve
+the earlier sealed results for comparison. Physical Windows desktop,
+installer lifecycle, security and redistribution checks remain open.
+The 24-hour endurance test was skipped at the owner's request.
 
 | Phase | Acceptance gate |
 | --- | --- |

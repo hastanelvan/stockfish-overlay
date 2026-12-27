@@ -1533,3 +1533,43 @@ position. The sequence was f4–f5 followed by Kf8–e8. Other findings
 involve recovery during simultaneous resize and reversal, brightness
 changes under a patch and cancellation during binary verification or
 option reads. Keep the evidence for this revision separate from any fix.
+
+## 27 December · Submitted corrections and engine cancellation
+
+`f88c29f` checks the request token before and after resolving the
+executable, after reading playing strength and just before starting UCI
+analysis. Interrupting verification previously still spawned a child.
+Interrupting either of two option reads still started a search. The
+original reproducer is in `rc3-pause-red.log`. The first follow-up
+exposed a stale fake session signature. Its replacement checks that it
+receives the worker's own token. The focused runs passed 74 on 3.15
+and four on 3.11. Independent replay in
+`rc3-uci-review-5bc5c55cd5/probe.log` confirmed no obsolete spawn,
+search or output at those checkpoints. Cancellation is cooperative.
+
+`5a5743d` addresses the wrong-turn retry. An obscured b1 knight on a
+213 px board hid a change of position after an explicit Black answer.
+After the unseen Kf8–e8, the third retry started analysis for Black on
+a White-to-move diagram. Separate regressions exposed a second capture
+within the retry tick, edits made after a blank submission, abandoned
+first reads and answers surviving a stop. The isolated runs used
+synthetic crops, offscreen Qt and an inert analysis worker.
+
+A manual reset now saves the submitted values, including blanks, and
+ends move continuity without changing the saved game. Only the frame
+that passed visibility checks can be retried. A diagram key of symbols,
+view and trusted marks can veto a retry. Matching the key still requires
+ordinary visibility and legal checks. With no usable frame, only the last
+verified diagram is eligible. A changed target or unsubmitted edit clears
+the answers, suspends analysis and requests confirmation in either
+language. A failed first read with no verified target drops its settings.
+
+The first independent replay identified a remaining missing-capture
+case in `rc3-retry-blank-red.log`. The fix also exposed a history test
+that set castling **after** requesting a reset. That sequence now checks
+that the two recorded plies and move counter remain intact, then submits
+the correction explicitly. It and a separate pre-submission case must
+both start a fresh section at move one. Earlier failed runs remain in
+the private logs. Final focused runs `rc3-retry-green-06.log` and
+`rc3-retry-311-03.log` passed 128 apiece on 3.15 and 3.11. Six
+independent mock scenarios passed. Ruff reported no issues.
