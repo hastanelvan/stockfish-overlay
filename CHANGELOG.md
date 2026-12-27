@@ -1,9 +1,23 @@
 # Changes
 
-## Unreleased · 1.0.0-rc.6
+## Unreleased · 1.0.0-rc.7
 
 Private Windows candidate for offline review. See the
 [qualification checklist](docs/development-status.md).
+
+* Check intervening practice frames before accepting a move, including
+  while waiting to confirm a repeated frame. Pause if those frames
+  contradict the turn or an en passant opportunity.
+* Discard a correction when the source no longer shows the same position.
+  Keep the obstruction check when reloading an equivalent profile.
+* Refresh existing PGN half-move counts and unfinished termination tags
+  when editing the main line.
+* Compare matching pieces and look for new marks on standard artwork.
+  Some small marks still pass, especially after JPEG compression.
+
+## Sixth private candidate · 1.0.0-rc.6
+
+Held after independent review. See [the findings](docs/evidence/hold-bd25dde.json).
 
 * Pause on more covered pieces, including when the last move is tinted
   or the view changes color or direction. Thin marks can still be missed.

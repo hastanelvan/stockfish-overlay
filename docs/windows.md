@@ -333,7 +333,7 @@ warnings visible and review deployment scope again if that policy changes.
 
 ### Disposable Windows acceptance
 
-The candidate label `1.0.0-rc.6` uses Windows Installer version `0.99.6`
+The candidate label `1.0.0-rc.7` uses Windows Installer version `0.99.7`
 to leave room for a final 1.0.0. Product identity includes the payload
 inventory. Two builds of the same version are unsuitable as upgrade peers.
 For an upgrade rehearsal, use two independently verified packages with

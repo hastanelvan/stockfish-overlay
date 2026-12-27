@@ -6,9 +6,10 @@ an engine in a game that prohibits assistance. Publication, signing and hosted t
 push need a separate owner decision. [Current evidence and blockers](docs/development-status.md)
 determine release readiness.
 
-**Current milestone · correct the practice and PGN failures found in review.**
-Keep [rc.6 on hold](docs/evidence/hold-bd25dde.json). Check frame continuity,
-equivalent reference imports, correction retries and mainline metadata.
+**Current milestone · verify the corrections on the seventh private build.**
+Keep [rc.6 on hold](docs/evidence/hold-bd25dde.json). Check the packaged
+application against the [practice controls](docs/evidence/paired-practice-78b6602.json)
+and the [compressed stills](docs/evidence/compressed-ink.json).
 Repeat the [Windows SHA-256 checks](docs/evidence/digest-comparison.json)
 and verify [seven exclusions](docs/evidence/native-and-profile-review.json)
 after extraction. Compare the packaged recognizer against the
