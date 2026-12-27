@@ -6,11 +6,12 @@ an engine in a game that prohibits assistance. Publication, signing and hosted t
 push need a separate owner decision. [Current evidence and blockers](docs/development-status.md)
 determine release readiness.
 
-**Current milestone · qualify a smaller Windows build.**
+**Current milestone · verify Windows rc.6 against the sealed source.**
 Keep [rc.5 for comparison](docs/evidence/comparison-19260df.json).
-Confirm the [Windows SHA-256 changes](docs/evidence/digest-comparison.json)
-and removal of [seven optional native files](docs/evidence/native-and-profile-review.json).
-Check the sealed build against
+Repeat the [Windows SHA-256 checks](docs/evidence/digest-comparison.json)
+and verify [seven exclusions](docs/evidence/native-and-profile-review.json)
+after extraction. Compare the packaged recognizer against the
+[color changes](docs/evidence/palette-changes.json) and
 the [paired recordings](docs/evidence/sequence-check-c925eae.json),
 verify the embedded engine and inspect visual output. Physical Windows desktop,
 installer lifecycle, security and redistribution checks remain open.

@@ -164,7 +164,7 @@ range of [Qt's font loading advisory CVE-2026-124650](https://www.qt.io/blog/sec
 Study does not import user fonts. The Windows offscreen fallback loads
 specific system font files only. These precautions do not fix Qt.
 
-The Windows rc.2 through rc.5 recipe builds Qt and the Python bindings from pinned
+The Windows rc.2 through rc.6 recipe builds Qt and the Python bindings from pinned
 sources. It checks the [official 6.12 diff](https://download.qt.io/official_releases/qt/6.12/CVE-2026-124650-qtbase-6.12.diff.mirrorlist),
 applies its five production changes, verifies a reverse check and compares
 each changed source digest before and after compilation. The upstream test

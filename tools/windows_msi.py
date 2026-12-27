@@ -88,6 +88,7 @@ def author_recipe():
 
 def read_build(build: Path):
     report = json.loads((build / 'review.json').read_text(encoding='utf-8'))
+    diagnostic = report.get('diagnostic')
     payload = build / 'portable'
     files = verify_tree(payload)
     revision = (payload / 'REVISION').read_text(encoding='ascii').strip()
@@ -99,9 +100,11 @@ def read_build(build: Path):
         or report['inventory'] != files[INVENTORY]
         or report['launcher'] != files[EXE]
         or report['engine'] != files['engine/stockfish.exe']
-        or report['diagnostic']['child_exit'] != 0
-        or report['diagnostic']['app_local_crt'] != 6
-        or report['diagnostic'].get('sha256_provider') != 'Windows CNG'
+        or not isinstance(diagnostic, dict)
+        or diagnostic.get('child_exit') != 0
+        or diagnostic.get('app_local_crt') != 6
+        or diagnostic.get('sha256_provider') != 'Windows CNG'
+        or diagnostic.get('profile') != 'round-trip'
     ):
         raise ValueError('The reviewed inventory and payload disagree.')
     return payload, report, files

@@ -77,7 +77,7 @@ class SetupDatabaseTests(unittest.TestCase):
             revision='1' * 40,
             launcher=self.files[setup.EXE],
             engine=self.files['engine/stockfish.exe'],
-            diagnostic=dict(child_exit=0, app_local_crt=6, sha256_provider='Windows CNG'),
+            diagnostic=dict(child_exit=0, app_local_crt=6, sha256_provider='Windows CNG', profile='round-trip'),
         )
         path = self.build / 'review.json'
         path.write_text(json.dumps(review))
@@ -95,6 +95,11 @@ class SetupDatabaseTests(unittest.TestCase):
             with self.subTest(field=key), self.assertRaises(ValueError):
                 altered = review['diagnostic'] | {key: 'wrong'}
                 path.write_text(json.dumps(review | {'diagnostic': altered}))
+                setup.read_build(self.build)
+            with self.subTest(missing=key), self.assertRaises(ValueError):
+                incomplete = review['diagnostic'].copy()
+                del incomplete[key]
+                path.write_text(json.dumps(review | {'diagnostic': incomplete}))
                 setup.read_build(self.build)
         with self.assertRaises(ValueError):
             path.write_text(json.dumps(review | {'diagnostic': dict(child_exit=0, app_local_crt=6)}))

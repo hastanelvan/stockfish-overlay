@@ -1,6 +1,21 @@
 # Changes
 
-## Unreleased · 1.0.0-rc.5
+## Unreleased · 1.0.0-rc.6
+
+Private Windows candidate for offline review. See the
+[qualification checklist](docs/development-status.md).
+
+* Pause on more covered pieces, including when the last move is tinted
+  or the view changes color or direction. Thin marks can still be missed.
+* Skip expensive mask calculations on uniform squares after checking
+  the full interior for signs of a piece.
+* Check calibration files before reading the first tile. Only stored
+  and deflated entries are supported. The package self-test saves and
+  reloads a generated profile, and the MSI builder checks the result.
+* Verify SHA-256 with Windows CNG in the standalone application. Omit
+  four OpenSSL-related files and three unused compression modules.
+
+## Fifth private candidate · 1.0.0-rc.5
 
 Local Windows review candidate. No public v1 release has been made.
 See the [acceptance record](docs/development-status.md) for open gates.

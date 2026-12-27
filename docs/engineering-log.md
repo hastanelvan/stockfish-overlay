@@ -1889,3 +1889,23 @@ native entry and invalid option. It is excluded from release artifacts.
   fractional medians, halos and edge marks. Six cells took the short
   path. The reviewer also confirmed the earlier edge calculation and
   noted that very thin marks can resemble a shifted stroke.
+
+## 27 December · Windows rc.6 preflight
+
+* Start from `22f885d`. Two separate copies with just the version
+  digit changed produced the same 162,304-byte launcher. The code
+  section matched rc.5. The 52 changed bytes were in reproducible
+  build metadata and version fields. Compare the private receipts
+  in `launcher-rc6-offline-01`, `rc6-pe-01` and `rc6-projection-check-01`.
+* The independent reviewer verified all seven removed files against
+  the extracted rc.5 inventory and agreed on the new runtime pin.
+  The `rc6-preflight-01` staging check found 298 files, 61 native images
+  and 37 project files. Stockfish returned three candidates at depth
+  10 and exited cleanly. Windows CNG and the temporary profile passed.
+* The reviewer suggested checking the new diagnostic again at the
+  MSI boundary. In `rc6-receipt-red-01`, both missing and incorrect
+  profile values were accepted. Two missing numerical fields raised
+  `KeyError`. The MSI reader now rejects all four cases with the
+  existing validation error. `rc6-targets-01` and `rc6-targets-311-01`
+  each passed 82 tests. The installer version is `0.99.6`.
+  No Windows Installer transaction ran.

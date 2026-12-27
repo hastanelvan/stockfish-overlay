@@ -4,6 +4,19 @@
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.**
 
+**Private rc.6 preflight.** The two launchers matched. The staged
+diagnostic exercised Stockfish 19, a temporary calibration profile,
+Windows SHA-256 and the black-bottom example. The MSI receipt check
+now rejects a missing or failed profile result. The 82 focused tests
+passed on each of 3.11 and 3.15. See the [build log](engineering-log.md#27-december--windows-rc6-preflight).
+Verify the archived source, new distribution and installer separately.
+
+The [extraction comparison](evidence/feature-extraction.json) at
+`22f885d` found identical features or identical rejection on 666
+images. Median extraction fell from 8.866 to 7.764 ms in the local
+paired workload. Check packaged behavior before drawing conclusions
+about end-to-end latency.
+
 **Latest recognition checks.** See the [color and redraw trial](evidence/palette-changes.json).
 All 1,024 moves and 768 clean redraws passed. The tests covered 249
 cases on Python 3.15 and 73 on 3.11. Recorded interruptions remained
