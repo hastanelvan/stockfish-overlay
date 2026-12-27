@@ -1,0 +1,300 @@
+{
+  "previous": "f40ec6988dddb8f32a43e97597b9b554093728b8",
+  "before": "623bcefcf9ceb1d18a09bf8f31f20d45e73eecb756e8f255899b1dea00524d4e",
+  "after": "ec577a99f83f905b2a5c958ae7e5afa18f9348d80449a9ad4da0c0f456943dcb",
+  "label_matrix": "26995461d3de1495b5fa0ba2198d4cea8f1b78d990aea05117019be660280780",
+  "host": "Windows x64, Qt offscreen, Segoe UI, four periodic endurance drivers. Original then revised twice then original (ABBA) within one interpreter. Geometry only, excludes rendering and fixture preparation.",
+  "python": "3.15.2",
+  "qt": "6.12.1",
+  "seed": 411,
+  "long_game_seed": 26122026,
+  "game_sha256": "9e80341d2e579cf880295ec64585200efa4bcffd418c97c27036dbb848fa6398",
+  "raw": {
+    "standard-0-A.json": "a808329ae40a0a0abd37506b101478745d97d081d2db1f05d9db43f19fbaa319",
+    "standard-1-B.json": "0dc9c3db21c1c6815a352fe15ad830c00ae87e963c23603268334f0e8172e2e0",
+    "standard-2-B.json": "632cac3a930d627ca874c64e61898cfdf169738ab31b7fc2833579749d6574aa",
+    "standard-3-A.json": "a3f5d6ee14f70c3b1e4b43b1e177cdf288af8e8b5260db15808cdb4f8da50146",
+    "wide-0-A.json": "439e50876f25d8b8347d432a53a52ba32fddc96ae516ddbedce6402d2e62a254",
+    "wide-1-B.json": "2d298726d965653837b7acaed4c8e3c7fbbbf16f237d8b3066eb4fc2a2df2ea9",
+    "wide-2-B.json": "b01bf1f979ab3b7cafa6279f78f87ee530da27ce374551621629dc0ccc15a039",
+    "wide-3-A.json": "903bcdd18d13ef5379b786eff9cc08f0ef4d102b48e5940f3017ad10e28fd977",
+    "randomized-0-A.json": "ddaffccdf5d9f55855d89ca8abb89b5618591796bf3ed12c93d24fb9139a80cc",
+    "randomized-1-B.json": "e563f50d818bfefe6ad86f09af58ab1f7c34dfc9e8ef57efde3d39ad3d5801d0",
+    "randomized-2-B.json": "68d8840e9766baa25f4ee570120bdde171a4148c095813056a58ac2521bc7668",
+    "randomized-3-A.json": "5a31bb25cb2dbc272b41ed516a8b6172a99331736d93b7f4425f5b00cd38660d"
+  },
+  "results": {
+    "standard": {
+      "A": {
+        "geometry": {
+          "cases": 1110,
+          "labels": 3330,
+          "lost": 0,
+          "touched": 52,
+          "centers": 17,
+          "king_contacts": 0,
+          "own_crossings": 62,
+          "other_crossings": 98,
+          "half_other": 8,
+          "nearer_other": 83,
+          "area": 13.606,
+          "far": 27,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "runs": [
+          {
+            "median_ms": 0.4368,
+            "p95_ms": 0.764
+          },
+          {
+            "median_ms": 0.8334,
+            "p95_ms": 2.0445
+          }
+        ]
+      },
+      "B": {
+        "geometry": {
+          "cases": 1110,
+          "labels": 3330,
+          "lost": 0,
+          "touched": 47,
+          "centers": 8,
+          "king_contacts": 0,
+          "own_crossings": 15,
+          "other_crossings": 58,
+          "half_other": 6,
+          "nearer_other": 80,
+          "area": 10.38,
+          "far": 18,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "runs": [
+          {
+            "median_ms": 0.3915,
+            "p95_ms": 0.6679
+          },
+          {
+            "median_ms": 0.8333,
+            "p95_ms": 1.7752
+          }
+        ]
+      }
+    },
+    "wide": {
+      "A": {
+        "geometry": {
+          "cases": 1998,
+          "labels": 5994,
+          "lost": 0,
+          "touched": 414,
+          "centers": 134,
+          "king_contacts": 0,
+          "own_crossings": 173,
+          "other_crossings": 317,
+          "half_other": 15,
+          "nearer_other": 367,
+          "area": 141.251,
+          "far": 127,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "runs": [
+          {
+            "median_ms": 0.8264,
+            "p95_ms": 2.1191
+          },
+          {
+            "median_ms": 0.9392,
+            "p95_ms": 2.1849
+          }
+        ]
+      },
+      "B": {
+        "geometry": {
+          "cases": 1998,
+          "labels": 5994,
+          "lost": 0,
+          "touched": 401,
+          "centers": 79,
+          "king_contacts": 0,
+          "own_crossings": 74,
+          "other_crossings": 188,
+          "half_other": 9,
+          "nearer_other": 308,
+          "area": 109.463,
+          "far": 104,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "runs": [
+          {
+            "median_ms": 0.8377,
+            "p95_ms": 1.9888
+          },
+          {
+            "median_ms": 0.9146,
+            "p95_ms": 2.2301
+          }
+        ]
+      }
+    },
+    "randomized": {
+      "A": {
+        "geometry": {
+          "cases": 3600,
+          "labels": 10800,
+          "lost": 0,
+          "touched": 453,
+          "centers": 99,
+          "king_contacts": 0,
+          "own_crossings": 319,
+          "other_crossings": 441,
+          "half_other": 24,
+          "nearer_other": 637,
+          "area": 113.646,
+          "far": 135,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "runs": [
+          {
+            "median_ms": 0.6564,
+            "p95_ms": 1.7843
+          },
+          {
+            "median_ms": 0.537,
+            "p95_ms": 0.8453
+          }
+        ]
+      },
+      "B": {
+        "geometry": {
+          "cases": 3600,
+          "labels": 10800,
+          "lost": 0,
+          "touched": 419,
+          "centers": 50,
+          "king_contacts": 0,
+          "own_crossings": 148,
+          "other_crossings": 241,
+          "half_other": 13,
+          "nearer_other": 481,
+          "area": 93.231,
+          "far": 112,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "runs": [
+          {
+            "median_ms": 0.5716,
+            "p95_ms": 1.1214
+          },
+          {
+            "median_ms": 0.4572,
+            "p95_ms": 0.8023
+          }
+        ]
+      }
+    }
+  },
+  "updated": "4663304b9b0a00bdd0142e83c73885d590210432",
+  "largest_gap": {
+    "case_zero_based": 51,
+    "group": "standard",
+    "pitch": 26,
+    "label_size": 20,
+    "flipped": true,
+    "squares_both_versions": 4.476923076923077,
+    "before_geometry_sha256": "138dc9480edd87ea2b0ee74bbc3fdae6358fa7bf557f72c0be73475fbf818b94",
+    "after_geometry_sha256": "e7c66321abb6daf457ace06d8acfffcc8e962f4439e129d7884e4ec62894f01f"
+  },
+  "aggregate": {
+    "A": {
+      "labels": 20124,
+      "king_contacts": 0,
+      "cut": 0,
+      "overlaps": 0,
+      "endpoints": 0,
+      "touched": 919,
+      "centers": 250,
+      "other_crossings": 856,
+      "own_crossings": 554,
+      "half_other": 47,
+      "far": 289,
+      "nearer_other": 1087
+    },
+    "B": {
+      "labels": 20124,
+      "king_contacts": 0,
+      "cut": 0,
+      "overlaps": 0,
+      "endpoints": 0,
+      "touched": 867,
+      "centers": 137,
+      "other_crossings": 487,
+      "own_crossings": 237,
+      "half_other": 28,
+      "far": 234,
+      "nearer_other": 869
+    }
+  },
+  "additional": {
+    "seed": 909464,
+    "cases": 6000,
+    "source": "Independent legal walks with random candidate choices including a shared file, origin or destination. Reused for refinement, so these are regression cases.",
+    "raw_before_sha256": "1589e90051f61beecdbec554fe84875e3fe9546499b747fa0f95753f8dc8d2cd",
+    "raw_after_sha256": "e7c66321abb6daf457ace06d8acfffcc8e962f4439e129d7884e4ec62894f01f",
+    "base": {
+      "cross_own": 449,
+      "cross_other": 748,
+      "half_other": 30,
+      "contacts": 535,
+      "centers": 50,
+      "kings": 0,
+      "distant": 131,
+      "wrong_tip": 856,
+      "maximum_gap_squares": 3.5345
+    },
+    "current": {
+      "cross_own": 212,
+      "cross_other": 372,
+      "half_other": 20,
+      "contacts": 489,
+      "centers": 21,
+      "kings": 0,
+      "distant": 105,
+      "wrong_tip": 653,
+      "maximum_gap_squares": 2.9478
+    }
+  },
+  "focus": {
+    "scope": "Simulated focus. F3 on opening and B2 on crowded position. Both orientations. Device ratios 1, 1.25, 1.5, 1.75 and 2. Counts bright glyph pixels darkened by focus.",
+    "before": {
+      "cases": 20,
+      "affected": 20,
+      "obscured_pixels": 747,
+      "total_ink_pixels": 4608,
+      "min_changed_in_cell": 360,
+      "min_changed_on_rank_axis": 0,
+      "sha256": "a3608e97307a4dfe82e4a16f47cb4b7e6d070dfa633230ef513eddde67dc4e67"
+    },
+    "after": {
+      "cases": 20,
+      "affected": 0,
+      "obscured_pixels": 0,
+      "total_ink_pixels": 4608,
+      "min_changed_in_cell": 144,
+      "min_changed_on_rank_axis": 320,
+      "sha256": "78ac43d2b5e276ef688d600c60af0edc2c5bb83d6c0f022d10ca36a57a1ffd8f"
+    },
+    "board_view_lf_sha256": "8a5194f78598a97aab4fcacb91e98cc8ad7d749c175cd3d054c05f94238e7f90"
+  }
+}

@@ -1,5 +1,37 @@
 # Offline measurements
 
+## Second candidate · Windows x64 · 27 December 2026
+
+The [raw timings](evidence/timings-f40ec69.json) and
+[artifact record](evidence/candidate-f40ec69.json) both use `f40ec69`.
+The same i9-13900HX host ran four periodic low-duty offscreen workloads.
+Native compilation had finished. CPython 3.15.2 ran the source tools.
+Study used the private CPython 3.15.3 build. See the earlier protocol
+below for the fresh profile, 700 ms search, 32 MiB hash and one thread.
+The separate UCI workload used a 100 ms limit.
+
+| Workload | Samples | Median ms | p95 ms |
+| --- | ---: | ---: | ---: |
+| Locate 480 px Cburnett board in a 1080p frame | 16 | 39.439 | 41.234 |
+| Recheck identical input with previous geometry | 16 | 2.594 | 2.818 |
+| Extract 64 features | 16 | 9.624 | 11.002 |
+| Initialize tracker and confirm e4 | 16 | 37.788 | 42.720 |
+| UCI request to result | 80 | 103.001 | 103.810 |
+| Study frame after first launch | 5 | 1,006.244 | 1,462.359 |
+| Study analysis after first launch | 5 | 2,250.673 | 2,648.099 |
+| Study shutdown after first launch | 5 | 34.301 | 38.720 |
+
+In the first of six fresh Study processes the offscreen frame was ready
+at 1,260.513 ms and the first result at 2,579.430 ms. The OS cache was
+uncontrolled. Over six five-second idle intervals the application consumed
+0.002082 CPU seconds per wall second. The engine recorded zero additional
+CPU time. The respective median working sets after these intervals were
+73.03 and 274.67 MiB, with private memory of 43.89 and 75.65 MiB.
+Each engine exited with code zero. The local source Practice workload
+uses a different NumPy build and measured much higher private memory.
+Timing differences between revisions on a shared machine do not isolate
+the effect of an individual change.
+
 ## Windows x64 review build · 27 December 2026
 
 The [raw measurements](evidence/timings-51330ea.json) identify the source
@@ -425,6 +457,52 @@ A separate 3,600-case check uses seed 26122026 and 11 font sizes from
 artwork, 99 covered a piece center, 135 were distant and none touched a
 king. No label was lost or clipped, overlapped another label or covered an
 arrow endpoint. These samples cannot guarantee all legal positions will fit.
+
+### Keyboard focus and crowded score labels
+
+The [third comparison](evidence/score-legibility-4663304.json) uses the
+same 6,708 layouts at `f40ec69` and `4663304`. It adds an independent
+intersection measurement. For each score rectangle, clip the centerline
+of every arrow to its interior. A count is one score and arrow pair.
+A tangent contributes zero. This detects a label crossing a shaft even
+when both endpoints remain visible. It does not measure every pixel of
+an arrowhead or determine what a person perceives.
+
+| Metric across 20,124 scores | Before | After |
+| --- | ---: | ---: |
+| Cross another arrow | 856 | 487 |
+| Cover at least half another arrow's centerline | 47 | 28 |
+| Cross their own arrow | 554 | 237 |
+| Another tip is closer by over half a square | 1,087 | 869 |
+| Touch a piece's central 72% rectangle | 919 | 867 |
+| Cover a piece center | 250 | 137 |
+| Over two squares from own tip on either axis | 289 | 234 |
+| Lost, clipped, overlapping another score, over a king or covering an endpoint | 0 | 0 |
+
+Both repeats per version had identical geometry. The driver used one
+Windows x64 process, CPython 3.15.2, offscreen Qt 6.12.1 and Segoe UI.
+The two medians for 1,110 standard cases were 0.437 and 0.833 ms before,
+0.392 and 0.833 ms after. For the 1,998 wide-score cases the medians were
+0.826 and 0.939 ms before, 0.838 and 0.915 ms after. In the 3,600 seeded
+cases they were 0.656 and 0.537 ms before, 0.572 and 0.457 ms after.
+Four periodic endurance checks were active. The timing spread limits
+any conclusion about speed. The evidence supports a reduction in
+geometric conflicts.
+
+An additional 6,000 legal positions from seed 909464 helped refine
+the change. Other-arrow crossings fell from 748 to 372. The longest
+tip-to-label distance in that set fell from 3.53 to 2.95 squares.
+On a 26 px board grid with two promotions and 20 px text, one
+label in the original set remains 4.48 squares from its arrow.
+Use the rank, color and side panel together. Reducing the label size
+or the number of candidates helps on short displays.
+
+In a separate offscreen rendering comparison, simulated focus on f3
+in the opening and b2 in a crowded position obscured 747 of 4,608
+bright score pixels across 20 captures. After the change it obscured
+none. Both coordinate margins identify the cursor. This checked two
+orientations and five device pixel ratios from 1 to 2. Native focus
+routing and screen readers still need a desktop test.
 
 ## Native NumPy and piece scoring
 

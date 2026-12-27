@@ -2,11 +2,12 @@
 
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
-Local branch `feature/v0.2.0-quality`. The current private build target is
-`1.0.0-rc.2`. The last application checkpoint is `46a29a0`. The next
-archive includes the documentation update. Read its full source revision
-from `REVISION` and match it to the independent build record. Publication
-remains on hold.
+Local branch `feature/v0.2.0-quality`. **Hold publication.** The second
+private candidate is `f40ec6988dddb8f32a43e97597b9b554093728b8`.
+The working branch has advanced to `4663304` for improved marker
+placement and keyboard focus. The sealed candidate predates those
+changes. Use its [qualification record](evidence/candidate-f40ec69.json)
+and [raw timings](evidence/timings-f40ec69.json) for that build only.
 
 The previous qualification covered **rc.1** at
 `51330ea0ebd32d5d8c7cc6880427878fa67701fb`. Commit `aff3f83` updated
@@ -31,8 +32,31 @@ preserves the bundled engine pin across aliases. `aaf5f3c` verifies the
 patched Qt, native dependencies and source companion before packaging.
 `46a29a0` bounds complex searches and avoids duplicate verification.
 See the [engineering log](engineering-log.md) for the reproductions,
-reviews and focused tests. The five-version matrix and independent
-rebuild must be repeated on the new sealed revision.
+reviews and focused tests.
+
+## Second candidate qualification
+
+* Across 3.11–3.15, the original 3.11 run and a separate 3.15 coverage
+  run each had one unsuccessful UCI test and one symlink privilege
+  skip. After compilation, one repeat of each passed 478 with the
+  same skip. The other four first runs passed 478 with one skip each.
+  `dd16a62` changed only the peer and tests. All five interpreters
+  then passed 480 apiece, each with the same skip. Combined line and
+  branch coverage over 28 modules was 93.73%.
+* The independent clean builds of Qt, NumPy and OpenCV used the
+  extracted source companion. All 192 corresponding packaged files
+  matched. The portable ZIP, source ZIP and MSI matched byte for byte.
+  The 304 members and 27 tables passed the read-only audit. The SDK
+  ran 104 checks with no errors and 310 warnings. No installation ran.
+  The [verification function](windows.md#check-a-portable-or-installed-copy)
+  in `36ab2f9` handles the inventory without installing Python.
+* Twelve embedded workloads completed. The engine returned 252 lines
+  across 90 searches and all 2,865 SAN plies replayed. All 22 public
+  stills retained their recorded outcomes, including the limitations
+  with unfamiliar sets. The 55 software renders led to the follow-up
+  [geometry and focus corrections](benchmarks.md#keyboard-focus-and-crowded-score-labels).
+  Focused verification at `4663304` passed 64 tests and an independent
+  reviewer confirmed the score text remains visible.
 
 ## Resume here
 
@@ -67,21 +91,20 @@ counts, hashes, coverage, package diagnostics and the ten embedded workloads.
 
 ## Next actions and release gates
 
-1. Monitor `tracking-51330ea` and `study-51330ea` in the private evidence
-   directory. Check both final records, continuity, exit codes and cleanup.
-   Compare private and resident memory across the longer runs. The
-   [instrumented pilots](evidence/binding-allocations.json) found a
-   test driver allocation but did not establish a native memory plateau.
-   The second clean build of patched Qt matched the first across 26 files.
-   The 165 NumPy outputs matched the pilot. The revised staging check
-   verified 266 non-project files and 68 native modules. Test the sealed
-   runtime separately and rebuild from its extracted source companion.
+1. Monitor the four tracking and Study jobs on `51330ea` and
+   `f40ec69` in the private evidence directory. The latter pair
+   started at 05:53 UTC for 65,200 and 65,190 seconds. Check final
+   records, continuity, exits and cleanup individually. Compare private
+   and resident memory. The [instrumented pilots](evidence/binding-allocations.json)
+   identified a driver cost. Long-term native memory remains open.
+   Check the excessive private memory of the source NumPy wheel and
+   review the revised display on the next sealed build.
 2. Use a disposable Windows desktop for [native acceptance](windows.md#disposable-windows-acceptance).
    Test display transitions, keyboard accessibility, focus, startup and
    maintenance. Offscreen checks cannot close these gates. Verify a full
    24-hour run of the final revision separately.
-3. Verify the [Qt advisory fix](../SECURITY.md) in the packaged runtime.
-   Development wheels and the prior candidate still lack this patch.
+3. Preserve the verified [Qt patch](../SECURITY.md) when rebuilding.
+   Development wheels and the first candidate still lack this fix.
    Resolve redistribution rights and durable source delivery in the
    [third-party notices](../THIRD_PARTY_NOTICES.md). The private build is
    unsigned. Review signing and repeat affected checks before distribution.

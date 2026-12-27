@@ -1261,3 +1261,102 @@ These checks cover a pilot, separate from the archived Windows package.
   The earlier `locator-guards-green-01` request used a nonexistent
   test module name. Its 47 other tests passed. The intended
   `test_auto_ui` passed separately and in the later combined run.
+
+## Review of the second Windows candidate · 27 December 2026
+
+The package uses `f40ec6988dddb8f32a43e97597b9b554093728b8`. The
+seven-character identifiers below are local commits on
+`feature/v0.2.0-quality`. The original owner work and private recovery
+copy remain intact. No external change or desktop interaction took place.
+
+* The 192-file source archive exposed a timing problem in the UCI
+  fixture. In the first Python 3.11 run the readiness marker was absent.
+  A separate Python 3.15 coverage run read an empty startup marker.
+  Each run had 477 passes, one unsuccessful test and one symlink
+  privilege skip. The other four interpreters each had 478 passes
+  and the same skip. The first runs, including the failures, remain in
+  `matrix-f40ec69` and `coverage-f40ec69.log` in the private evidence
+  directory.
+* A deliberately delayed process reproduced the missing marker. The
+  original runs did not record the launch delay. An independent
+  lifecycle review recommended keeping the real startup timeout case
+  and verifying the time spent in the handshake. `dd16a62` changes
+  only the test peer and its tests. Each protocol-stage case waits
+  for the peer to finish importing before the unchanged one-second
+  protocol deadline. Separate tests cover a silent process and a
+  missing fixture notification. Actual child exits are observed.
+* In `peer-fault-03`, each protocol marker survived a 1.35-second
+  artificial launch delay and the three peers exited. A fourth peer
+  exited early with code 27 and was classified as a setup failure.
+  The Windows Python 3.11 focused run passed 12 tests. Every interpreter
+  from 3.11 through 3.15 at `dd16a62` passed 480 tests with one symlink
+  privilege skip. Combined coverage over 28 application modules was
+  93.73%. This test-only checkpoint contains the original application.
+* `36ab2f9` documents [read-only package verification](windows.md#check-a-portable-or-installed-copy).
+  Review corrected the receipt field name and mapped-drive handling.
+  The documented command was checked against the code exercised with
+  Windows PowerShell 5.1 and PowerShell 7.6.11. Both verified the 304-file
+  inventory and a four-file Unicode fixture and rejected eight negative
+  cases. The first development harness had a quoting error before any
+  checks ran. Only the later verified function was included.
+* Offscreen captures of packaged Study, both languages and its dialogs
+  used five scale factors. The first check incorrectly assumed identical
+  logical sizes for adaptive dialogs. A follow-up script had a syntax
+  error. The final check used the logged logical width, height and
+  device ratio for each capture. All 55 PNGs decoded with the expected
+  dimensions and digests. Ten board renders also matched both ends
+  of the bar and contained all three rank colors. The test driver used
+  an event-loop wait in place of QtTest, which is absent from the bundle.
+  The manual inspection covered selected renders, including the
+  200% dialogs and both orientations. No native focus or input test ran.
+
+### Changes after the second package
+
+* In the 30 px Italian Game render, the first candidate score crossed
+  the second arrow. Both orientations and a separate crowded corner
+  failed before the fix in `shaft-regress-red-01`. Giving shaft crossings
+  more weight alone made scores cover more pieces. `4663304` adds
+  diagonal positions and tries one alternative order for severe conflicts.
+  Ranking still follows the engine. The search skips placements whose
+  minimum possible cost already loses. An independent review exercised
+  the retry with promotions, unavailable scores and mate indications.
+* The same review exposed the keyboard cursor drawing over the score.
+  At 100% it darkened 9 of 51 bright score pixels for f3 in the opening
+  and 17 of 118 for b2 in the crowded fixture. The regression failed all
+  eight combinations before the fix. The board paints the cursor below
+  the scores and also marks both coordinate margins. The reviewer confirmed
+  the fix on the original six examples and 18 additional offscreen checks.
+  The focused suite passed 64 tests on Python 3.15.2 and the board tests
+  passed 18 on 3.11.9. Lint and formatting passed for all four files.
+* The [paired measurements](benchmarks.md#keyboard-focus-and-crowded-score-labels)
+  preserve all observed overlaps. Four periodic endurance checks remained
+  active throughout. The highest text setting on small boards can still
+  separate a promotion score from its tip. These measurements precede
+  the next sealed build.
+
+### Independent artifact comparison at `f40ec69`
+
+The [second qualification record](evidence/candidate-f40ec69.json)
+keeps both first failures and one subsequent repeat of each original
+suite after compilation. The repeated Python 3.11 and the Python 3.15
+coverage suite each passed 478 with the same single privilege skip.
+The repeated and supplemental coverage totals agreed.
+
+A third clean Qt build used the extracted companion. Its complete receipt
+matched the other two. The companion's NumPy and OpenCV builds also
+matched their respective original receipts. For all three, the verifier
+checked each output against the actual packaged module. The first
+manual check used the compiler filename for OpenCV. The staging recipe
+installs it as `cv2.pyd`. The corrected check verified both the original
+filename and installed bytes. Qt includes the five patched production
+sources in the build record. The development environment remains separate.
+
+The private MSI and both ZIPs matched byte for byte across two build
+directories including spaces, Unicode and shell metacharacters. The MSI
+author used the deprecated `msilib` module from CPython 3.11.9. Cabinet
+inspection and SDK validation exercise no install transaction. ICE84
+reported six warnings for per-user guards and ICE91 reported 304
+per-user locations. Compared with the first candidate, 298 common
+components retained their identifiers. Of these, 207 changed content.
+Six files were added and 37 retired. Rehearse the actual upgrade and
+rollback in a disposable guest.
