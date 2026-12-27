@@ -1,4 +1,5 @@
 """Exercise actual child pipes and cleanup, without a desktop or external engine."""
+import asyncio
 import gc
 import sys
 import tempfile
@@ -6,11 +7,58 @@ import time
 import unittest
 import warnings
 from pathlib import Path
+from unittest.mock import patch
 
 import chess
 from PySide6.QtWidgets import QApplication
 
 from app import Analyzer, EngineSession
+from engine import UciProtocol
+
+
+def observed_protocol(exits, *, prepare):
+    """Record exit evidence without retaining a protocol or its transport."""
+
+    class Peer(UciProtocol):
+        def __init__(self):
+            super().__init__()
+            self.online = asyncio.Event()
+            self.started = None
+
+        def error_line_received(self, line):
+            if prepare and line == 'fixture-online':
+                self.online.set()
+            else:
+                super().error_line_received(line)
+
+        @classmethod
+        async def popen(cls, command, **options):
+            transport, protocol = await super().popen(command, **options)
+            if prepare:
+                # Only the stage-specific tests wait for the Python peer to
+                # finish importing. The real initialize() and its 1s deadline
+                # start at the normal python-chess boundary after popen().
+                try:
+                    await asyncio.wait_for(protocol.online.wait(), 2.5)
+                except BaseException as exc:
+                    # The caller does not own the transport until we return it.
+                    already_exited = transport.get_returncode() is not None
+                    transport.close()
+                    await asyncio.wait_for(asyncio.shield(protocol.returncode), 2.0)
+                    if isinstance(exc, TimeoutError):
+                        if already_exited:
+                            raise RuntimeError('Test peer exited before readiness') from exc
+                        raise RuntimeError('Test peer did not signal readiness') from exc
+                    raise
+            protocol.started = time.monotonic()
+            return transport, protocol
+
+        def connection_lost(self, exc):
+            elapsed = None if self.started is None else time.monotonic() - self.started
+            super().connection_lost(exc)
+            exits.append((self.transport.get_pid(), self.transport.get_returncode(), elapsed))
+
+    return Peer
 
 
 class UciLifecycleTests(unittest.TestCase):
@@ -18,12 +66,17 @@ class UciLifecycleTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def launch(self, mode, **options):
+    def launch(self, mode, *, notify=False, **options):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         signal_path = Path(folder.name) / 'ready'
-        command = [sys.executable, '-I', '-B', str(Path(__file__).with_name('uci_fixture.py')),
+        # Avoid a Windows venv redirector between the UCI transport and
+        # the stdlib-only peer. Use the base interpreter of this exact venv.
+        executable = getattr(sys, '_base_executable', None) or sys.executable
+        command = [executable, '-I', '-S', '-B', str(Path(__file__).with_name('uci_fixture.py')),
                    mode, str(signal_path)]
+        if notify:
+            command.append('--notify')
         session = EngineSession()
         self.addCleanup(session.close)
         worker = Analyzer(chess.Board(), command, 0.1, session, multipv=3, **options)
@@ -118,23 +171,61 @@ class UciLifecycleTests(unittest.TestCase):
         retry.run()
         self.assertEqual(results[0][0]['uci'], 'e2e4')
 
+    def assert_stalled(self, mode, stage, *, prepare):
+        session, worker, results, errors, path = self.launch(mode, notify=prepare)
+        session.timeout = 1
+        exits = []
+        start = time.monotonic()
+        with warnings.catch_warnings(record=True) as captured:
+            warnings.simplefilter('always', ResourceWarning)
+            with patch('engine.UciProtocol', observed_protocol(exits, prepare=prepare)):
+                worker.run()
+            gc.collect()
+        self.assertFalse([w for w in captured if issubclass(w.category, ResourceWarning)])
+        self.assertLess(time.monotonic() - start, 6)
+        self.assertEqual(errors, ['Engine response timed out.'])
+        self.assertFalse(results)
+        self.assertIsNone(session.engine)
+        self.assertEqual(len(exits), 1)
+        pid, code, elapsed = exits[0]
+        self.assertGreater(pid, 0)
+        self.assertIsInstance(code, int)
+        if mode in ('silent_start', 'startup_stall'):
+            # Exclude launch and fixture setup. Allow for Windows clock resolution.
+            self.assertGreaterEqual(elapsed, 0.90)
+        if stage is None:
+            self.assertFalse(path.exists())
+        else:
+            # A slow launch cannot pass as a successful protocol-stage test.
+            self.assertEqual(path.read_text(encoding='ascii'), stage)
+
     def test_handshake_and_bestmove_timeouts(self):
         for mode, stage in (('startup_stall', 'uci'), ('ready_stall', 'isready'), ('stall', 'go')):
             with self.subTest(mode=mode):
-                session, worker, results, errors, path = self.launch(mode)
-                session.timeout = 1
-                start = time.monotonic()
-                with warnings.catch_warnings(record=True) as captured:
-                    warnings.simplefilter('always', ResourceWarning)
-                    worker.run()
-                    gc.collect()
-                self.assertFalse([w for w in captured if issubclass(w.category, ResourceWarning)])
-                self.assertLess(time.monotonic() - start, 6)
-                self.assertEqual(errors, ['Engine response timed out.'])
-                self.assertFalse(results)
-                self.assertIsNone(session.engine)
-                # A slow launch must not pass as a successful bestmove timeout test.
-                self.assertEqual(path.read_text(encoding='ascii'), stage)
+                self.assert_stalled(mode, stage, prepare=True)
+
+    def test_process_stalled_before_peer_initialization_is_reaped(self):
+        self.assert_stalled('silent_start', None, prepare=False)
+
+    def test_missing_fixture_signal_is_a_setup_failure_and_reaps_the_peer(self):
+        session, worker, _, _, path = self.launch('silent_start', notify=True)
+        exits = []
+        started = time.monotonic()
+        with warnings.catch_warnings(record=True) as captured:
+            warnings.simplefilter('always', ResourceWarning)
+            with (
+                patch('engine.UciProtocol', observed_protocol(exits, prepare=True)),
+                self.assertRaisesRegex(RuntimeError, 'Test peer did not signal readiness'),
+            ):
+                session.get(worker.executable)
+            gc.collect()
+        self.assertLess(time.monotonic() - started, 6)
+        self.assertFalse([w for w in captured if issubclass(w.category, ResourceWarning)])
+        self.assertIsNone(session.engine)
+        self.assertFalse(path.exists())
+        self.assertEqual(len(exits), 1)
+        self.assertIsInstance(exits[0][1], int)
+        self.assertIsNone(exits[0][2])
 
     def test_quit_fallback_reaps_process(self):
         session, worker, results, errors, _ = self.launch('quit_stall')

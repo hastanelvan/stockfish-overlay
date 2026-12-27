@@ -1,6 +1,7 @@
 """Deterministic, deliberately imperfect UCI peer. Used only as a test child."""
 import os
 import sys
+import time
 from pathlib import Path
 
 
@@ -83,4 +84,10 @@ def run(mode, signal_path):
 
 
 if __name__ == '__main__':
+    if sys.argv[1] == 'silent_start':
+        time.sleep(30)
+        raise SystemExit(2)
+    if sys.argv[3:] == ['--notify']:
+        # This is a test-fixture startup signal only. UCI remains on stdout.
+        print('fixture-online', file=sys.stderr, flush=True)
     raise SystemExit(run(sys.argv[1], sys.argv[2]))
