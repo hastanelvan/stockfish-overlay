@@ -179,6 +179,22 @@ def sample(home, instrument, start, interval, bundled):
     )
 
 
+def run_sample_process(command, home, environment, log, idle_ms):
+    # A hidden console can still add conhost.exe to the sample's children.
+    # Detach before launch and keep all three standard streams redirected.
+    # Reserve the full setup and shutdown budget outside the requested idle time.
+    return subprocess.run(
+        command,
+        cwd=home,
+        env=environment,
+        stdin=subprocess.DEVNULL,
+        stdout=log,
+        stderr=subprocess.STDOUT,
+        creationflags=subprocess.DETACHED_PROCESS,
+        timeout=90 + idle_ms / 1000,
+    )
+
+
 def driver():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
@@ -257,16 +273,7 @@ def driver():
         ]
         with (home / 'run.log').open('xb') as log:
             started = time.perf_counter_ns()
-            process = subprocess.run(
-                [*command, str(started)],
-                cwd=home,
-                env=environment,
-                stdin=subprocess.DEVNULL,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                creationflags=subprocess.CREATE_NO_WINDOW,
-                timeout=90,
-            )
+            process = run_sample_process([*command, str(started)], home, environment, log, args.idle_ms)
             wall = (time.perf_counter_ns() - started) / 1e6
         require(process.returncode == 0, f'See sample-{i}/run.log for exit {process.returncode}')
         row = json.loads((home / 'sample.json').read_text(encoding='utf-8'))

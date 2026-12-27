@@ -852,3 +852,29 @@ cases and all 288 moves passed with zero false accepts on seven negatives
 include `registration_matrix.py` for the synthetic sweeps. Always select
 one clear diagram. Unknown designs or small secondary diagrams may
 still evade detection.
+
+### 27 December · offscreen benchmark process ownership
+
+The first packaged Study benchmark on `51330ea` exited 1 at sample zero.
+Keep `study-performance-51330ea/sample-0/run.log`. A diagnostic replay
+showed Windows had started a separate console host for the benchmark
+child. That process and the expected engine persisted through four
+observations. The failed attempt left no running engine at the verified
+benchmark path. The [Windows process flags](https://learn.microsoft.com/en-us/windows/console/creation-of-a-console)
+allow the benchmark to run without allocating a console.
+
+The driver now detaches the sample with explicit input and output handles.
+It still checks the engine PID, requires exactly one child, waits for
+shutdown, checks exit 0 and requires zero children afterward. The timeout
+includes the requested idle interval so a long valid sample gets the full
+startup and shutdown budget. A forced timeout would remain a failure and
+require separate cleanup verification. Production engine flags are unchanged.
+
+Both new regression tests failed before repair. The unmodified process
+reported console code page 857 and the old deadline was shorter than the
+maximum valid workload. Both tests then passed on each interpreter from
+3.11 to 3.15 (`benchmark-children-5`). Four diagnostic runs and six
+measurement runs each observed just the expected engine and a clean exit.
+Independent review confirmed the attribution (`study-child-diagnostics-01`
+and `-02`). Use the corrected driver with the frozen application. The
+companion at `51330ea` still contains the earlier measurement tool.
