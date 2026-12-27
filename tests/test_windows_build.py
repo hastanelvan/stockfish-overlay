@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import tempfile
 import unittest
 from dataclasses import replace
@@ -13,6 +14,7 @@ from unittest.mock import patch
 from tools import windows_build as native
 from tools import windows_numpy as np_build
 from tools import windows_qt as qt
+from tools import windows_vision as cv
 from tools.package_inputs import digest, manifest
 from tools.windows_runtime import QT, SHIBOKEN
 
@@ -49,6 +51,82 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(result['files']['numpy/test.py']['sha256'], digest(self.file))
         with self.assertRaises(FileExistsError):
             self.record()
+
+    def test_opencv_receipt_binds_both_verified_inputs_before_and_after_compilation(self):
+        src, kit = cv.SOURCE + '.tar.gz', cv.KIT + '.zip'
+        prepared = cv.Prepared(self.root, self.lock[src], self.lock[kit])
+        binary = self.root / 'build/cv2.pyd'
+        binary.parent.mkdir()
+        binary.write_bytes(b'not executable')
+        receipt = self.root / 'opencv.json'
+        for key in (src, kit):
+            changed = dict(self.lock)
+            changed[key] = replace(self.lock[key], sha256='0' * 64)
+            with self.subTest(key=key), patch.object(cv, 'manifest', return_value=changed):
+                with self.assertRaisesRegex(ValueError, 'inputs changed'):
+                    prepared.check_lock()
+                with self.assertRaisesRegex(ValueError, 'inputs changed'):
+                    prepared.record(binary)
+                self.assertFalse(receipt.exists())
+        with self.assertRaisesRegex(ValueError, 'output'):
+            prepared.record(self.file)
+        with patch('builtins.print'):
+            prepared.record(binary)
+        data = json.loads(receipt.read_bytes())
+        self.assertEqual(data['input'], self.lock[src].sha256)
+        self.assertEqual(data['cmake'], self.lock[kit].sha256)
+        self.assertEqual(data['sha256'], digest(binary))
+        with self.assertRaises(FileExistsError):
+            prepared.record(binary)
+
+    def test_opencv_steps_are_bounded_and_keep_failure_evidence(self):
+        command = [self.root / 'kit/bin/cmake.exe', '--build', self.root / 'build']
+        for step, deadline in (('configure', 600), ('compile', 7200)):
+
+            def interrupted(argv, deadline=deadline, **settings):
+                self.assertEqual(argv, list(map(str, command)))
+                self.assertEqual(settings['timeout'], deadline)
+                self.assertEqual(
+                    settings['creationflags'],
+                    subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS,
+                )
+                settings['stdout'].write(b'compile diagnostic')
+                raise subprocess.TimeoutExpired(argv, deadline)
+
+            with patch.object(cv.windows_job, 'run', side_effect=interrupted):
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    cv.compile_step(self.root, {'PATH': 'private'}, step, command)
+                self.assertEqual((self.root / (step + '.log')).read_bytes(), b'compile diagnostic')
+                self.assertFalse((self.root / 'opencv.json').exists())
+
+    def test_opencv_probes_cannot_default_to_debug_configuration(self):
+        kit, source = cv.KIT + '.zip', cv.SOURCE + '.tar.gz'
+        prepared = cv.Prepared(self.root, self.lock[source], self.lock[kit])
+        src = self.root / 'src'
+        src.mkdir()
+        (src / 'CMakeLists.txt').write_bytes(b'')
+        # Inspect the command without running CMake or depending on a
+        # particular test interpreter or installed compiler.
+        python = SimpleNamespace(
+            platform='win32',
+            version_info=(3, 15),
+            executable=self.root / 'python.exe',
+            base_prefix=self.root,
+            prefix=self.root,
+        )
+        numpy = SimpleNamespace(__version__='2.5.5', get_include=lambda: self.root / 'include')
+        self.enterContext(patch.dict(cv.sys.modules, {'numpy': numpy}))
+        self.enterContext(patch.object(cv, 'sys', python))
+        self.enterContext(patch.object(cv, 'short_path', side_effect=lambda x: x))
+        self.enterContext(patch.object(cv, 'environment', return_value={}))
+        with patch.object(cv, 'compile_step', side_effect=RuntimeError('stopped before configure')) as step:
+            with self.assertRaisesRegex(RuntimeError, 'stopped before configure'):
+                cv.build(prepared)
+        step.assert_called_once()
+        self.assertEqual(step.call_args.args[2], 'configure')
+        command = step.call_args.args[3]
+        self.assertIn('-DCMAKE_BUILD_TYPE=Release', command)
+        self.assertIn('-DCMAKE_TRY_COMPILE_CONFIGURATION=Release', command)
 
     def test_private_paths_and_unexpected_images_fail_before_sealing(self):
         self.file.write_text(f'# {self.root.as_posix()}\n', encoding='utf8')

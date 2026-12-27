@@ -3,18 +3,63 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools import windows_job
 from tools.msvc import environment
-from tools.package_inputs import ROOT, Destination, digest, manifest, new_folder
+from tools.package_inputs import MIB, ROOT, Destination, Input, manifest, new_folder, reparse
 
 KIT = 'cmake-4.5.2-windows-x86_64'
 SOURCE = 'opencv_python_headless-4.14.0.94'
+
+
+@dataclass(frozen=True)
+class Prepared:
+    work: Path
+    source: Input
+    cmake: Input
+
+    def check_lock(self):
+        current = manifest()
+        if current.get(SOURCE + '.tar.gz') != self.source or current.get(KIT + '.zip') != self.cmake:
+            raise ValueError('The OpenCV build inputs changed after extraction.')
+
+    def record(self, binary: Path):
+        if (
+            binary.resolve(strict=True) != binary
+            or reparse(binary)
+            or not binary.is_file()
+            or not 0 < binary.stat().st_size <= 40 * MIB
+            or not binary.is_relative_to(self.work / 'build')
+        ):
+            raise ValueError('Unexpected OpenCV build output.')
+        raw = binary.read_bytes()
+        lowered = raw.lower()
+        if any(
+            marker.encode(codec) in lowered
+            for marker in ('users/', 'users\\')
+            for codec in ('ascii', 'utf-16-le')
+        ):
+            raise RuntimeError('A local path remains in the compiled binary. Review the build maps.')
+        data = {
+            'file': binary.relative_to(self.work).as_posix(),
+            'sha256': hashlib.sha256(raw).hexdigest(),
+            'size': len(raw),
+            'input': self.source.sha256,
+            'cmake': self.cmake.sha256,
+        }
+        self.check_lock()
+        with (self.work / 'opencv.json').open('x', encoding='utf-8', newline='\n') as output:
+            json.dump(data, output, indent=2, sort_keys=True)
+            output.write('\n')
+        print(data)
 
 
 def short_path(path: Path) -> Path:
@@ -89,14 +134,33 @@ def prepare(cache: Path, work: Path):
         raise ValueError('Re-audit the upstream linker settings.')
     binding.write_text(text.replace(debug, '/NODEFAULTLIB:atlsd.lib"'), encoding='utf-8', newline='\n')
     print(f'Prepared {len(cmake.entries)} CMake files and {len(cv.entries)} OpenCV files.')
-    return work
+    return Prepared(work, inputs[SOURCE + '.tar.gz'], inputs[KIT + '.zip'])
 
 
-def build(work: Path, configure_only=False):
+def compile_step(work: Path, env, name: str, command: list):
+    log = work / (name + '.log')
+    with log.open('xb') as output:
+        result = windows_job.run(
+            list(map(str, command)),
+            cwd=work,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            timeout=600 if name == 'configure' else 7200,
+            creationflags=subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS,
+        )
+    if result.returncode:
+        raise RuntimeError(f'{name} failed with status {result.returncode}. See {log.name}')
+
+
+def build(prepared: Prepared, configure_only=False):
     import numpy
 
     if sys.platform != 'win32' or sys.version_info[:2] != (3, 15) or numpy.__version__ != '2.5.5':
         raise RuntimeError('Use the locked Windows x64 CPython 3.15 environment.')
+    prepared.check_lock()
+    work = prepared.work
     kit = work / 'kit/bin/cmake.exe'
     src, out = work / 'src', work / 'build'
     temp = new_folder(work / 'temp')
@@ -114,6 +178,9 @@ def build(work: Path, configure_only=False):
     options = {
         'CMAKE_INSTALL_PREFIX': work / 'private',
         'CMAKE_BUILD_TYPE': 'Release',
+        # CMake's default debug probes start the MSVC PDB server, which
+        # outlives configure. Test the same configuration that we ship.
+        'CMAKE_TRY_COMPILE_CONFIGURATION': 'Release',
         'CMAKE_USER_MAKE_RULES_OVERRIDE': ROOT / 'windows/direct-link.cmake',
         'BUILD_INFO_SKIP_TIMESTAMP': 'ON',
         'CMAKE_POLICY_VERSION_MINIMUM': '3.5',
@@ -161,22 +228,7 @@ def build(work: Path, configure_only=False):
     options.update(dict.fromkeys(disabled, 'OFF'))
     definitions = [f'-D{k}={v.as_posix() if isinstance(v, Path) else v}' for k, v in options.items()]
 
-    def run(name, command):
-        log = work / (name + '.log')
-        with log.open('xb') as output:
-            result = subprocess.run(
-                command,
-                cwd=work,
-                env=env,
-                stdout=output,
-                stderr=subprocess.STDOUT,
-                check=False,
-                stdin=subprocess.DEVNULL,
-            )
-        if result.returncode:
-            raise RuntimeError(f'{name} failed with status {result.returncode}. See {log.name}')
-
-    run('configure', [kit, '-G', 'NMake Makefiles', '-S', src, '-B', out, *definitions])
+    compile_step(work, env, 'configure', [kit, '-G', 'NMake Makefiles', '-S', src, '-B', out, *definitions])
     report = (work / 'configure.log').read_text(encoding='utf-8', errors='replace')
     modules = re.search(r'To be built:\s*([^\r\n]+)', report)
     if not modules or set(modules[1].split()) != {'core', 'imgproc', 'python3'}:
@@ -191,26 +243,16 @@ def build(work: Path, configure_only=False):
         for path, public in mappings:
             data = data.replace(path, public)
         metadata.write_text(data, encoding='utf-8', newline='\n')
+    prepared.check_lock()
     if configure_only:
         return
-    run('compile', [kit, '--build', out, '--config', 'Release', '--target', 'opencv_python3'])
+    compile_step(
+        work, env, 'compile', [kit, '--build', out, '--config', 'Release', '--target', 'opencv_python3']
+    )
     binaries = list(out.rglob('cv2*.pyd'))
     if len(binaries) != 1:
         raise RuntimeError('Expected a single compiled cv2 module.')
-    data = binaries[0].read_bytes().lower()
-    if any(
-        marker.encode(codec) in data for marker in ('users/', 'users\\') for codec in ('ascii', 'utf-16-le')
-    ):
-        raise RuntimeError('A local path remains in the compiled binary. Review the build maps.')
-    record = {
-        'file': binaries[0].relative_to(work).as_posix(),
-        'sha256': digest(binaries[0]),
-        'size': binaries[0].stat().st_size,
-        'input': manifest()[SOURCE + '.tar.gz'].sha256,
-    }
-    with (work / 'opencv.json').open('x', encoding='utf-8') as output:
-        json.dump(record, output, indent=2)
-    print(record)
+    prepared.record(binaries[0])
 
 
 if __name__ == '__main__':
