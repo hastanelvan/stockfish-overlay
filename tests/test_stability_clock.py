@@ -1,11 +1,62 @@
 """Gaps and unexpected children must invalidate stability measurements."""
 
 import sys
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from tools import portable_stability
 from tools.benchmark import resources
+from tools.package_inputs import digest
 from tools.stability_clock import StabilityClock, engine_child
+from tools.windows_integrity import seal
+
+
+class PortableEnduranceTests(unittest.TestCase):
+    def setUp(self):
+        self.portable = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.revision = '2' * 40
+        self.module = self.portable / 'app/engine.py'
+        self.module.parent.mkdir()
+        self.module.write_bytes(b'# placeholder, never imported\n')
+        (self.portable / 'REVISION').write_bytes((self.revision + '\n').encode())
+        seal(self.portable)
+        self.inventory = digest(self.portable / 'SHA256SUMS')
+
+    def test_review_identity_and_all_members_must_match(self):
+        files = portable_stability.verify(self.portable, self.revision, self.inventory)
+        self.assertEqual(files['app/engine.py'], digest(self.module))
+        for revision, inventory in (
+            (self.revision[:7], self.inventory),
+            ('a' * 40, self.inventory),
+            (self.revision, 'f' * 64),
+            (self.revision, self.inventory + '\n'),
+        ):
+            with self.subTest(revision=revision, inventory=inventory), self.assertRaises(ValueError):
+                portable_stability.verify(self.portable, revision, inventory)
+        self.module.write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            portable_stability.verify(self.portable, self.revision, self.inventory)
+
+    def test_checkout_modules_and_development_wheels_are_rejected(self):
+        files = portable_stability.verify(self.portable, self.revision, self.inventory)
+        modules = {
+            name: SimpleNamespace(__file__=self.portable / 'runtime' / name / '__init__.py')
+            for name in ('chess', 'numpy', 'cv2', 'PySide6', 'shiboken6')
+        }
+        modules['engine'] = SimpleNamespace(__file__=self.module)
+        with patch.dict(sys.modules, modules):
+            portable_stability.check_imports(self.portable, files)
+            for name in modules:
+                other = SimpleNamespace(__file__=self.portable.parent / (name + '.py'))
+                with (
+                    patch.dict(sys.modules, {name: other}),
+                    self.subTest(name=name),
+                    self.assertRaisesRegex(RuntimeError, 'Wrong'),
+                ):
+                    portable_stability.check_imports(self.portable, files)
 
 
 class EngineObservationTests(unittest.TestCase):

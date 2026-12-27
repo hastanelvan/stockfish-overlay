@@ -35,7 +35,7 @@ def measure(fn, count):
     return {**summary(samples), 'parent_cpu_s': round(time.process_time() - cpu_start, 5)}
 
 
-def machine():
+def machine(*, versions=None):
     packages = ['chess', 'numpy', 'PySide6-Essentials', 'shiboken6', 'opencv-python-headless']
     cpu = platform.processor()
     if sys.platform == 'win32':
@@ -46,7 +46,7 @@ def machine():
     return {
         'os': platform.platform(), 'python': sys.version, 'bits': sys.maxsize.bit_length() + 1,
         'cpu': cpu, 'logical_cpus': os.cpu_count(),
-        'packages': {p: importlib.metadata.version(p) for p in packages},
+        'packages': versions if versions is not None else {p: importlib.metadata.version(p) for p in packages},
     }
 
 

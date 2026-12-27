@@ -131,20 +131,32 @@ try {
 }
 ```
 
-For the study workload first verify the [Windows package](windows.md)
-and extract its contents into a new directory. Use the same revision's
-test script alongside `tools/stability_clock.py`. Set `$portable` to the extracted directory containing
-`runtime`. The embedded interpreter imports the application from the
-package. It loads psutil from the separate QA environment for measurements.
-This exercises navigation, repeated engine launches, three candidates,
-flip, save and reopen, pause and shutdown. It bypasses the native launcher.
+For the portable workloads first verify the [Windows package](windows.md)
+and extract its contents into a new directory. Run tools from the matching
+source companion. Set `$portable` to the directory containing `runtime`.
+Use the full lower-case `$revision` and `$inventory` values in a trusted
+independent build record. The latter is the SHA-256 of the portable
+`SHA256SUMS`, distinct from the ZIP digest. Verify the ZIP before running
+its Python interpreter. Its internal checks cannot establish initial trust.
+
+The tracking workload substitutes synthetic frames for every screen read.
+Study exercises navigation, three candidate lines, repeated engine launches,
+flip, save and reopen, pause and shutdown. Both use the packaged application
+and its engine with a separate psutil 7.2.2 measurement wheel. Both bypass
+the native launcher. Use an isolated machine with a fresh output folder.
 
 ```powershell
-& "$portable/runtime/python.exe" -I -S -B -u -X utf8 tools/study_stability.py --instrument "$qa/Lib/site-packages" --seconds 86400 --interval 120 --evidence "$out/study" *> "$out/study.log"
-if ($LASTEXITCODE) { throw 'Check study.log and study/measurements.jsonl' }
+$run = "$portable/runtime/python.exe"
+foreach ($mode in @('tracking', 'study')) {
+    & $run -I -S -B -u -X utf8 tools/portable_stability.py $mode --instrument "$qa/Lib/site-packages" --commit $revision --inventory $inventory --seconds 86400 --interval 120 --evidence "$out/$mode" *> "$out/$mode.log"
+    if ($LASTEXITCODE) { throw "Check $mode.log and $mode/measurements.jsonl" }
+}
 ```
 
-Check the recorded inventory hash against `SHA256SUMS` inside the
-portable tree, a final `complete` record and zero children after pause
-and close. Keep the artifact hashes and logs for each workload separately.
-Time from different builds and simultaneous runs cannot be added together.
+Each of these sequential examples requests 24 hours. Check the exit status
+and final inventory and import verification in each log. Compare requested
+and observed time, continuity, active engine identity and cycle counts.
+Require zero children after every stop, pause and close. Tracking ends
+with a `closed` observation. Study also writes a `complete` observation.
+Keep the artifact hashes and logs separately. Time from different builds
+or simultaneous runs cannot be added together.

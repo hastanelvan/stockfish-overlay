@@ -26,7 +26,10 @@ def main():
     parser.add_argument('--instrument', type=Path, required=True)
     parser.add_argument('--seconds', type=int, required=True)
     parser.add_argument('--interval', type=int, default=120)
-    args = parser.parse_args()
+    run(parser.parse_args())
+
+
+def run(args):
     require(0 < args.seconds <= 172800 and 1 <= args.interval <= 1800, 'Invalid timing')
     require(sys.flags.isolated and sys.flags.no_site, 'Run with the private runtime')
     from desktop_start import APP, RUNTIME, initialize
@@ -130,6 +133,7 @@ def main():
     log(
         'start',
         version=VERSION,
+        commit=(APP.parent / 'REVISION').read_text(encoding='ascii').strip(),
         seconds=args.seconds,
         interval=args.interval,
         psutil=psutil.__version__,

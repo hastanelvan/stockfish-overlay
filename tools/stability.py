@@ -11,8 +11,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import chess
 import cv2
@@ -98,7 +99,7 @@ def play(window, index):
     return engine
 
 
-def run(args):
+def run(args, *, versions=None):
     os.environ['QT_QPA_PLATFORM'] = 'offscreen'
     configure_vision()
     app = QApplication([])
@@ -123,7 +124,8 @@ def run(args):
             item['child_pid_matched'] = True
         print(json.dumps(item), file=log, flush=True)
 
-    record('start', environment=machine(), commit=args.commit,
+    record('start', environment=machine(versions=versions), commit=args.commit,
+           inventory=getattr(args, 'inventory', None),
            seconds=args.seconds, interval=args.interval, opencv_threads=cv2.getNumThreads(),
            engine_sha256=hashlib.sha256(args.engine.read_bytes()).hexdigest())
     errors = []
