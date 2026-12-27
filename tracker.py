@@ -48,6 +48,15 @@ class LastMoveConflict(CalibrationError):
     """A correction contradicts the source. A faded highlight cannot resolve it."""
 
 
+class CastlingConfirmation(CalibrationError):
+    """The opening layout alone cannot restore rights in an existing game."""
+
+    def __init__(self):
+        super().__init__(
+            'The pieces are back on their starting squares. Enter the remaining castling rights or - and read again.'
+        )
+
+
 class ObscuredFrame(CalibrationError):
     """Retry this theme when the obstruction clears. Do not adopt a new one."""
 
@@ -1099,6 +1108,10 @@ class BoardTracker:
 
     def _adopt(self, board, image, turn, castling, en_passant, samples):
         standard = board.board_fen() == chess.STARTING_BOARD_FEN
+        last_move = self._move_from_marks(self._marks(image), board, self.black_bottom)
+        if standard and last_move and castling is None:
+            # Even at first sight, a trusted return is evidence of play.
+            raise CastlingConfirmation()
         if castling is None:
             castling = 'KQkq' if standard else '-'
         if not valid_castling(castling):
@@ -1108,7 +1121,6 @@ class BoardTracker:
             board.set_castling_fen(castling)
         except ValueError as exc:
             raise CalibrationError('Castling rights must use KQkq or -.') from exc
-        last_move = self._move_from_marks(self._marks(image), board, self.black_bottom)
         last_piece = board.piece_at(last_move.to_square) if last_move else None
         assumed = False
         if en_passant not in (None, '-'):
@@ -1166,7 +1178,7 @@ class BoardTracker:
         self._possible_rewind = False
         self._confirmed_frame = self._rejected_frame = None
         self._verified_pieces = samples
-        self.partial_state = not standard
+        self.partial_state = not standard or bool(last_move) or board.fen() != chess.STARTING_FEN
         self.turn_assumed = assumed
         self.last_observed = self.expected(board)
         self.last_position_matches = True
@@ -1190,6 +1202,19 @@ class BoardTracker:
         sides = (False, True) if self.auto_orientation else (self.black_bottom,)
         return any(self._matches(self.board, symbols, side)
                    and not self._path_error(self.board, (), symbols, side, self._marks(image)) for side in sides)
+
+    def check_reset_rights(self, board, castling):
+        """Apply the same reset rule even when a different theme was recognized."""
+        if castling is not None or board.board_fen() != chess.STARTING_BOARD_FEN:
+            return
+        # Allow a deliberate return to the recorded opening only if
+        # its rights are still intact and no other position intervened.
+        if (self.board.castling_rights != chess.BB_CORNERS or self._conflict
+                or self.board.root().fen() != chess.STARTING_FEN):
+            raise CastlingConfirmation()
+        for layout, _ in self._pending_frames:
+            if not any(self._matches(board, layout, side) for side in (False, True)):
+                raise CastlingConfirmation()
 
     def resync(self, image, turn=None, castling=None, *, en_passant=None):
         """Rebuild from visible pieces and any available last-move evidence."""
@@ -1220,10 +1245,12 @@ class BoardTracker:
         if self.auto_orientation:
             candidate = BoardTracker(image, None, turn=turn, castling=castling, templates=self.templates,
                                      en_passant=en_passant, trust_highlights=self.trust_highlights)
-            self.black_bottom = candidate.black_bottom
             board = candidate.board
         else:
             board, _ = self._placement(reading)
+        self.check_reset_rights(board, castling)
+        if self.auto_orientation:
+            self.black_bottom = candidate.black_bottom
         return self._adopt(board, image, turn, castling, en_passant, samples)
 
     def _abandon_candidate(self):

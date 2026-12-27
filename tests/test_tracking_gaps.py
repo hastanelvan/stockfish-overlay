@@ -12,12 +12,14 @@ import chess
 import cv2
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication
-from test_tracker import render_svg
+from test_tracker import render, render_svg
 
 from auto_app import AutoWindow
 from board_locator import BoardRegion
 from engine import Analyzer
 from recognition import State
+from study_files import open_study
+from tracker import BoardTracker
 
 
 class TrackingGapTests(unittest.TestCase):
@@ -188,6 +190,139 @@ class TrackingGapTests(unittest.TestCase):
 
     def test_relocated_crop_keeps_a_contradictory_intermediate_board(self):
         self.check_intermediate_crop(True)
+
+    def reach_opening_without_short_castling(self):
+        for move in 'Nf3 Nf6 Rg1 Ng8 Rh1 Nf6 Ng1 Ng8'.split():
+            self.board.push_san(move)
+            self.sample(2)
+        self.assertEqual(self.board.board_fen(), chess.STARTING_BOARD_FEN)
+        self.assertEqual(self.board.castling_xfen(), 'Qkq')
+        self.assertEqual(self.window.tracker.board.fen(), self.board.fen())
+
+    def test_blank_reset_after_a_conflict_cannot_grant_castling_in_history_or_analysis(self):
+        self.relocalize()
+        self.sample(2)
+        self.reach_opening_without_short_castling()
+        window = self.window
+        saved = window.history.path.read_bytes()
+        requests = self.starts.call_count
+        verified = self.board.copy()
+        self.board.push_san('Nc3')
+        self.locate(render_svg(self.board))
+        for move in 'Nc6 Nb1 Nb8'.split():
+            self.board.push_san(move)
+        self.sample(3)
+        self.assertEqual(window.state, State.CONFIRM)
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_position()
+        self.sample(3)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertIn('castling rights', window.status.text())
+        window.language.toggle_button.click()
+        self.assertIn('rok hak', window.status.text())
+        self.assertTrue(window.recovery_panel.isChecked())
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.resync_retry)
+        self.assertFalse(window.overlay.moves)
+        self.assertEqual(self.starts.call_count, requests)
+        self.assertEqual(window.tracker.board.fen(), verified.fen())
+        self.assertEqual(window.tracker.board.move_stack, verified.move_stack)
+        self.assertEqual(window.history.path.read_bytes(), saved)
+        window.castling.setText('Qkq')
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_button.click()
+        self.sample(2)
+        self.assertEqual(window.state, State.READY)
+        self.assertEqual(window.worker.position.castling_xfen(), 'Qkq')
+        self.assertFalse(window.worker.position.move_stack)
+        for move in 'e4 e5 Nf3 Nc6 Bc4 Bc5'.split():
+            self.board.push_san(move)
+            self.sample(2)
+        study = open_study(window.history.path)
+        study.select(len(study.games) - 1)
+        study.end()
+        for position in (window.tracker.board, window.worker.position, study.board):
+            self.assertEqual(position.fen().split()[:4], self.board.fen().split()[:4])
+            self.assertNotIn(chess.Move.from_uci('e1g1'), position.legal_moves)
+
+    def test_a_turn_only_edit_cannot_restore_rights_even_after_a_theme_change(self):
+        self.reach_opening_without_short_castling()
+        window = self.window
+        requests = self.starts.call_count
+        reference = BoardTracker.learn_reference(render(chess.Board()))
+        BoardTracker.save_profile(window.profile_path, reference, reference=True)
+        for draw in (render_svg, render):
+            with self.subTest(draw=draw.__name__):
+                window.resync_turn.setCurrentIndex(1)
+                image = draw(self.board)
+                with patch.object(window, '_screenshot', return_value=image):
+                    window.resync_position()
+                self.assertEqual(window.state, State.CONFIRM)
+                self.assertIn('castling rights', window.status.text())
+                self.assertEqual(window.tracker.board.fen(), self.board.fen())
+                self.assertFalse(window.resync_retry)
+                self.assertEqual(self.starts.call_count, requests)
+
+    def offer_marked_opening(self):
+        window = self.window
+        window.stop_tracking()
+        window.trust_highlights.setChecked(True)
+        window.start_tracking()
+        window.timer.stop()
+        self.board = chess.Board()
+        for move in 'Nf3 Nf6 Rg1 Ng8 Rh1 Nf6 Ng1 Ng8'.split():
+            self.board.push_san(move)
+        self.offer_region(lastmove=self.board.peek())
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertIn('castling rights', window.status.text())
+        self.assertIsNone(window.tracker)
+
+    def test_fading_startup_marks_cannot_answer_the_castling_question(self):
+        window = self.window
+        requests = self.starts.call_count
+        self.offer_marked_opening()
+        window.suspend_tracking()
+        self.relocalize()
+        for turn in (0, 1):
+            window.resync_turn.setCurrentIndex(turn)
+            with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+                window.resync_button.click()
+            self.sample(3)
+            self.assertEqual(window.state, State.CONFIRM)
+            self.assertIn('castling rights', window.status.text())
+            self.assertIsNone(window.tracker)
+            self.assertFalse(window.resync_retry)
+            self.assertEqual(self.starts.call_count, requests)
+        window.castling.setText('Qkq')
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_button.click()
+        self.sample(2)
+        self.assertEqual(window.worker.position.castling_xfen(), 'Qkq')
+        self.assertEqual(self.starts.call_count, requests + 1)
+
+    def test_a_new_session_does_not_inherit_an_unanswered_opening_question(self):
+        self.offer_marked_opening()
+        window = self.window
+        window.stop_tracking()
+        window.start_tracking()
+        window.timer.stop()
+        self.board = chess.Board()
+        self.relocalize()
+        self.sample(2)
+        self.assertEqual(window.state, State.READY)
+        self.assertEqual(window.worker.position.fen(), chess.STARTING_FEN)
+
+    def test_a_different_diagram_does_not_need_the_old_opening_answer(self):
+        self.offer_marked_opening()
+        window = self.window
+        self.board.push_san('e4')
+        window.resync_turn.setCurrentIndex(2)
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_button.click()
+        self.sample(2)
+        self.assertEqual(window.state, State.READY)
+        self.assertEqual(window.worker.position.board_fen(), self.board.board_fen())
+        self.assertFalse(window.worker.position.castling_rights)
 
     def prepare_ep_position(self):
         self.relocalize()

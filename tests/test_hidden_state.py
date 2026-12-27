@@ -49,6 +49,64 @@ class RecordedPositionTests(unittest.TestCase):
                 self.assertFalse(fresh.move_stack)
                 self.assertEqual(tracker.black_bottom, flip)
 
+    def test_starting_pieces_do_not_restore_a_lost_rook_right_on_correction(self):
+        for opening, rights in (
+            ('Nf3 Nf6 Rg1 Ng8 Rh1 Nf6 Ng1 Ng8', 'Qkq'),
+            ('Nc3 Nc6 Nb1 Rb8 Nc3 Ra8 Nb1 Nb8', 'KQk'),
+        ):
+            tracker, board = self.tracked(opening)
+            self.assertEqual(board.board_fen(), chess.STARTING_BOARD_FEN)
+            self.assertEqual(board.castling_xfen(), rights)
+            for automatic in (False, True):
+                tracker.set_orientation(False, automatic=automatic)
+                image = render_svg(board, flipped=automatic)
+                with self.subTest(rights=rights, automatic=automatic):
+                    for kwargs in ({'turn': board.turn}, {'en_passant': '-'}):
+                        with self.assertRaisesRegex(CalibrationError, 'castling rights'):
+                            tracker.resync(image, **kwargs)
+                        self.assertEqual(tracker.board.fen(), board.fen())
+                        self.assertEqual(tracker.board.move_stack, board.move_stack)
+                        self.assertFalse(tracker.black_bottom)
+                    # An unedited, consistent read is only a change of view.
+                    self.assertEqual(tracker.resync(image).fen(), board.fen())
+                    self.assertEqual(tracker.board.move_stack, board.move_stack)
+                    self.assertEqual(tracker.black_bottom, automatic)
+            # A deliberate reset to a fresh game is still possible.
+            fresh = tracker.resync(render_svg(chess.Board()), chess.WHITE, 'KQkq')
+            self.assertEqual(fresh.fen(), chess.STARTING_FEN)
+            self.assertFalse(fresh.move_stack)
+
+    def test_trusted_knight_return_is_not_a_fresh_start(self):
+        board = chess.Board()
+        for san in 'Nf3 Nf6 Rg1 Ng8 Rh1 Nf6 Ng1 Ng8'.split():
+            board.push_san(san)
+        for flip in (False, True):
+            image = render_svg(board, flipped=flip, lastmove=board.peek())
+            with self.subTest(flip=flip):
+                with self.assertRaisesRegex(CalibrationError, 'castling rights'):
+                    BoardTracker(image, None, remember_theme=False)
+                view = BoardTracker(image, None, castling='Qkq', remember_theme=False)
+                self.assertEqual(view.black_bottom, flip)
+                self.assertEqual(view.board.castling_xfen(), 'Qkq')
+                self.assertTrue(view.partial_state)
+
+    def test_earlier_opening_cannot_override_a_conflicting_preview(self):
+        tracker, board = self.tracked('Nf3 Nf6')
+        # The same return can be a rewind or a continuation with both
+        # kingside rights lost. A brief rook move rules out a safe reset.
+        board.push_san('Rg1')
+        tracker.observe(render_svg(board), preview=True)
+        for san in 'Rg8 Rh1 Rh8 Ng1 Ng8'.split():
+            board.push_san(san)
+        start = render_svg(board)
+        self.assertEqual(board.board_fen(), chess.STARTING_BOARD_FEN)
+        self.assertEqual(board.castling_xfen(), 'Qq')
+        for _ in range(2):
+            with self.assertRaisesRegex(CalibrationError, 'castling rights'):
+                tracker.resync(start)
+        self.assertEqual(len(tracker.board.move_stack), 2)
+        self.assertEqual(tracker.resync(start, castling='Qq').castling_xfen(), 'Qq')
+
     def test_trusted_return_cannot_restore_castling_rights(self):
         games = (
             ('e4 e5 Bc4 Bc5 Kf1 Nf6 Ke2 Ng8 Ke1', ('Kkq', 'Qkq')),

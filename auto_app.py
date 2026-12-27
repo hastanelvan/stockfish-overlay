@@ -44,7 +44,14 @@ from piece_templates import import_reference_image
 from positions import game_outcome
 from recognition import State, logical_board
 from release_info import bundled_engine, selected_engine
-from tracker import BoardTracker, CalibrationError, LastMoveConflict, ObscuredFrame, OrientationError
+from tracker import (
+    BoardTracker,
+    CalibrationError,
+    CastlingConfirmation,
+    LastMoveConflict,
+    ObscuredFrame,
+    OrientationError,
+)
 
 # At ten captures per second this allows ordinary scheduling jitter, but
 # twenty missed ticks break the evidence for a continuous move sequence.
@@ -69,6 +76,7 @@ class AutoWindow(QMainWindow):
         self.retry_target = None
         self.retry_answers = None
         self.correction_blocked = None
+        self.opening_rights_pending = False
         self.board_visible = False
         self.region = None
         self.candidate_region = None
@@ -368,7 +376,7 @@ class AutoWindow(QMainWindow):
         hint = ' (assumed). Correct the turn below if needed.' if self.tracker.turn_assumed else ''
         label = Message('Side to move: {}{}', side, hint)
         if self.tracker.partial_state:
-            label = Message('{} · Midgame image. Verify castling and en passant. Earlier moves and clocks are unknown.', label)
+            label = Message('{} · Verify castling and en passant. Earlier moves and clocks are unknown.', label)
         elif not board.move_stack and board.board_fen() == chess.STARTING_BOARD_FEN:
             label = Message('{} · Starting layout. Verify the pieces and new game assumptions.', label)
         self.language.bind(self.turn_label.setText, label)
@@ -462,6 +470,10 @@ class AutoWindow(QMainWindow):
             # A blank manual read after a conflict cannot prove that a
             # visually identical position kept its turn, rights or stack.
             self.tracker.reject_continuity(message)
+        else:
+            # On first acquisition there is no tracker to remember the
+            # conflict. A faded highlight cannot establish a new game.
+            self.opening_rights_pending = True
         self.clear_corrections()
         self.resync_retry = False
         self.correction_blocked = message
@@ -476,6 +488,8 @@ class AutoWindow(QMainWindow):
             return
         try:
             self._read_position(image)
+        except CastlingConfirmation as exc:
+            self.block_correction(str(exc))
         except LastMoveConflict:
             # Retrying against a later unmarked frame could silently accept
             # the very correction that the trusted source just ruled out.
@@ -511,7 +525,7 @@ class AutoWindow(QMainWindow):
         if tracker is not None:
             try:
                 tracker.resync(image, turn, rights, en_passant=ep)
-            except (LastMoveConflict, ObscuredFrame):
+            except (CastlingConfirmation, LastMoveConflict, ObscuredFrame):
                 raise
             except CalibrationError:
                 # The user may have switched to a different piece set.
@@ -538,7 +552,13 @@ class AutoWindow(QMainWindow):
                 self.language.bind(self.status.setText,
                                    'Unknown pieces. Choose a separate image of this set in the standard starting position.')
                 return
+            if self.tracker is not None:
+                self.tracker.check_reset_rights(candidate.board, rights)
+            elif (self.opening_rights_pending and rights is None
+                  and candidate.board.board_fen() == chess.STARTING_BOARD_FEN):
+                raise CastlingConfirmation()
             self.tracker = candidate
+            self.opening_rights_pending = False
         self.retry_target = None
         self.retry_answers = None
         if self.resync_retry or not self.history.matches_position(self.tracker.board):
@@ -882,6 +902,7 @@ class AutoWindow(QMainWindow):
         self.last_capture_ok = False
         self.resync_retry = False
         self.correction_blocked = None
+        self.opening_rights_pending = False
         self.board_visible = False
         self.accepted_display = None
         self.region = None
