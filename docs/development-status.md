@@ -36,7 +36,13 @@ passed 288 focused tests. The three matched trials still missed
 1 of 288 palette marks, 30 of 999 exposure marks and 3 of 287 angled
 marks. Include `--oblique` in the next packaged rehearsal. The Study
 loader refused all eight covered PNGs but accepted four of their
-quality-98 JPEG copies. Check compression separately.
+quality-98 JPEG copies.
+
+**Compressed diagrams at `336665c`.** The [paired repeat](benchmarks.md#compressed-diagrams)
+refused all eight covered quality-98 files and preserved their clean
+options. Nine of 234 legible JPEG sequences still missed a mark. The
+two focused suites passed 290 tests each. Check the packaged reader
+before changing the limits for supported images.
 
 **Preparing the next standalone build.** The [offline comparison](evidence/digest-comparison.json)
 covers the four OpenSSL exclusions and Windows SHA-256. Both Python

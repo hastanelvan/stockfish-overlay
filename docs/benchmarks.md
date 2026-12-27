@@ -566,6 +566,36 @@ declined three clean frames and missed one cover. The figures describe
 these examples and the specific Qt encoder. They provide no general
 JPEG quality cutoff.
 
+### Compressed diagrams
+
+The [repeat on `336665c`](evidence/compressed-ink.json) used the same 48
+files. All crops were exact. All eight marked JPEGs at quality 98
+were refused, compared with four before. Each of the eight clean
+copies still offered the right board and orientation. Six required
+a choice. PNG results and quality 90 results were unchanged. At
+quality 90 the queen with a 41 px top margin still passed with a
+mark, and three clean diagrams were unavailable. Another test
+shows a marked knight on a selected board getting through at
+quality 96 and being blocked at 98. Prefer an unobstructed lossless
+recording and confirm the placement before starting analysis.
+
+In a separate OpenCV check, encode all three inputs of each angled
+case with JPEG quality 90 for cases 0 and 1 in each group of four
+and 98 for cases 2 and 3. The same 234 clean moves passed in both
+versions. Count a suspension only if the clean pair succeeded.
+
+| JPEG quality | Clean confirmed | Unclear start or move | Prior suspensions | Revised suspensions | Missed marks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 90 | 97 | 47 | 92 | 93 | 4 |
+| 98 | 137 | 7 | 131 | 132 | 5 |
+
+The additional check costs time. With separate template caches and
+reversed order on the second repetition, median elapsed time across
+468 clean runs went from 52.77 to 57.78 ms for a new tracker and two
+reads. The 95th percentile went from 67.85 to 72.17 ms. This measures
+local recognition on compressed images, excluding the codec, UI and
+engine. The misses preclude a general guarantee for covered positions.
+
 ### Offscreen study board
 
 The [first run](evidence/studio-holdout1.json) rejected all 50 positive images.

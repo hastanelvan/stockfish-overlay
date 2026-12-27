@@ -2042,3 +2042,24 @@ stage used the same revision with projected version and pin changes.
 The reviewer rehashed both 298-file inventories. Two launcher builds
 from the unchanged inputs at `b8159cb` differed from the previous
 launcher only in 51 metadata bytes. Use a fresh inventory after sealing.
+
+## 27 December · compressed diagrams
+
+The private `jpg-islands-red-01` reproduction had five failing checks.
+Keep all strict refusals and sample noise before doing a second scan
+for small marks. The new scan only vetoes standard artwork. A range of
+eight also flagged two clean examples in tuning. With the tighter
+range of five the prototype gave no extra alerts on 3,657 additional
+readable diagrams. Another 87 were already unavailable. This pilot
+tested the check in isolation.
+
+Commit `336665c` requires refusal of the marked knight at JPEG98.
+JPEG96 of the same frame still demonstrates recovery from an erroneous
+first read. Independent review reproduced the earlier queen and knight
+imports, verified their rejection and checked custom designs. Two of
+ten extra compressed controls were already unavailable. The reviewer's
+temporary directory error affected one test, which the reviewer
+replayed in private scratch. The full focused runs `jpg-broad-311-01`
+and `jpg-broad-315-01` each passed 290 without skips. The [matched
+evidence](evidence/compressed-ink.json) includes the unchanged clean
+results, residual misses and timing cost.
