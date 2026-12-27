@@ -10,7 +10,7 @@ from test_calibration import silver
 from test_tracker import render, render_svg
 
 from board_view import BoardView
-from board_visibility import _common_light
+from board_visibility import _change, _common_light, _local_contrast
 from preferences import Options
 from tools.study_matrix import SCENES, board_crop
 from tools.visibility_matrix import BADGES, PATCHES, cover
@@ -31,6 +31,32 @@ def shifted(image, dx, dy):
 
 def custom(board, flipped=False):
     return np.maximum(silver(board, 480, 238, flipped), 30)
+
+
+class LocalContrastTests(unittest.TestCase):
+    def test_a_tint_can_explain_any_blend_but_no_extra_ink(self):
+        old = np.full((1, 9), 128, dtype=np.uint8)
+        for sign in (-1, 1):
+            for tint in (0, 4, 27, 82):
+                mixed = [0, 1, tint // 2, tint, tint + 1, tint + 42, -4, 125, -125]
+                new = (128 + sign * np.array([mixed])).astype(np.uint8)
+                residual = _change((old, new), backdrop=sign * tint)
+                expected = [sign * (v - min(max(v, 0), tint)) for v in mixed]
+                self.assertEqual(residual.dtype, np.int16)
+                np.testing.assert_array_equal(residual, [expected])
+
+    def test_contrast_checks_both_signs_and_excludes_padding(self):
+        diff = np.zeros((22, 22), dtype=np.int16)
+        diff[:4, :2] = -64
+        diff[:4, 2:4] = 64
+        self.assertEqual(int(diff.sum()), 0)
+        self.assertTrue(_local_contrast(diff))
+        diff[-4:, -4:] = diff[:4, :4]
+        self.assertFalse(_local_contrast(diff))
+        # Extending or reflecting the rim must not multiply this one sample.
+        diff.fill(0)
+        diff[0, 0] = 90
+        self.assertFalse(_local_contrast(diff))
 
 
 class StudyRedrawTests(unittest.TestCase):
@@ -90,6 +116,108 @@ class StudyRedrawTests(unittest.TestCase):
             back, restored = _common_light(shifted, pixels, -delta)
             np.testing.assert_array_equal(back, restored)
             np.testing.assert_array_equal(back, old + delta)
+
+    def test_local_patch_must_survive_a_fading_highlight_or_an_unchanged_outline(self):
+        view = BoardView(Options())
+        self.addCleanup(view.close)
+        # First a light and then a dark square lose their previous move tint.
+        # On both bishops the paint barely changes the outline. On e7 it
+        # darkens the light strokes and brightens adjacent dark strokes.
+        for fen, prior, move, first, second, flip, origin, rgb, center, radius, paint in (
+            (
+                'rn3bn1/q4kp1/3p4/pp2p3/3p2P1/1PP4r/P1K1P2P/RNB3NR w - - 2 15',
+                'c3c4',
+                'g7g5',
+                (542, 491, 21, 8, 1.75, 'png'),
+                (467, 417, 21, 8, 1.75, 'png'),
+                True,
+                -4,
+                (0, -2, 0),
+                (464, 299),
+                13,
+                (36, 39, 47),
+            ),
+            (
+                '1rb1r3/2Bp1kpp/pp4q1/5P2/1nPnp3/bP5P/P3NPP1/R2BK2R w KQ - 5 24',
+                'h1g1',
+                'e8d8',
+                (481, 403, 21, 8, 1.75, 'png'),
+                (511, 453, 21, 8, 1.25, 'png'),
+                False,
+                0,
+                (2, 2, 2),
+                (420, 488),
+                11,
+                (36, 39, 47),
+            ),
+            (
+                'rnbqkb1r/1p1ppppp/2p5/p4n2/4P1P1/P2P1N2/1PPK1P1P/RNBQ1BR1 b kq - 5 7',
+                'b7b5',
+                'f1h3',
+                (575, 512, 21, 8, 2, 'png'),
+                (576, 499, 21, 8, 2, 'png'),
+                True,
+                -2,
+                (0, 0, 0),
+                (638, 58),
+                19,
+                (0, 0, 0),
+            ),
+            (
+                'r1bqk3/p1p1b2r/1N1pp2p/1p4p1/1n1PQ3/6PP/P2NKP1R/R1B2B2 b q - 0 21',
+                'd6d5',
+                'd2f3',
+                (682, 628, 21, 8, 2, 'png'),
+                (735, 701, 21, 8, 1.5, 'png'),
+                True,
+                2,
+                (-3, -3, -3),
+                (425, 789),
+                19,
+                (36, 39, 47),
+            ),
+        ):
+            with self.subTest(prior=prior, move=move):
+                before = chess.Board(fen)
+                before.push_uci(prior)
+                start = cv2.add(board_crop(view, before, False, first), (origin, origin, origin, 0))
+                after = before.copy()
+                after.push_uci(move)
+                frame = board_crop(view, after, flip, second)
+                clear = cv2.add(frame, (*rgb, 0))
+                self.assert_transition(self.known_position(start, before, False), clear, after, flip)
+                ink = frame.copy()
+                cv2.circle(ink, center, radius, paint, -1, cv2.LINE_AA)
+                mark = cv2.add(cv2.addWeighted(frame, 0.55, ink, 0.45, 0), (*rgb, 0))
+                tracker = self.known_position(start, before, False)
+                self.assert_patch_suspends(tracker, mark)
+                self.assert_transition(tracker, clear, after, flip)
+
+    def test_check_and_last_move_colors_accept_resampled_glyphs(self):
+        view = BoardView(Options())
+        self.addCleanup(view.close)
+        for fen, prior, move, first, second in (
+            (
+                'rn2kbnr/pp6/2p1b3/3P2pp/5q2/1PN3N1/P1PPKPPP/R1B2B1R w kq - 3 11',
+                'g3f5',
+                'f4e3',
+                (686, 625, 21, 8, 1.75, 'png'),
+                (447, 412, 21, 8, 1.25, 'png'),
+            ),
+            (
+                '1n1qk1r1/r1p1b1Qp/1pb1pp2/p2p2N1/3P2nB/8/1PP1PPPP/RN2KB1R w KQ - 1 14',
+                'g7h8',
+                'a5a4',
+                (424, 341, 21, 8, 1.25, 'png'),
+                (673, 579, 21, 8, 1.25, 'png'),
+            ),
+        ):
+            with self.subTest(prior=prior, move=move):
+                board = chess.Board(fen)
+                board.push_uci(prior)
+                tracker = self.known_position(board_crop(view, board, True, first), board, True)
+                board.push_uci(move)
+                self.assert_transition(tracker, board_crop(view, board, True, second), board, True)
 
     def test_shared_rook_redraw_survives_exposure_without_excusing_a_local_patch(self):
         view = BoardView(Options())

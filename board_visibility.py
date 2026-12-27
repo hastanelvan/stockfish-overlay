@@ -30,10 +30,32 @@ def _common_light(old, new, offset):
     return np.clip(old, lower, upper), np.clip(new - offset, lower, upper)
 
 
-def _concentrated(tiles):
-    """Distinguish a compact spot from strokes redrawn across the whole piece."""
+def _change(tiles, backdrop=0):
+    """Return signed changes that cannot be explained by a square tint."""
     old, new = tiles
     diff = cv2.subtract(new, old, dtype=cv2.CV_16S)
+    if backdrop:
+        # An opaque stroke sees none of the change in the square behind it.
+        # Bare board sees it all. Remove that whole interval of possible
+        # blends, preserving localized changes in either direction.
+        diff -= np.clip(diff, min(0, backdrop), max(0, backdrop))
+    return diff
+
+
+def _local_contrast(diff):
+    """A translucent spot can erase both light and dark details in one place."""
+    if cv2.norm(diff, cv2.NORM_INF) < 2 * 24:
+        return False
+    # Test squared changes before the opposite signs cancel. Require
+    # 25 pixels' worth of stroke contrast and 90% of the change within
+    # a single 9x9 region (under a fifth of the reference interior).
+    windows = cv2.sqrBoxFilter(diff, cv2.CV_32F, (9, 9), normalize=False)[4:-4, 4:-4]
+    peak = cv2.minMaxLoc(windows)[1]
+    return peak >= 25 * 24**2 and 10 * peak >= 9 * cv2.norm(diff, cv2.NORM_L2SQR)
+
+
+def _concentrated(diff, *, min_peak=2 * 255):
+    """Distinguish a compact spot from strokes redrawn across the whole piece."""
     if cv2.norm(diff, cv2.NORM_INF) <= 20:
         return False
     # Ignore the padded rim. Require two pixels' worth of signed change
@@ -41,7 +63,7 @@ def _concentrated(tiles):
     window = cv2.boxFilter(diff, cv2.CV_32F, (5, 5), normalize=False)[2:-2, 2:-2]
     minimum, maximum, _, _ = cv2.minMaxLoc(window)
     peak = max(-minimum, maximum)
-    if peak < 2 * 255:
+    if peak < min_peak:
         return False
     total = cv2.norm(diff, cv2.NORM_L1)
     if 4 * peak >= total:
@@ -121,6 +143,7 @@ class PieceSamples:
                 direct += cell in known
                 reverse += 63 - cell in known
         rotated = reverse >= 3 and reverse > direct
+        stable_palette = exposure is not None or np.array_equal(self.palette, previous.palette)
         old_gray, new_gray = previous.gray, self.gray
         if exposure is not None:
             offsets = self.palette - previous.palette
@@ -130,6 +153,7 @@ class PieceSamples:
             if not known:
                 continue
             for cell, (background, light, ink, index) in tiles.items():
+                raw = background
                 if exposure is not None:
                     background = background - offsets[_PARITY[cell]]
                 # Prefer the same square. A unique matching glyph elsewhere
@@ -137,21 +161,35 @@ class PieceSamples:
                 source = known.get(63 - cell if rotated else cell)
                 if source is None:
                     matches = [v for v in known.values() if cv2.norm(background, v[0], cv2.NORM_INF) <= 4]
-                    source = matches[0] if len(matches) == 1 else None
-                if source is not None and cv2.norm(background, source[0], cv2.NORM_INF) <= 4:
-                    before, after = old_gray[source[3]], new_gray[index]
-                    if exposure is None:
-                        shift = int(light - source[1])
-                    else:
-                        shift = int((after - before).sum())
-                    yield symbol, shift, source[2], ink, (before, after)
+                    if len(matches) != 1:
+                        continue
+                    source = matches[0]
+                before, after = old_gray[source[3]], new_gray[index]
+                if cv2.norm(background, source[0], cv2.NORM_INF) > 4:
+                    # Same square, different highlight. Its total brightness
+                    # cannot estimate redraw noise. Require stronger local
+                    # evidence and a reliable correspondence on the board.
+                    if not stable_palette or max(direct, reverse) < 3 or direct == reverse:
+                        continue
+                    backdrop = round(float((raw - source[0]) @ (0.299, 0.587, 0.114))) - (exposure or 0)
+                    if _concentrated(_change((before, after), backdrop), min_peak=3 * 255):
+                        yield symbol, None, source[2], ink, (before, after)
+                    continue
+                shift = int(light - source[1]) if exposure is None else int((after - before).sum())
+                yield symbol, shift, source[2], ink, (before, after)
 
     def patches(self, previous):
         """Yield local changes to check against an independent stroke reference."""
         if previous is None or not self.samples or not previous.samples:
             return
         exposure = self._exposure(previous)
-        pairs = list(self._comparable(previous, exposure))
+        pairs = []
+        for pair in self._comparable(previous, exposure):
+            symbol, shift, old, new, _ = pair
+            if shift is not None:
+                pairs.append(pair)
+            elif np.count_nonzero(cv2.absdiff(old, new) > 24) >= 4:
+                yield symbol, old.astype(np.float32) / 255, new.astype(np.float32) / 255
         if not pairs:
             return
         # A redraw can change the thickness of light and dark pieces by
@@ -173,11 +211,13 @@ class PieceSamples:
                 threshold = max(threshold, _REDRAW_LIMIT)
         for symbol, imbalance, old, new, tiles in pairs:
             deviation = abs(imbalance - bias)
-            if deviation <= threshold:
+            diff = _change(tiles)
+            spot = _local_contrast(diff)
+            if not spot and deviation <= threshold:
                 # A simultaneous resize and exposure change can widen
                 # the board-wide spread. Bound any extra rounding allowance
                 # to one gray level, and only for distributed changes.
-                if (exposure is None or deviation <= 3 * _INTERIOR) and not _concentrated(tiles):
+                if (exposure is None or deviation <= 3 * _INTERIOR) and not _concentrated(diff):
                     continue
             # After a redraw, thin horizontal strokes on both rooks can
             # snap to the grid together. A shift within the same allowance
@@ -191,7 +231,8 @@ class PieceSamples:
                 )
             ):
                 continue
-            if np.count_nonzero(cv2.absdiff(old, new) > 24) >= 4:
+            # An interior spot can leave the silhouette nearly intact.
+            if spot or np.count_nonzero(cv2.absdiff(old, new) > 24) >= 4:
                 yield symbol, old.astype(np.float32) / 255, new.astype(np.float32) / 255
 
 

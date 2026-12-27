@@ -1803,3 +1803,38 @@ native entry and invalid option. It is excluded from release artifacts.
   self-test, `codec-check-03` passed the same checks with the updated
   Python bytes. The original prototype hashes remain attached to
   `codec-check-02`.
+
+### 27 December · Obstructions across redraws and changes in lighting
+
+* Replayed the 93 missed patches from `ex-full09`. Twelve covered a
+  stationary piece on a square losing its last-move tint. Comparing
+  only similar backgrounds had skipped them. A dark spot could also
+  preserve a white bishop's outline. Gray paint could darken its light
+  strokes and brighten its dark strokes at the same time.
+  `shade-red-01` and `shade-contrast-red-01` preserve the failures.
+* Subtract the interval of light changes explained by a square tint.
+  Keep these squares out of the board-wide estimate of redraw noise.
+  On matching backgrounds check whether most of the squared change
+  lies in a single 9 by 9 region. Preserve the existing independent
+  stroke check when a reading appears clearer. The first attempt
+  without extra evidence on retinted squares would have suspended
+  two clean redraws. Both are positive regression cases.
+* In `shade-exposure-02`, all 1,152 input triples matched the earlier
+  run by SHA-256. All 999 clean successes held. Of their marked copies,
+  930 suspended instead of 906. The other 69 remained undetected, so
+  this run is **incomplete** (exit 2). `shade-redraw-02` matched all
+  768 successful redraws. Tests passed on 3.15 (242) and 3.11 (130).
+  See `shade-suite-02`, `shade-suite-311-02` and `shade-compare-02`.
+* `timing-shade-02` measured just the comparison of already prepared
+  samples across 99 transitions. Median time per comparison across
+  24 matched blocks rose from 0.316 to 0.355 ms. This is an accepted
+  cost for the additional check. The two versions alternated order.
+* Independent offscreen replay used 178 frozen RGB frames. All 84
+  clean controls passed. The number of detected oblique marks rose
+  from 53 to 68. Every suspension recovered. No incorrect move, turn,
+  orientation or history change was observed. In six cases the tracker
+  advanced correctly while a piece was still covered. Subsequent
+  inspection identified an untested interaction between local contrast
+  and a changed background. Hold release and use the same corpus for
+  regression. See `heldout-colour-f386adf5e407392d5919` and its
+  `after62f4-comparison.json` receipt.
