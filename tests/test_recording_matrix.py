@@ -7,7 +7,15 @@ from unittest.mock import patch
 import chess
 
 from tools.practice_matrix import evaluate
-from tools.recording_matrix import PALETTE_GAMES, exposure_result, paired_result, pawn_routes, sequence_result
+from tools.recording_matrix import (
+    OBLIQUE_GAMES,
+    PALETTE_GAMES,
+    exposure_result,
+    oblique_result,
+    paired_result,
+    pawn_routes,
+    sequence_result,
+)
 
 
 class PracticeEvidenceTests(unittest.TestCase):
@@ -111,6 +119,46 @@ class PaletteOutcomeTests(unittest.TestCase):
         self.assertEqual(summary[rows[0]['group']]['covered_when_clean_ok'], {'suspended': 95})
         rows[0]['seed'], rows[-1]['seed'] = rows[-1]['seed'], rows[0]['seed']
         self.assertTrue(paired_result(rows, PALETTE_GAMES)[1])
+
+
+class ObliqueOutcomeTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [
+            dict(
+                group=group,
+                seed=seed,
+                ply=ply,
+                clean='ok',
+                covered='suspended',
+                patch=dict(kind='ellipse' if ply % 2 else 'stripe'),
+                input_sha256=f'{seed}/{ply}',
+            )
+            for group, seeds in OBLIQUE_GAMES.items()
+            for seed in seeds
+            for ply in range(1, 25)
+        ]
+
+    def test_missed_mark_and_refused_pair_remain_incomplete(self):
+        self.assertEqual(len(self.rows), 288)
+        self.assertEqual(oblique_result(self.rows)[1:], (False, False))
+        self.rows[0].update(clean='unclear start', covered='unclear start')
+        self.rows[1].update(covered='missed patch')
+        counts, failed, incomplete = oblique_result(self.rows)
+        self.assertFalse(failed)
+        self.assertTrue(incomplete)
+        self.assertEqual(counts['static']['covered_when_clean_ok'], {'suspended': 94, 'missed patch': 1})
+
+    def test_shape_schedule_and_inputs_are_independent_of_outcomes(self):
+        for change in (
+            dict(covered='premature'),
+            dict(patch=dict(kind='stripe')),
+            dict(input_sha256=self.rows[-1]['input_sha256']),
+            dict(ply=25),
+            dict(group='other'),
+        ):
+            with self.subTest(change=change):
+                self.assertTrue(oblique_result([self.rows[0] | change, *self.rows[1:]])[1])
+        self.assertTrue(oblique_result(self.rows[:-1])[1])
 
 
 class ExposureOutcomeTests(unittest.TestCase):

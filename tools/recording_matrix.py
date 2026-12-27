@@ -520,11 +520,107 @@ def palette_cases():
                 )
 
 
+# Independent of the circles and games used to design the matching-piece
+# check. Record the expected games separately from the drawing stream.
+OBLIQUE_GAMES = {
+    'static': (701623, 811359, 815603, 510548),
+    'tile': (282195, 629736, 782179, 456026),
+    'study': (185897, 210574, 438401, 720646),
+}
+
+
+def oblique_patch(image, square, flipped, kind, rng):
+    col, row = chess.square_file(square), 7 - chess.square_rank(square)
+    if flipped:
+        col, row = 7 - col, 7 - row
+    pitch = len(image) / 8
+    center = [round(pitch * (n + 0.5 + rng.uniform(-0.12, 0.12)) - 0.5) for n in (col, row)]
+    angle = rng.choice((23, 44, 67, -31, -59))
+    width, height = round(pitch * 0.47), round(pitch * 0.15)
+    color = rng.choice(((17, 17, 17), (239, 239, 239), (105, 105, 105), (41, 89, 191)))
+    opacity = rng.choice((0.35, 0.55, 0.8))
+    brush = image.copy()
+    if kind == 'ellipse':
+        cv2.ellipse(brush, center, (width // 2, height), angle, 0, 360, color, -1, cv2.LINE_AA)
+    else:
+        points = cv2.boxPoints((center, (width, height), angle)).round().astype('int32')
+        cv2.fillConvexPoly(brush, points, color, cv2.LINE_AA)
+    overlay = cv2.addWeighted(image, 1 - opacity, brush, opacity, 0)
+    if cv2.norm(image, overlay, cv2.NORM_INF) == 0:
+        raise ValueError('Overlay left all pixels unchanged.')
+    return overlay, dict(kind=kind, rgb=color, alpha=opacity, angle=angle, center=center, size=(width, height))
+
+
+def oblique_cases():
+    rng = random.Random(5422026)
+
+    def tile():
+        return rng.choice((280, 320, 347, 413, 480, 540, 621)), rng.choice(tuple(PALETTES))
+
+    view = BoardView(Options())
+    try:
+        for group in ('static', 'tile', 'study'):
+            for _ in range(4):
+                seed = rng.randrange(10000, 999999)
+                for ply, board in positions(seed, 24):
+                    before = board.copy()
+                    move = before.pop()
+                    flip = bool(rng.getrandbits(1))
+                    rotated = flip if group == 'static' else bool(rng.getrandbits(1))
+                    if group == 'study':
+                        first, second = exposure_scene(rng), exposure_scene(rng)
+                        start = board_crop(view, before, flip, first)
+                        clean = board_crop(view, board, rotated, second)
+                    else:
+                        first = tile()
+                        second = first if group == 'static' else tile()
+                        start = draw(before, flip, *first)
+                        clean = draw(board, rotated, *second)
+                    square = rng.choice(
+                        [
+                            s
+                            for s in chess.SQUARES
+                            if board.piece_at(s) and board.piece_at(s) == before.piece_at(s)
+                        ]
+                    )
+                    kind = 'ellipse' if ply % 2 else 'stripe'
+                    covered, patch = oblique_patch(clean, square, rotated, kind, rng)
+                    digest = hashlib.sha256()
+                    for image in (start, clean, covered):
+                        digest.update(image.tobytes())
+                    yield dict(
+                        group=group,
+                        seed=seed,
+                        ply=ply,
+                        first=first,
+                        second=second,
+                        views=[flip, rotated],
+                        move=move.uci(),
+                        square=chess.square_name(square),
+                        piece=board.piece_at(square).symbol(),
+                        patch=patch,
+                        input_sha256=digest.hexdigest(),
+                        clean=redraw_status(before, board, start, clean, flip, rotated),
+                        covered=redraw_status(before, board, start, covered, flip, rotated, covered=True),
+                    )
+    finally:
+        view.close()
+
+
+def oblique_result(cases):
+    summary, failed, incomplete = paired_result(cases, OBLIQUE_GAMES, plies=24)
+    if len({r['input_sha256'] for r in cases}) != len(cases) or any(
+        r['patch']['kind'] != ('ellipse' if r['ply'] % 2 else 'stripe') for r in cases
+    ):
+        failed = True
+    return summary, failed, incomplete
+
+
 def exposure_result(cases):
     return paired_result(cases, {group: (*tiles, *study) for group, _, tiles, study in EXPOSURE_GROUPS})
 
 
-def paired_result(cases, games):
+def paired_result(cases, games, *, plies=48):
     summary = {}
     failed = {c['group'] for c in cases} != set(games)
     incomplete = False
@@ -536,7 +632,7 @@ def paired_result(cases, games):
         # clean control lets us attribute the suspension to the patch.
         paired = Counter(c['covered'] for c in rows if c['clean'] == 'ok')
         summary[group] = dict(clean=clean, covered=covered, covered_when_clean_ok=paired)
-        expected = {(seed, ply) for seed in seeds for ply in range(1, 49)}
+        expected = {(seed, ply) for seed in seeds for ply in range(1, plies + 1)}
         if (
             len(rows) != len(expected)
             or {(r['seed'], r['ply']) for r in rows} != expected
@@ -673,6 +769,9 @@ def main():
     modes.add_argument('--exposure', action='store_true', help='Combine brightness, rotation, resize and marks')
     modes.add_argument('--palette', action='store_true', help='Test changes of square colors and highlights')
     modes.add_argument(
+        '--oblique', action='store_true', help='Pair clear moves with angled stripes and ellipses'
+    )
+    modes.add_argument(
         '--sequences', action='store_true', help='Test interrupted records with identical final pixels'
     )
     modes.add_argument(
@@ -695,6 +794,9 @@ def main():
     elif args.palette:
         cases = list(palette_cases())
         summary, failed, incomplete = paired_result(cases, PALETTE_GAMES)
+    elif args.oblique:
+        cases = list(oblique_cases())
+        summary, failed, incomplete = oblique_result(cases)
     elif args.redraw:
         cases = list(redraw_cases())
         summary = Counter(c['status'] for c in cases)
