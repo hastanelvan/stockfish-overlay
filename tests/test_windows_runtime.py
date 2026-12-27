@@ -96,6 +96,19 @@ class RuntimeTests(unittest.TestCase):
                     windows_bundle.bundle(work, work, work, work, work / key.replace('/', '-'))
                 first.assert_not_called()
 
+    def test_launcher_version_requires_a_reviewed_runtime(self):
+        self.assertEqual(windows_runtime.RUNTIME_VERSION, VERSION)
+        files = dict.fromkeys(windows_runtime.PROJECT_FILES, '0' * 64)
+        files.update({f'licenses/native/{name}.json': sha for name, sha in windows_runtime.NATIVE.items()})
+        files[windows_runtime.EXE] = '1' * 64
+        with patch.object(windows_runtime, 'RUNTIME_SHA256', windows_runtime.runtime_fingerprint(files)):
+            windows_runtime.check_runtime(files)
+            with self.assertRaisesRegex(ValueError, 'runtime differs'):
+                windows_runtime.check_runtime(files | {windows_runtime.EXE: '2' * 64})
+            with patch.object(windows_runtime, 'RUNTIME_VERSION', '0.0.0-rc.0'):
+                with self.assertRaisesRegex(ValueError, 'launcher version'):
+                    windows_runtime.check_runtime(files)
+
     def test_runtime_is_a_closed_selection(self):
         self.assertEqual(ENGINE_DIGEST, stockfish_archive.ENGINE_SHA256)
         self.assertEqual(self.item('python-3').role, 'runtime')

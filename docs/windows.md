@@ -216,6 +216,15 @@ optional and never supply a DLL, binding or Python module to this package.
   A changed compiler or source pin may produce a different digest. Before
   updating any reviewed digest, compare independent builds and inspect
   the file lists, imports, permissions, notices and compiler diagnostics.
+  The launcher embeds the release version. When it changes, rebuild the
+  launcher twice from reviewed inputs in separate folders. Check the PE
+  version resources and reproducible build metadata. Verify that the code
+  and all other runtime files are unchanged for a version-only update.
+  Recompute the fingerprint using the previously verified inventory with
+  only the launcher hash replaced. Require a match with the staged tree
+  before updating `RUNTIME_VERSION` and `RUNTIME_SHA256` together in
+  [windows_runtime.py](../tools/windows_runtime.py). Investigate any other
+  change independently. Keep the first failing build log.
   These maintainer checks do not constrain user modifications to the
   extracted portable libraries.
 * The CMake/NMake build compiles OpenCV Core, Imgproc and Python bindings from

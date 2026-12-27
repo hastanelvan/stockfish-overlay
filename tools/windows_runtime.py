@@ -8,6 +8,7 @@ import json
 import re
 from pathlib import Path
 
+from release_info import VERSION
 from tools import stockfish_archive
 from tools.msvc import REDIST, redistributables
 from tools.package_inputs import ROOT, Destination, Input, clean_name, digest, manifest, reparse
@@ -95,7 +96,9 @@ NATIVE = {
     'numpy': '8ed169a005243cc4504e6dfe3017d70d7d7031add2228625ca5cd2bae34146d8',
     'qt': '6ab0685d1aa2c031ea0e513eece0647a8a1a398f035e539461b899334dd6b0f1',
 }
-RUNTIME_SHA256 = 'f6b2c985d32d5690d4f6d3b1edf1d77cfeb84031f034fbd4ac3c2c39c4311601'
+# The compiled launcher embeds VERSION. Review both pins together on each release.
+RUNTIME_VERSION = '1.0.0-rc.3'
+RUNTIME_SHA256 = '13a42ae9eef0e70f6f7a0c6982fc4c1492cd9592ddc311d182aeb10bb56b4379'
 
 
 def native(output: Destination, work: Path, component: str):
@@ -148,6 +151,8 @@ def runtime_fingerprint(files: dict[str, str]) -> str:
 
 
 def check_runtime(files: dict[str, str]):
+    if VERSION != RUNTIME_VERSION:
+        raise ValueError('Review the launcher version and runtime fingerprint before packaging.')
     if not PROJECT_FILES.keys() <= files.keys():
         raise ValueError('Missing a required project file.')
     if runtime_fingerprint(files) != RUNTIME_SHA256:
