@@ -150,22 +150,28 @@ def replay(seed, marked):
     return result
 
 
-def patches(image, square, flipped, *, expanded=False):
+MARK_OFFSETS = ((0, 0), (-0.16, -0.12), (0.15, 0.14), (0, -0.19))
+MARK_COLORS = ((0, 0, 0), (255, 255, 255), (36, 39, 47))
+
+
+def draw_patch(image, square, flipped, offset, radius, rgb):
     col, row = chess.square_file(square), 7 - chess.square_rank(square)
     if flipped:
         col, row = 7 - col, 7 - row
     pitch = image.shape[0] / 8
-    for (dx, dy), radius, rgb in product(
-        ((0, 0), (-0.16, -0.12), (0.15, 0.14), (0, -0.19)),
-        (0.16, 0.255),
-        ((0, 0, 0), (255, 255, 255), (36, 39, 47), (0, 175, 0) if expanded else (233, 100, 80)),
-    ):
-        x = round((col + 0.5 + dx) * pitch - 0.5)
-        y = round((row + 0.5 + dy) * pitch - 0.5)
-        frame = image.copy()
-        r = round(radius * pitch)
-        cv2.circle(frame, (x, y), r, rgb, -1, cv2.LINE_AA)
-        details = dict(center=[x, y], radius=r, rgb=rgb, opacity=1.0)
+    dx, dy = offset
+    x = round((col + 0.5 + dx) * pitch - 0.5)
+    y = round((row + 0.5 + dy) * pitch - 0.5)
+    frame = image.copy()
+    r = round(radius * pitch)
+    cv2.circle(frame, (x, y), r, rgb, -1, cv2.LINE_AA)
+    return frame, dict(center=[x, y], radius=r, rgb=rgb, opacity=1.0)
+
+
+def patches(image, square, flipped, *, expanded=False):
+    colors = (*MARK_COLORS, (0, 175, 0) if expanded else (233, 100, 80))
+    for offset, radius, rgb in product(MARK_OFFSETS, (0.16, 0.255), colors):
+        frame, details = draw_patch(image, square, flipped, offset, radius, rgb)
         yield frame, details
         if expanded:
             yield cv2.addWeighted(image, 0.55, frame, 0.45, 0), dict(details, opacity=0.45)
@@ -280,7 +286,7 @@ def compact_cases(*, interruptions=False):
             yield case
 
 
-def redraw_status(before, board, start, image, flip, rotated):
+def redraw_status(before, board, start, image, flip, rotated, *, covered=False):
     """A new drawing can change stroke thickness as well as position."""
     try:
         view = BoardTracker(
@@ -294,19 +300,29 @@ def redraw_status(before, board, start, image, flip, rotated):
         )
     except CalibrationError:
         return 'unclear start'
-    if view.board.board_fen() != before.board_fen():
+    original = view.board.fen(en_passant='fen')
+    if original.split()[:4] != before.fen(en_passant='fen').split()[:4] or view.turn_assumed or view.ep_options:
         return 'wrong start'
     view.set_orientation(flip, automatic=True)
-    try:
-        single = BoardTracker(image, rotated, turn=board.turn, trust_highlights=False, remember_theme=False)
-    except CalibrationError:
-        return 'unclear next'
-    if single.board.board_fen() != board.board_fen():
-        return 'wrong next'
-    if view.observe(image) or view.board.move_stack or view.last_position_matches:
+    if not covered:
+        try:
+            single = BoardTracker(image, rotated, turn=board.turn, trust_highlights=False, remember_theme=False)
+        except CalibrationError:
+            return 'unclear next'
+        if single.board.board_fen() != board.board_fen():
+            return 'wrong next'
+    if (
+        view.observe(image)
+        or view.board.move_stack
+        or view.last_position_matches
+        or view.black_bottom != flip
+        or view.board.fen(en_passant='fen') != original
+    ):
         return 'premature'
     result = view.observe(image)
     if not view.board.move_stack and not view.last_position_matches and not (result and result.moves):
+        if view.board.fen(en_passant='fen') != original or view.black_bottom != flip:
+            return 'wrong transition'
         return 'suspended'
     if (
         not result
@@ -317,7 +333,7 @@ def redraw_status(before, board, start, image, flip, rotated):
         or view.board.fen(en_passant='fen').split()[:4] != board.fen(en_passant='fen').split()[:4]
     ):
         return 'wrong transition'
-    return 'ok'
+    return 'missed patch' if covered else 'ok'
 
 
 def redraw_cases():
@@ -360,6 +376,120 @@ def redraw_cases():
         view.close()
 
 
+# The initial two groups reproduce the development and comparison trials.
+# Freeze a separate set of games before measuring small per-channel shifts.
+EXPOSURE_GROUPS = (
+    ('uniform', 620497, (5669, 9971, 34741, 97171), (601, 29989, 69841, 99767)),
+    ('paired', 152906, (1601, 7919, 52201, 71263), (1559, 37259, 202901, 360019)),
+    ('channels', 423817, (1009, 36877, 67447, 82787), (8867, 34487, 53641, 104729)),
+)
+
+
+def exposure_scene(chooser):
+    height = chooser.randint(370, 735)
+    width = height + chooser.randrange(33, 86)
+    scale = chooser.choice((1, 1.25, 1.5, 1.75, 2))
+    return width, height, 21, 8, scale, 'png'
+
+
+def exposure_game(view, group, renderer, seed, chooser):
+    for ply, board in positions(seed, 48):
+        prior = board.copy()
+        move = prior.pop()
+        flip = bool(chooser.getrandbits(1))
+        rotated = not flip if ply % 4 else flip
+        shift = chooser.choice((-10, -8, -6, -5, -4, -2, -1, 1, 2, 4, 5, 6, 8, 10))
+        if renderer == 'tiles':
+            style = chooser.choice(('slate', 'walnut') if group == 'uniform' else ('slate', 'walnut', 'sage'))
+            first = chooser.choice((320, 480, 520))
+            second = chooser.choice((196, 213, 244, 260, 300, 360))
+            start = draw(prior, flip, first, style)
+            image = draw(board, rotated, second, style)
+        else:
+            style = renderer
+            first, second = exposure_scene(chooser), exposure_scene(chooser)
+            start = board_crop(view, prior, flip, first)
+            image = board_crop(view, board, rotated, second)
+
+        # Cover a stationary piece. The held square cannot depend on what
+        # the tracker accepted. Vary the offset, ink and direction of clipping.
+        unchanged = [s for s in chess.SQUARES if board.piece_at(s) and board.piece_at(s) == prior.piece_at(s)]
+        square = chooser.choice(unchanged)
+        # Four offsets x three colours at 0.16 cell radius and 45% opacity.
+        offset, ink = chooser.choice(tuple(product(MARK_OFFSETS, MARK_COLORS)))
+        mark, details = draw_patch(image, square, rotated, offset, 0.16, ink)
+        patch = cv2.addWeighted(image, 0.55, mark, 0.45, 0)
+        details['opacity'] = 0.45
+        initial = 0 if group == 'uniform' else (-shift, -shift // 2, 0)[ply % 3]
+        rgb = [initial + shift] * 3
+        if group == 'channels':
+            rgb[chooser.randrange(3)] += chooser.choice((-2, 2))
+        old = cv2.add(start, (initial, initial, initial, 0))
+        clean = cv2.add(image, (*rgb, 0))
+        covered = cv2.add(patch, (*rgb, 0))
+        digest = hashlib.sha256()
+        for frame in (old, clean, covered):
+            digest.update(frame.tobytes())
+
+        yield dict(
+            group=group,
+            seed=seed,
+            ply=ply,
+            move=move.uci(),
+            style=style,
+            first=first,
+            second=second,
+            views=[flip, rotated],
+            sides=[len(old), len(clean)],
+            origin=initial,
+            rgb=rgb,
+            square=chess.square_name(square),
+            piece=board.piece_at(square).symbol(),
+            patch=details,
+            input_sha256=digest.hexdigest(),
+            clean=redraw_status(prior, board, old, clean, flip, rotated),
+            covered=redraw_status(prior, board, old, covered, flip, rotated, covered=True),
+        )
+
+
+def exposure_cases():
+    view = BoardView(Options())
+    try:
+        for group, rng, tiles, study in EXPOSURE_GROUPS:
+            for renderer, games in (('tiles', tiles), ('study', study)):
+                chooser = random.Random(rng)
+                for seed in games:
+                    yield from exposure_game(view, group, renderer, seed, chooser)
+    finally:
+        view.close()
+
+
+def exposure_result(cases):
+    summary = {}
+    failed = {c['group'] for c in cases} != {g for g, *_ in EXPOSURE_GROUPS}
+    incomplete = False
+    for group, _, tiles, study in EXPOSURE_GROUPS:
+        rows = [c for c in cases if c['group'] == group]
+        clean = Counter(c['clean'] for c in rows)
+        covered = Counter(c['covered'] for c in rows)
+        # A refusal of both frames is a safety stop. Only a successful
+        # clean control lets us attribute the suspension to the patch.
+        paired = Counter(c['covered'] for c in rows if c['clean'] == 'ok')
+        summary[group] = dict(clean=clean, covered=covered, covered_when_clean_ok=paired)
+        expected = {(seed, ply) for seed in (*tiles, *study) for ply in range(1, 49)}
+        if (
+            len(rows) != len(expected)
+            or {(r['seed'], r['ply']) for r in rows} != expected
+            or set(clean) - {'ok', 'unclear start', 'unclear next', 'suspended'}
+            or set(covered) - {'suspended', 'missed patch', 'unclear start'}
+            or any((c['clean'] == 'unclear start') != (c['covered'] == 'unclear start') for c in rows)
+        ):
+            failed = True
+        if clean['ok'] != len(rows) or covered['suspended'] != len(rows):
+            incomplete = True
+    return summary, failed, incomplete
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
@@ -368,6 +498,7 @@ def main():
         '--compact', action='store_true', help='Measure individual compact frames and obstructions'
     )
     modes.add_argument('--interruptions', action='store_true', help='Probe small marks and tracker suspension')
+    modes.add_argument('--exposure', action='store_true', help='Combine brightness, rotation, resize and marks')
     modes.add_argument(
         '--redraw', action='store_true', help='Repaint the Study board at changing device scales'
     )
@@ -379,7 +510,10 @@ def main():
     if app.platformName() != 'offscreen':
         raise RuntimeError('Offscreen rendering required.')
     configure_vision()
-    if args.redraw:
+    if args.exposure:
+        cases = list(exposure_cases())
+        summary, failed, incomplete = exposure_result(cases)
+    elif args.redraw:
         cases = list(redraw_cases())
         summary = Counter(c['status'] for c in cases)
         failed = len(cases) != 768 or bool(set(summary) - {'ok', 'unclear start', 'unclear next', 'suspended'})

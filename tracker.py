@@ -714,9 +714,14 @@ class BoardTracker:
             # pixels and at least a twofold improvement in both errors.
             prior = self._verified_pieces.shape
             resized = samples.shape != prior
-            if resized and (min(samples.shape) <= max(prior)
-                            or not self._matches(self.board, reading[0], self.black_bottom)):
-                raise ObscuredFrame('Image unclear. Waiting for the pieces to settle.')
+            if resized:
+                # Permit a sharper copy of the same layout in either enabled
+                # orientation. The normal two-frame check still owns the flip.
+                same = self._matches(self.board, reading[0], self.black_bottom)
+                if not same and self.auto_orientation:
+                    same = self._matches(self.board, reading[0], not self.black_bottom)
+                if min(samples.shape) <= max(prior) or not same:
+                    raise ObscuredFrame('Image unclear. Waiting for the pieces to settle.')
             if not self._clearer_strokes(symbol, old, new, factor=2 if resized else 1):
                 raise ObscuredFrame('Image unclear. Waiting for the pieces to settle.')
         return reading, samples

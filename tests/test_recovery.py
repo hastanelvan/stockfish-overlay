@@ -330,10 +330,11 @@ class ProfileTests(unittest.TestCase):
                 clean.observe(frame)
                 self.assertFalse(clean.last_position_matches)
 
-    def test_a_local_mark_on_a_familiar_piece_cannot_supply_a_vote(self):
+    @staticmethod
+    def marked_cells():
         # On c8 and a6 the bishop shares the same background and grid
         # alignment. In the other recording the marked knight stays on b5.
-        cases = (
+        return (
             ('r1b4r/1p1k1ppp/4pn2/pNpp4/2P5/3PP2q/PP1BNPPP/R3KB1R b KQ - 1 12',
              'h3g3', True, 244, (193, 133), (36, 39, 47)),
             ('rn1q1bnr/p3kp2/bp4p1/2pppB1p/P1P4P/2N1P3/1P1P1PP1/R1BQK1NR b KQ - 1 10',
@@ -343,20 +344,129 @@ class ProfileTests(unittest.TestCase):
             ('5kr1/ppp3pp/P2p3n/2P1r1b1/b4P2/PQ5N/3PP1BP/RNBK2R1 w - - 3 29',
              'f4f5', False, 213, (39, 194), (36, 39, 47)),
         )
-        for fen, move, flipped, side, center, paint in cases:
+
+    @classmethod
+    def marked_transitions(cls):
+        for fen, move, flipped, side, center, paint in cls.marked_cells():
+            before = chess.Board(fen)
+            board = before.copy()
+            board.push_uci(move)
+            image = tile_board(board, 'cburnett', flipped, 'slate', side)
+            patch = image.copy()
+            cv2.circle(patch, center, round(.16*side/8), paint, -1, cv2.LINE_AA)
+            covered = cv2.addWeighted(image, .55, patch, .45, 0)
+            yield before, board, flipped, image, covered
+
+    def test_few_pieces_can_survive_a_uniform_exposure_change_and_resize(self):
+        for fen in ('7k/7p/8/8/8/8/3R4/1K6 w - - 0 1', '7k/8/8/8/8/8/3R4/1K6 w - - 0 1'):
+            before = chess.Board(fen)
+            after = before.copy()
+            after.push_uci('d2d4')
+            start = tile_board(before, 'cburnett', False, 'slate', 480)
+            clean = tile_board(after, 'cburnett', False, 'slate', 244)
+            for change in (-12, -4, 2, 4, 12):
+                with self.subTest(fen=fen, change=change):
+                    view = BoardTracker(start, False, turn=before.turn, remember_theme=False)
+                    frame = cv2.add(clean, (change, change, change, 0))
+                    self.assertIsNone(view.observe(frame))
+                    self.assertFalse(view.last_position_matches)
+                    self.assertEqual(view.observe(frame).moves, ['d2d4'])
+                    self.assertEqual(view.board.fen(), after.fen())
+
+    def test_exposure_change_cannot_cover_a_mark_during_rotation_and_resize(self):
+        for prior, board, flipped, clean, covered in self.marked_transitions():
+            start = tile_board(prior, 'cburnett', not flipped, 'slate', 480)
+            move = board.peek().uci()
+            shifts = [(n, n, n, 0) for n in (-6, -4, -1, 2, 4, 6)]
+            shifts.extend([(-7, -5, -5, 0), (-5, -7, -5, 0), (-5, -5, -7, 0), (9, 7, 9, 0)])
+            for offset in shifts:
+                with self.subTest(move=move, exposure=offset):
+                    view = BoardTracker(start, not flipped, turn=prior.turn,
+                                        castling=prior.castling_xfen(), remember_theme=False)
+                    view.set_orientation(not flipped, automatic=True)
+                    fen = view.board.fen()
+                    mark = cv2.add(covered, offset)
+                    for _ in range(3):
+                        result = view.observe(mark)
+                        self.assertFalse(result and result.moves)
+                        self.assertFalse(view.last_position_matches)
+                        self.assertEqual(view.board.fen(), fen)
+                        self.assertEqual(view.black_bottom, not flipped)
+                        self.assertFalse(view.board.move_stack)
+                    # A readable clean dimmer frame can recover directly.
+                    # Some brighter ones also fail the single-frame check.
+                    clear = cv2.add(clean, offset) if offset[0] < 0 or len(set(offset[:3])) > 1 else clean
+                    self.assertIsNone(view.observe(clear))
+                    self.assertEqual(view.observe(clear).moves, [move])
+                    self.assertEqual(view.black_bottom, flipped)
+                    self.assertEqual(view.board.board_fen(), board.board_fen())
+
+    def test_small_concentrated_mark_is_not_a_redrawn_piece(self):
+        cases = (
+            ('1n1qkbn1/2pppp1r/b7/pN2r2p/1p1P4/6PN/PPP1PP1P/2BRKB1R w K - 0 13',
+             'f1g2', 'slate', (56, 11), (0, 0, 0), 6),
+            ('rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1',
+             'g7g6', 'sage', (87, 51), (36, 39, 47), -1),
+        )
+        for fen, move, style, center, paint, shift in cases:
+            prior = chess.Board(fen)
+            start = tile_board(prior, 'cburnett', True, style, 520)
+            board = prior.copy()
+            board.push_uci(move)
+            image = tile_board(board, 'cburnett', False, style, 300)
+            patch = image.copy()
+            cv2.circle(patch, center, 6, paint, -1, cv2.LINE_AA)
+            covered = cv2.addWeighted(image, .55, patch, .45, 0)
+            for delta in (0, shift):
+                with self.subTest(move=move, delta=delta):
+                    view = BoardTracker(start, True, turn=prior.turn, castling=prior.castling_xfen(),
+                                        en_passant='-', remember_theme=False)
+                    view.set_orientation(True, automatic=True)
+                    offset = (delta, delta, delta, 0)
+                    for _ in range(2):
+                        vote = view.observe(cv2.add(covered, offset))
+                        self.assertFalse(vote and vote.moves)
+                        self.assertFalse(view.last_position_matches)
+                        self.assertTrue(view.black_bottom)
+                        self.assertFalse(view.board.move_stack)
+                    clean = cv2.add(image, offset)
+                    self.assertIsNone(view.observe(clean))
+                    self.assertEqual(view.observe(clean).moves, [move])
+                    self.assertFalse(view.black_bottom)
+                    self.assertEqual(view.board.board_fen(), board.board_fen())
+
+    def test_cold_read_can_recover_from_a_sharper_reversed_copy(self):
+        for _, board, flipped, _, covered in self.marked_transitions():
+            bigger = tile_board(board, 'cburnett', not flipped, 'slate', 480)
+            for automatic in (False, True):
+                with self.subTest(move=board.peek(), automatic=automatic):
+                    view = BoardTracker(covered, flipped, turn=board.turn, castling=board.castling_xfen())
+                    fen = view.board.fen()
+                    view.set_orientation(flipped, automatic=automatic)
+                    self.assertIsNone(view.observe(bigger))
+                    self.assertFalse(view.last_position_matches)
+                    self.assertEqual(view.black_bottom, flipped)
+                    result = view.observe(bigger)
+                    self.assertFalse(result and result.moves)
+                    self.assertEqual(view.last_position_matches, automatic)
+                    self.assertEqual(view.black_bottom, flipped ^ automatic)
+                    self.assertFalse(view.board.move_stack)
+                    self.assertEqual(view.board.fen(), fen)
+                    if automatic:
+                        # The old mark must not be usable on return.
+                        for _ in range(2):
+                            view.observe(covered)
+                            self.assertFalse(view.last_position_matches)
+                            self.assertEqual(view.black_bottom, not flipped)
+
+    def test_a_local_mark_on_a_familiar_piece_cannot_supply_a_vote(self):
+        for prior, board, flipped, clean, covered in self.marked_transitions():
+            move = board.peek().uci()
             with self.subTest(move=move):
-                board = chess.Board(fen)
-                start = tile_board(board, 'cburnett', flipped, 'slate', side)
-                view = BoardTracker(start, flipped, turn=board.turn, castling=board.castling_xfen())
+                start = tile_board(prior, 'cburnett', flipped, 'slate', len(clean))
+                view = BoardTracker(start, flipped, turn=prior.turn, castling=prior.castling_xfen())
                 before = view.board.fen()
-                board.push_uci(move)
-                clean = tile_board(board, 'cburnett', flipped, 'slate', side)
-                patch = clean.copy()
-                cv2.circle(patch, center, round(.16*side/8), paint, -1, cv2.LINE_AA)
-                covered = cv2.addWeighted(clean, .55, patch, .45, 0)
                 with self.subTest(resize='480 to compact'):
-                    prior = board.copy()
-                    prior.pop()
                     large = tile_board(prior, 'cburnett', flipped, 'slate', 480)
                     changed = BoardTracker(large, flipped, turn=prior.turn, castling=prior.castling_xfen())
                     for _ in range(3):

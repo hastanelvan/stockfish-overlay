@@ -12,7 +12,54 @@ EMPTY_LIMIT = 0.025
 # Upper-quartile multiples from the small-board and independent redraw
 # trials. These are outlier thresholds, not a probability of visibility.
 _LIGHT_OUTLIER = 24
-_REDRAW_LIMIT = 2 * 22 * 22
+_INTERIOR = 22 * 22
+_REDRAW_LIMIT = 2 * _INTERIOR
+# Remain below half the minimum contrast of the two board colours.
+_EXPOSURE_LIMIT = 12
+_ROW, _COL = np.divmod(np.arange(64), 8)
+_PARITY = (_ROW + _COL) % 2
+
+
+def _common_light(old, new, offset):
+    """Compare only levels observable in both exposures, in signed arithmetic."""
+    # For a brighter frame, floor shadows in the new frame and cap old
+    # highlights. The same intersection works in reverse for a darker one.
+    offset = np.asarray(offset, dtype=old.dtype)
+    lower = np.maximum(0, -offset)
+    upper = np.minimum(255, 255 - offset)
+    return np.clip(old, lower, upper), np.clip(new - offset, lower, upper)
+
+
+def _concentrated(tiles):
+    """Distinguish a compact spot from strokes redrawn across the whole piece."""
+    old, new = tiles
+    diff = cv2.subtract(new, old, dtype=cv2.CV_16S)
+    if cv2.norm(diff, cv2.NORM_INF) <= 20:
+        return False
+    # Ignore the padded rim. Require two pixels' worth of signed change
+    # concentrated in one 5x5 window and a quarter of all changed light.
+    window = cv2.boxFilter(diff, cv2.CV_32F, (5, 5), normalize=False)[2:-2, 2:-2]
+    minimum, maximum, _, _ = cv2.minMaxLoc(window)
+    peak = max(-minimum, maximum)
+    if peak < 2 * 255:
+        return False
+    total = cv2.norm(diff, cv2.NORM_L1)
+    if 4 * peak >= total:
+        return True
+    # On a noisy redraw require a strong local shift with at least
+    # triple the average absolute change. A resampled edge often has
+    # matching light and dark lobes on opposite sides of the stroke.
+    if peak <= 24 * 25 or peak * _INTERIOR < 3 * 25 * total or peak < 2 * min(-minimum, maximum):
+        return False
+    # Darkening one area and brightening another can cancel in the sum.
+    # Check whether the strongest 5x5 change also accounts for at least
+    # half the change in each direction, even when the total is small.
+    # A rasterized line along a rook's base extends well beyond that patch.
+    for axis in (0, 1):
+        bands = np.convolve(diff.sum(axis=axis), np.ones(5), mode='valid')
+        if np.max(np.abs(bands)) > 2 * peak:
+            return False
+    return True
 
 
 class PieceSamples:
@@ -23,30 +70,48 @@ class PieceSamples:
         self.shape = (h, w)
         cells = [i for i, symbol in enumerate(symbols) if symbol]
         self.samples = {}
-        if not cells:
-            return
-        row, col = np.divmod(cells, 8)
         # A badge touching the middle of an edge must not masquerade as
         # a different background and suppress comparison. Use the corners.
         offsets = np.array([0.1, 0.9])
-        y = ((row[:, None] + offsets) * h / 8).astype(int)
-        x = ((col[:, None] + offsets) * w / 8).astype(int)
-        samples = image[y[:, :, None], x[:, None, :], :3].reshape(len(cells), 4, 3)
+        y = ((_ROW[:, None] + offsets) * h / 8).astype(int)
+        x = ((_COL[:, None] + offsets) * w / 8).astype(int)
+        samples = image[y[:, :, None], x[:, None, :], :3].reshape(64, 4, 3)
+        # A rotation preserves the colours of the squares. Estimate both
+        # colours independently, including the unoccupied cells.
+        self.palette = np.median(np.stack((samples[_PARITY == 0], samples[_PARITY == 1])), axis=(1, 2))
+        if not cells:
+            return
         # A fractional rescale can blend one corner with a nearby stroke.
-        backgrounds = np.median(samples, axis=1)
+        backgrounds = np.median(samples[cells], axis=1)
 
         # Area averaging preserves total light even when the two grids
-        # have different subpixel phases. Stay inside cell seams. Retain
-        # a scalar sum and the existing stroke estimate, no colour image.
+        # have different subpixel phases. Keep only a small gray interior
+        # and the existing stroke estimate per piece, never a colour image.
         gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
         tiles = cv2.resize(gray, (192, 192), interpolation=cv2.INTER_AREA)
-        light = tiles.reshape(8, 24, 8, 24)[:, 1:-1, :, 1:-1].sum(axis=(1, 3), dtype=np.int32)
+        self.gray = tiles.reshape(8, 24, 8, 24)[_ROW[cells], 1:-1, _COL[cells], 1:-1]
+        light = self.gray.sum(axis=(1, 2), dtype=np.int32)
         data = np.stack([features[i] for i in cells])
         strokes = np.rint((data[..., 0] - data[..., 1]) * 255).astype(np.uint8)
-        for cell, tile, ink in zip(cells, backgrounds, strokes, strict=True):
-            self.samples.setdefault(symbols[cell], {})[cell] = (tile, light.flat[cell], ink)
+        for i, cell in enumerate(cells):
+            self.samples.setdefault(symbols[cell], {})[cell] = (backgrounds[i], light[i], strokes[i], i)
 
-    def _comparable(self, previous):
+    def _exposure(self, previous):
+        """Estimate a small channel shift shared by both square colours."""
+        if np.array_equal(self.palette, previous.palette):
+            return None
+        # The larger change of each channel is less affected by clipping.
+        a, b = self.palette - previous.palette
+        rgb = np.where(np.abs(a) > np.abs(b), a, b)
+        if np.max(np.abs(rgb)) > _EXPOSURE_LIMIT:
+            return None
+        old, new = _common_light(previous.palette, self.palette, rgb)
+        if cv2.norm(old, new, cv2.NORM_INF) > 1:
+            return None
+        # Match the RGB-to-gray weights used for the piece interiors.
+        return round(float(rgb @ (0.299, 0.587, 0.114)))
+
+    def _comparable(self, previous, exposure):
         # Infer a correspondence only for comparing ink. Game orientation
         # still needs independent confirmation by the legal tracker.
         direct = reverse = 0
@@ -56,11 +121,17 @@ class PieceSamples:
                 direct += cell in known
                 reverse += 63 - cell in known
         rotated = reverse >= 3 and reverse > direct
+        old_gray, new_gray = previous.gray, self.gray
+        if exposure is not None:
+            offsets = self.palette - previous.palette
+            old_gray, new_gray = _common_light(old_gray.astype(np.int16), new_gray.astype(np.int16), exposure)
         for symbol, tiles in self.samples.items():
             known = previous.samples.get(symbol)
             if not known:
                 continue
-            for cell, (background, light, ink) in tiles.items():
+            for cell, (background, light, ink, index) in tiles.items():
+                if exposure is not None:
+                    background = background - offsets[_PARITY[cell]]
                 # Prefer the same square. A unique matching glyph elsewhere
                 # can also expose an obstruction after a move or view flip.
                 source = known.get(63 - cell if rotated else cell)
@@ -68,13 +139,19 @@ class PieceSamples:
                     matches = [v for v in known.values() if cv2.norm(background, v[0], cv2.NORM_INF) <= 4]
                     source = matches[0] if len(matches) == 1 else None
                 if source is not None and cv2.norm(background, source[0], cv2.NORM_INF) <= 4:
-                    yield symbol, int(light - source[1]), source[2], ink
+                    before, after = old_gray[source[3]], new_gray[index]
+                    if exposure is None:
+                        shift = int(light - source[1])
+                    else:
+                        shift = int((after - before).sum())
+                    yield symbol, shift, source[2], ink, (before, after)
 
     def patches(self, previous):
         """Yield local changes to check against an independent stroke reference."""
-        if previous is None:
+        if previous is None or not self.samples or not previous.samples:
             return
-        pairs = list(self._comparable(previous))
+        exposure = self._exposure(previous)
+        pairs = list(self._comparable(previous, exposure))
         if not pairs:
             return
         # A redraw can change the thickness of light and dark pieces by
@@ -84,30 +161,33 @@ class PieceSamples:
         bias = typical = 0
         threshold = 255
         if len(pairs) >= 5:
-            shifts = np.array([d for _, d, _, _ in pairs])
+            shifts = np.array([d for _, d, _, _, _ in pairs])
             bias = np.median(shifts)
             typical = np.quantile(np.abs(shifts - bias), 0.75)
             threshold = max(threshold, _LIGHT_OUTLIER * typical)
             # A large redraw also resamples the strokes at 512 px. Allow
             # a two-level rounding difference across the 22x22 interior.
-            # At fixed geometry, cap the allowance so an exposure change
-            # cannot explain away a local mark on one piece.
             if self.shape == previous.shape:
                 threshold = min(threshold, _REDRAW_LIMIT)
             elif typical > 1 and max(self.shape + previous.shape) > 512:
                 threshold = max(threshold, _REDRAW_LIMIT)
-        for symbol, imbalance, old, new in pairs:
-            if abs(imbalance - bias) <= threshold:
-                continue
+        for symbol, imbalance, old, new, tiles in pairs:
+            deviation = abs(imbalance - bias)
+            if deviation <= threshold:
+                # A simultaneous resize and exposure change can widen
+                # the board-wide spread. Bound any extra rounding allowance
+                # to one gray level, and only for distributed changes.
+                if (exposure is None or deviation <= 3 * _INTERIOR) and not _concentrated(tiles):
+                    continue
             # After a redraw, thin horizontal strokes on both rooks can
             # snap to the grid together. A shift within the same allowance
             # needs independent support from a second instance of that art.
             if (
                 typical > 1
-                and abs(imbalance - bias) <= _REDRAW_LIMIT
+                and deviation <= _REDRAW_LIMIT
                 and any(
                     other == symbol and ink is not new and abs(amount - imbalance) <= 64
-                    for other, amount, _, ink in pairs
+                    for other, amount, _, ink, _ in pairs
                 )
             ):
                 continue
@@ -361,11 +441,10 @@ def unique_crown_ink(image):
 
 def unobscured(image, backgrounds, features):
     """Require a plausible grid and no unsupported overlay. Input is at most 512 px."""
-    parity = np.indices((8, 8)).sum(axis=0).ravel() % 2
-    colors = np.stack([np.median(backgrounds[parity == i], axis=0) for i in (0, 1)])
+    colors = np.stack([np.median(backgrounds[_PARITY == i], axis=0) for i in (0, 1)])
     if np.max(np.abs(colors[0] - colors[1])) < 28:
         return False
-    bases = colors[parity]
+    bases = colors[_PARITY]
     shifts = backgrounds - bases
     changed = np.flatnonzero(np.abs(shifts).max(axis=1) > 24)
     rgb = image[:, :, :3]

@@ -10,6 +10,7 @@ from test_calibration import silver
 from test_tracker import render, render_svg
 
 from board_view import BoardView
+from board_visibility import _common_light
 from preferences import Options
 from tools.study_matrix import SCENES, board_crop
 from tools.visibility_matrix import BADGES, PATCHES, cover
@@ -37,6 +38,168 @@ class StudyRedrawTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+    def assert_patch_suspends(self, tracker, image):
+        fen = tracker.board.fen(en_passant='fen')
+        for _ in range(2):
+            vote = tracker.observe(image)
+            self.assertFalse(vote and vote.moves)
+            self.assertFalse(tracker.last_position_matches)
+            self.assertFalse(tracker.black_bottom)
+            self.assertFalse(tracker.board.move_stack)
+            self.assertEqual(tracker.board.fen(en_passant='fen'), fen)
+
+    def assert_transition(self, tracker, frame, expected, flipped):
+        old = tracker.black_bottom
+        self.assertIsNone(tracker.observe(frame))
+        self.assertFalse(tracker.last_position_matches)
+        self.assertEqual(tracker.black_bottom, old)
+        self.assertFalse(tracker.board.move_stack)
+        self.assertEqual(tracker.observe(frame).moves, [expected.peek().uci()])
+        self.assertTrue(tracker.last_position_matches)
+        self.assertEqual(tracker.black_bottom, flipped)
+        self.assertEqual(tracker.board.move_stack, [expected.peek()])
+        self.assertEqual(
+            tracker.board.fen(en_passant='fen').split()[:4], expected.fen(en_passant='fen').split()[:4]
+        )
+
+    @staticmethod
+    def known_position(start, before, flipped):
+        tracker = BoardTracker(
+            start,
+            flipped,
+            turn=before.turn,
+            castling=before.castling_xfen(),
+            en_passant=before.fen(en_passant='fen').split()[3],
+            trust_highlights=False,
+            remember_theme=False,
+        )
+        tracker.set_orientation(flipped, automatic=True)
+        return tracker
+
+    def test_small_exposure_corrections_match_clipping_at_every_gray_level(self):
+        pixels = np.arange(256, dtype=np.int16)
+        for delta in range(-12, 13):
+            shifted = np.clip(pixels + delta, 0, 255)
+            old, new = _common_light(pixels, shifted, delta)
+            self.assertEqual(old.dtype, np.int16)
+            self.assertEqual(new.dtype, np.int16)
+            np.testing.assert_array_equal(old, new)
+            np.testing.assert_array_equal(old, np.clip(pixels, max(-delta, 0), min(255 - delta, 255)))
+            # Bring the light sums back to the original signed scale.
+            self.assertEqual(int(old.sum() - pixels.sum()), -(delta * (abs(delta) + 1)) // 2)
+            back, restored = _common_light(shifted, pixels, -delta)
+            np.testing.assert_array_equal(back, restored)
+            np.testing.assert_array_equal(back, old + delta)
+
+    def test_shared_rook_redraw_survives_exposure_without_excusing_a_local_patch(self):
+        view = BoardView(Options())
+        self.addCleanup(view.close)
+        board = chess.Board()
+        start = board_crop(view, board, False, (759, 691, 21, 8, 1.75, 'png'))
+        tracker = BoardTracker(start, None, remember_theme=False)
+        board.push_uci('c2c3')
+        crop = board_crop(view, board, True, (405, 372, 21, 8, 1.25, 'png'))
+        marked = crop.copy()
+        cv2.circle(marked, (31, 323), 8, (36, 39, 47), -1, cv2.LINE_AA)
+        obscured = cv2.addWeighted(crop, 0.55, marked, 0.45, 6)
+        self.assert_patch_suspends(tracker, obscured)
+        clear = cv2.add(crop, (6, 6, 6, 0))
+        self.assert_transition(tracker, clear, board, True)
+        self.assertEqual(tracker.board.fen(), board.fen())
+
+    def test_rook_redraw_can_be_valid_after_the_other_rook_was_exchanged(self):
+        view = BoardView(Options())
+        self.addCleanup(view.close)
+        before = chess.Board()
+        for san in ('a4', 'a5', 'Ra3', 'Ra6', 'Rg3', 'Rg6', 'Rxg6', 'fxg6'):
+            before.push_san(san)
+        start = board_crop(view, before, False, (759, 691, 21, 8, 1.75, 'png'))
+        after = before.copy()
+        after.push_san('c3')
+        crop = board_crop(view, after, True, (405, 372, 21, 8, 1.25, 'png'))
+        for change in (0, 4, 6, 8):
+            with self.subTest(change=change):
+                tracker = BoardTracker(
+                    start,
+                    False,
+                    turn=before.turn,
+                    castling=before.castling_xfen(),
+                    en_passant='-',
+                    remember_theme=False,
+                )
+                tracker.set_orientation(False, automatic=True)
+                clear = cv2.add(crop, (change, change, change, 0))
+                badge = crop.copy()
+                cv2.circle(badge, (24, 24), 8, (36, 39, 47), -1, cv2.LINE_AA)
+                marked = cv2.addWeighted(crop, 0.55, badge, 0.45, change)
+                self.assert_patch_suspends(tracker, marked)
+                self.assert_transition(tracker, clear, after, True)
+
+    def test_rook_base_redraw_during_brightness_and_device_scale_change(self):
+        view = BoardView(Options())
+        self.addCleanup(view.close)
+        cases = (
+            (
+                'rnb1kb1r/3ppp1p/2pq2p1/pp3nN1/3PP1P1/P7/1PPK1PBP/RNBQ2R1 b kq - 0 11',
+                'd6a3',
+                True,
+                (471, 391, 1.25),
+                (721, 676, 1.5),
+                2,
+                (-2, -2, -2),
+            ),
+            (
+                'rnbqkbnr/ppppppp1/7p/8/3P2P1/8/PPP1PP1P/RNBQKBNR b KQkq - 0 2',
+                'a7a6',
+                False,
+                (557, 515, 1),
+                (520, 452, 1.75),
+                2,
+                (-2, -4, -2),
+            ),
+            (
+                'r1b1kbnr/pp2ppp1/7p/q2p4/1np4P/P1PP1N2/1P2PPP1/RNBQKB1R b KQkq - 2 9',
+                'c8d7',
+                True,
+                (656, 588, 1.25),
+                (461, 427, 1.25),
+                -10,
+                (0, 0, -2),
+            ),
+        )
+        for fen, move, flipped, first, second, origin, rgb in cases:
+            with self.subTest(move=move):
+                before = chess.Board(fen)
+                after = before.copy()
+                after.push_uci(move)
+                a = board_crop(view, before, False, (*first[:2], 21, 8, first[2], 'png'))
+                b = board_crop(view, after, flipped, (*second[:2], 21, 8, second[2], 'png'))
+                start = cv2.add(a, (origin, origin, origin, 0))
+                clear = cv2.add(b, (*rgb, 0))
+                tracker = self.known_position(start, before, False)
+                self.assert_transition(tracker, clear, after, flipped)
+
+    def test_mark_on_a_queen_is_not_a_stroke_redrawn_across_its_full_width(self):
+        view = BoardView(Options())
+        self.addCleanup(view.close)
+        before = chess.Board('3k2nr/p3p2p/1pr2p1b/2pq4/P2P4/RP1BBN1b/5PPP/1N2QKR1 w - - 2 24')
+        board = before.copy()
+        board.push_uci('d3g6')
+        start = board_crop(view, before, False, (624, 581, 21, 8, 1.5, 'png'))
+        clean = board_crop(view, board, True, (757, 680, 21, 8, 1.5, 'png'))
+        # One pixel of displacement can bring the net difference below
+        # the whole-tile threshold while a local obstruction remains.
+        for dx, dy, shift in ((0, 0, -6), (0, 1, -6), (-2, 2, -6), (2, 2, 0), (1, -1, 4)):
+            with self.subTest(dx=dx, dy=dy, shift=shift):
+                patch = clean.copy()
+                cv2.circle(patch, (527 + dx, 532 + dy), 19, (36, 39, 47), -1, cv2.LINE_AA)
+                covered = cv2.addWeighted(clean, 0.55, patch, 0.45, 0)
+                offset = (shift, shift, shift, 0)
+                tracker = BoardTracker(start, False, turn=before.turn, castling='-', en_passant='-')
+                tracker.set_orientation(False, automatic=True)
+                self.assert_patch_suspends(tracker, cv2.add(covered, offset))
+                self.assert_transition(tracker, cv2.add(clean, offset), board, True)
+
     def test_a_queen_keeps_its_color_on_pale_and_dark_squares(self):
         view = BoardView(Options())
         self.addCleanup(view.close)
@@ -58,6 +221,44 @@ class StudyRedrawTests(unittest.TestCase):
                 crop = board_crop(view, board, flipped, scene)
                 actual = BoardTracker(crop, flipped, turn=board.turn, remember_theme=False)
                 self.assertEqual(actual.board.board_fen(), board.board_fen())
+
+    def test_distributed_or_opposite_edge_changes_can_survive_study_redraw(self):
+        view = BoardView(Options())
+        self.addCleanup(view.close)
+        cases = (
+            (
+                'r1bqkbnr/p1pn1ppp/3p4/1p6/3P4/1P2Pp1P/PBP2PP1/RN1QKB1R w KQkq - 0 7',
+                'h3h4',
+                True,
+                False,
+                (803, 717, 1.25),
+                (394, 346, 1),
+            ),
+            (
+                'rnbqkb1r/pppp1ppp/5n2/4p3/P4P2/2N5/1PPPP1PP/R1BQKBNR b KQkq - 1 3',
+                'b8a6',
+                False,
+                False,
+                (504, 414, 1.5),
+                (412, 363, 1.5),
+            ),
+            (
+                'r3kb2/p1p2p2/1p1qpn2/2nb2Qp/3P3P/PP3P2/2K1PPR1/RN3B2 w q - 2 23',
+                'c2b2',
+                True,
+                True,
+                (504, 418, 1.5),
+                (509, 414, 1.5),
+            ),
+        )
+        for fen, move, start_flip, end_flip, first, second in cases:
+            with self.subTest(move=move):
+                board = chess.Board(fen)
+                initial = board_crop(view, board, start_flip, (*first[:2], 21, 8, first[2], 'png'))
+                tracker = self.known_position(initial, board, start_flip)
+                board.push_uci(move)
+                frame = board_crop(view, board, end_flip, (*second[:2], 21, 8, second[2], 'png'))
+                self.assert_transition(tracker, frame, board, end_flip)
 
     def test_redrawing_thin_strokes_does_not_freeze_the_position(self):
         view = BoardView(Options())
