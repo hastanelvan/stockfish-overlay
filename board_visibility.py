@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import Enum, auto
 from itertools import combinations
 
 import cv2
@@ -398,7 +399,7 @@ def _has_panel(rgb, pitch, bases):
         if min(dx, dy) < 0.2 or dx * dy < 0.05:
             continue
         # A full empty tile is rectangular by design. Its color is checked
-        # against the grid and any paired highlights in unobscured().
+        # against the grid and any paired highlights in inspect_grid().
         if 0.85 <= dx <= 1.1 and 0.85 <= dy <= 1.1:
             continue
         cx, cy = x + w // 2, y + h // 2
@@ -437,7 +438,23 @@ def _has_panel(rgb, pitch, bases):
     return False
 
 
-def _has_foreign_ink(rgb, pitch, backgrounds, features):
+class GridVisibility(Enum):
+    CLEAR = auto()
+    OBSCURED = auto()
+    EXTRA_INK = auto()
+
+
+def _solid_detail(rgb, labels, span, index, box, value):
+    """Require a single paint color with four exactly flat 3x3 neighborhoods."""
+    left, top, width, height = box
+    region = np.s_[top : top + height, left : left + width]
+    centers = labels[region] == index
+    if not np.all(rgb[region][centers] == value):
+        return False
+    return np.count_nonzero(np.all(span[region][centers] == 0, axis=1)) >= 4
+
+
+def _inspect_ink(rgb, pitch, backgrounds, features):
     """Reject a solid island of new ink inside an occupied square.
 
     An icon can follow the piece outline and still cover its details. Compare
@@ -450,40 +467,63 @@ def _has_foreign_ink(rgb, pitch, backgrounds, features):
     _, labels, stats, _ = cv2.connectedComponentsWithStats(flat, connectivity=4)
     height, width = rgb.shape[:2]
     x, y, w, h, size = stats.T
-    candidates = np.flatnonzero(
-        (size >= 0.02 * pitch**2) & (np.minimum(w, h) >= pitch * 0.12) & (np.maximum(w, h) < pitch * 0.86)
-    )
+    large = (size >= 0.02 * pitch**2) & (np.minimum(w, h) >= pitch * 0.12)
+    small = (size >= max(4, 0.002 * pitch**2)) & (np.minimum(w, h) >= 2)
+    candidates = np.flatnonzero((large | small) & (np.maximum(w, h) < pitch * 0.86))
     seen = {}
+    details = {}
     for index in candidates:
         if not index:
             continue
         left, top, dx, dy, _ = map(int, stats[index])
+        # A centroid can land outside its component. Use an actual sample
+        # from the first row and skip already accounted-for fills before
+        # inspecting the square. A small accent cannot excuse a large fill.
+        sample = left + np.argmax(labels[top, left : left + dx] == index)
+        value = rgb[top, sample]
+        color = tuple(map(int, value))
+        if color in seen or (not large[index] and (color in details or len(details) >= 32)):
+            continue
         col, row = (left + dx // 2) * 8 // width, (top + dy // 2) * 8 // height
         cell = row * 8 + col
         if features[cell][:, :, 0].mean() <= EMPTY_LIMIT:
             continue
-        # A centroid may fall in a hole or on a stroke through a badge.
-        sample = left + np.argmax(labels[top, left : left + dx] == index)
-        value = rgb[top, sample]
         if np.max(np.abs(value - backgrounds[cell])) < 12:
             continue
-        color = tuple(map(int, value))
+        if not large[index]:
+            # Labels and grid seams can carry their own paint. Count only
+            # exact, interior marks and check them against the larger fills
+            # once all cells have been visited. Bound the color search.
+            cx, cy = (left + dx / 2) * 8 / width - col, (top + dy / 2) * 8 / height - row
+            if min(cx, cy, 1 - cx, 1 - cy) < 0.12:
+                continue
+            if _solid_detail(rgb, labels, span, index, (left, top, dx, dy), value):
+                details[color] = row, col
+            continue
         # JPEG compression can split the same solid ink into adjacent
         # shades. Use the same tolerance as the flatness test above.
-        if color in seen or any(max(abs(a - b) for a, b in zip(color, key, strict=True)) <= 3 for key in seen):
+        if any(max(abs(a - b) for a, b in zip(color, key, strict=True)) <= 3 for key in seen):
             continue
         if len(seen) >= 32:
-            return True
+            return GridVisibility.OBSCURED
         seen[color] = row, col
     # In a sparse endgame the lone king can provide the only example of
     # one army's ink. Two colors alone are consistent with that explanation.
-    if len(seen) <= 2:
-        return False
-    for color, (row, col) in seen.items():
-        same = _matching_ink(rgb, color, exclude=(row, col))
-        if cv2.countNonZero(cv2.bitwise_and(same, flat)) < 0.01 * pitch**2:
-            return True
-    return False
+    if len(seen) > 2:
+        for color, cell in seen.items():
+            same = _matching_ink(rgb, color, exclude=cell)
+            if cv2.countNonZero(cv2.bitwise_and(same, flat)) < 0.01 * pitch**2:
+                return GridVisibility.OBSCURED
+    if len(details) == 32:
+        return GridVisibility.EXTRA_INK
+    if len(seen) >= 2:
+        for color, cell in details.items():
+            if any(max(abs(a - b) for a, b in zip(color, key, strict=True)) <= 5 for key in seen):
+                continue
+            same = _matching_ink(rgb, color, exclude=cell)
+            if not cv2.countNonZero(cv2.bitwise_and(same, flat)):
+                return GridVisibility.EXTRA_INK
+    return GridVisibility.CLEAR
 
 
 def unique_crown_ink(image):
@@ -521,18 +561,16 @@ def unique_crown_ink(image):
     return False
 
 
-def unobscured(image, backgrounds, features):
+def inspect_grid(image, backgrounds, features):
     """Require a plausible grid and no unsupported overlay. Input is at most 512 px."""
     colors = np.stack([np.median(backgrounds[_PARITY == i], axis=0) for i in (0, 1)])
     if np.max(np.abs(colors[0] - colors[1])) < 28:
-        return False
+        return GridVisibility.OBSCURED
     bases = colors[_PARITY]
     shifts = backgrounds - bases
     changed = np.flatnonzero(np.abs(shifts).max(axis=1) > 24)
     rgb = image[:, :, :3]
     pitch = min(image.shape[:2]) / 8
-    return (
-        _paired_highlights(backgrounds, bases, changed, features)
-        and not _has_panel(rgb, pitch, bases)
-        and not _has_foreign_ink(rgb, pitch, backgrounds, features)
-    )
+    if not _paired_highlights(backgrounds, bases, changed, features) or _has_panel(rgb, pitch, bases):
+        return GridVisibility.OBSCURED
+    return _inspect_ink(rgb, pitch, backgrounds, features)

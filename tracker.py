@@ -11,7 +11,15 @@ import chess
 import cv2
 import numpy as np
 
-from board_visibility import EMPTY_LIMIT, PieceSamples, align_grid, colored_patch, unique_crown_ink, unobscured
+from board_visibility import (
+    EMPTY_LIMIT,
+    GridVisibility,
+    PieceSamples,
+    align_grid,
+    colored_patch,
+    inspect_grid,
+    unique_crown_ink,
+)
 from i18n import Message
 from positions import game_outcome, possible_ep_targets, possible_pawn_origins, valid_castling, valid_diagram
 
@@ -58,6 +66,12 @@ class Recognition:
     moves: list[str]
     message: str
     needs_confirmation: bool = False
+
+
+class _SquareFeatures(list[np.ndarray]):
+    """Keep visual evidence until the matching piece set is known."""
+
+    visibility = GridVisibility.CLEAR
 
 
 class BoardTracker:
@@ -558,7 +572,7 @@ class BoardTracker:
             # by a pixel at odd sizes. Resample the whole grid just once.
             h = w = 480
             image = cv2.resize(image, (w, h), interpolation=cv2.INTER_CUBIC)
-        features = []
+        features = _SquareFeatures()
         backgrounds = []
         uniform = h % 8 == 0 and w % 8 == 0
         if uniform:
@@ -612,8 +626,10 @@ class BoardTracker:
                 intensity = (tile[:, :, 0] + tile[:, :, 1] + tile[:, :, 2]) / 3
                 brightness = cv2.resize(mask_full*intensity/255,(24,24),interpolation=cv2.INTER_AREA)
                 features.append(np.stack([mask,brightness],axis=-1))
-        if not reference_sheet and not unobscured(original, np.asarray(backgrounds), features):
-            raise CalibrationError('Image unclear. Waiting for the pieces to settle.')
+        if not reference_sheet:
+            features.visibility = inspect_grid(original, np.asarray(backgrounds), features)
+            if features.visibility is GridVisibility.OBSCURED:
+                raise CalibrationError('Image unclear. Waiting for the pieces to settle.')
         return features
 
     def appearance_error(self, board, features):
@@ -739,8 +755,10 @@ class BoardTracker:
 
     def _piece_samples(self, image, symbols, features):
         samples = PieceSamples(image, symbols, features)
-        # Only the built-in set guarantees one design per piece and color.
-        if self._uses_builtin() and samples.inconsistent_copies():
+        # A learned set may include a unique accent or alternate drawings.
+        if self._uses_builtin() and (
+            features.visibility is GridVisibility.EXTRA_INK or samples.inconsistent_copies()
+        ):
             raise ObscuredFrame('Image unclear. Waiting for the pieces to settle.')
         return samples
 

@@ -442,12 +442,19 @@ class ProfileTests(unittest.TestCase):
             # The equally colored e2 knight now exposes the mark on b5.
             with self.assertRaises(ObscuredFrame):
                 BoardTracker(covered, flipped, turn=board.turn, **kwargs)
-            # Select e2 in the first frame only. This keeps the original
-            # position and marked b5 pixels but removes the comparable
-            # background. Exercise recovery with the original later frames.
+            # Selecting e2 removes the comparable background. The new ink
+            # on b5 still has to stop an uncompressed read.
             covered = covered.copy()
             peer = covered[31:61, 92:122]
             peer[np.all(peer == peer[2, 2], axis=2)] = (210, 218, 171)
+            with self.assertRaises(ObscuredFrame):
+                BoardTracker(covered, flipped, turn=board.turn, **kwargs)
+            # High-quality JPEG can hide the flat paint. Keep all later
+            # frames unmodified to exercise recovery from that cold start.
+            ok, encoded = cv2.imencode('.jpg', cv2.cvtColor(covered, cv2.COLOR_RGB2BGR),
+                                       (cv2.IMWRITE_JPEG_QUALITY, 98))
+            self.assertTrue(ok)
+            covered = cv2.cvtColor(cv2.imdecode(encoded, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
         view = BoardTracker(covered, flipped, turn=board.turn, **kwargs)
         self.assertTrue(view.last_position_matches)
         self.assertEqual(view.board.board_fen(), board.board_fen())
