@@ -172,19 +172,23 @@ class EvaluationTests(unittest.TestCase):
 
     def test_rank_is_side_relative_independent_of_training_choice(self):
         board = chess.Board()
-        board.push_san('e4')
+        # Keep a real White mate in one as the unranked training choice.
+        for san in ('e4', 'f6', 'd4'):
+            board.push_san(san)
         iteration = Iteration(board, 4)
         for rank, move, score in (
             (1, 'e5', chess.engine.Cp(20)),
             (2, 'd5', chess.engine.Cp(-20)),
             (3, 'c5', chess.engine.Mate(-4)),
-            (4, 'Nc6', chess.engine.Mate(1)),
+            (4, 'g5', chess.engine.Mate(1)),
         ):
             iteration.add(dict(multipv=rank, depth=9, pv=[board.parse_san(move)],
                                score=chess.engine.PovScore(score, chess.WHITE)))
-        snapshot = iteration.snapshot(board.parse_san('Nc6'), 3)
+        self.assertEqual(board.variation_san([board.parse_san('g5'), chess.Move.from_uci('d1h5')]),
+                         '2...g5 3. Qh5#')
+        snapshot = iteration.snapshot(board.parse_san('g5'), 3)
         self.assertEqual([line.san for line in snapshot.lines], ['c5', 'd5', 'e5'])
-        self.assertEqual(snapshot.recommended.san, 'Nc6')
+        self.assertEqual(snapshot.recommended.san, 'g5')
         self.assertEqual(snapshot.evaluation.text, '-M4')
         self.assertEqual(snapshot.recommended.evaluation.text, 'M1')
         self.assertEqual(snapshot.fen, board.fen())
@@ -212,6 +216,66 @@ class EvaluationTests(unittest.TestCase):
                         self.assertIsNone(iteration.scores()[move])
                         self.assertIsNone(result.evaluation)
                         self.assertIsNone(result.recommended.evaluation)
+
+    def test_immediate_mating_reply_must_agree_with_its_score_in_both_orientations(self):
+        original = chess.Board()
+        original.push_san('f3')
+        original.push_san('e5')
+        for mirrored in (False, True):
+            board = original.mirror() if mirrored else original
+            first, mate, quiet = map(chess.Move.from_uci, (
+                ('g7g5', 'd1h5', 'g1f3') if mirrored else ('g2g4', 'd8h4', 'g8f6')
+            ))
+            start = board.fen()
+            for second in (mate, quiet):
+                for reported in (chess.engine.Cp(140), chess.engine.Mate(-2), chess.engine.Mate(-1)):
+                    for perspective in (chess.WHITE, chess.BLACK):
+                        with self.subTest(reply=second, reported=reported, perspective=perspective):
+                            score = chess.engine.PovScore(
+                                reported if perspective == board.turn else -reported, perspective
+                            )
+                            iteration = Iteration(board, 1)
+                            iteration.add(dict(depth=8, multipv=1, pv=[first, second], score=score))
+                            answer = iteration.snapshot(first, 1)
+                            valid = (second == mate) == (reported.mate() == -1)
+                            self.assertEqual(bool(iteration.complete), valid)
+                            self.assertEqual(iteration.scores()[first], score if valid else None)
+                            self.assertEqual(answer.evaluation, Evaluation.from_score(score) if valid else None)
+                            self.assertIs(answer.evaluation, answer.recommended.evaluation)
+                            self.assertEqual(answer.recommended.pv[-1].endswith('#'), second == mate)
+                            self.assertEqual(board.fen(), start)
+
+    def test_missing_or_illegal_reply_can_only_report_a_real_mate_in_one(self):
+        for prefix, san, valid in (('', 'e4', False), ('e4', 'Nc6', False), ('e4 f6 d4', 'g5', True)):
+            board = chess.Board()
+            for token in prefix.split():
+                board.push_san(token)
+            move = board.parse_san(san)
+            for tail in ([], [chess.Move.null()], [move]):
+                with self.subTest(san=san, tail=tail):
+                    score = chess.engine.PovScore(chess.engine.Mate(-1), board.turn)
+                    iteration = Iteration(board, 1)
+                    iteration.add(dict(depth=4, pv=[move, *tail], score=score))
+                    answer = iteration.snapshot(move, 1)
+                    self.assertEqual(bool(iteration.complete), valid)
+                    self.assertEqual(answer.evaluation, Evaluation.from_score(score) if valid else None)
+                    self.assertEqual(answer.lines[0].pv, (san,))
+
+    def test_bad_mating_reply_cannot_replace_the_last_coherent_iteration(self):
+        board = chess.Board()
+        board.push_san('f3')
+        board.push_san('e5')
+        move, reply = map(chess.Move.from_uci, ('g2g4', 'd8h4'))
+        iteration = Iteration(board, 1)
+        for depth, reported in ((7, chess.engine.Mate(-1)), (8, chess.engine.Cp(140))):
+            iteration.add(dict(depth=depth, pv=[move, reply],
+                               score=chess.engine.PovScore(reported, chess.WHITE)))
+        self.assertIsNone(iteration.scores()[move])
+        iteration.finish(move)
+        answer = iteration.snapshot(move, 1)
+        self.assertEqual(answer.evaluation.text, '-M1')
+        self.assertEqual(answer.lines[0].depth, 7)
+        self.assertEqual(answer.lines[0].pv, ('g4', 'Qh4#'))
 
     def test_missing_scores_and_bad_or_duplicate_lines(self):
         board = chess.Board()

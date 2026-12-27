@@ -154,18 +154,36 @@ class Iteration:
                 continue
             seen.add(move)
             score = None if info.get('lowerbound') or info.get('upperbound') else info.get('score')
-            # A legal PV cannot start in mate. A mate in one for the
-            # mover is also directly testable before accepting the sweep.
-            if score is not None and score.is_mate():
-                mate = score.pov(self.board.turn).mate()
-                if mate == 0:
-                    score = None
-                elif mate == 1:
-                    after = self.board.copy(stack=False)
-                    after.push(move)
-                    if not after.is_checkmate():
-                        score = None
+            if score is not None and not self._consistent_mate(info['pv'], score):
+                score = None
             yield move, score, info
+
+    def _consistent_mate(self, pv: list[chess.Move], score: chess.engine.PovScore) -> bool:
+        """Check an immediate result before keeping the sweep as complete."""
+        mate = score.pov(self.board.turn).mate() if score.is_mate() else None
+        if mate == 0:
+            return False
+        if mate not in (-1, 1) and len(pv) < 2:
+            return True
+        after = self.board.copy(stack=False)
+        after.push(pv[0])
+        if mate == 1:
+            return after.is_checkmate()
+        # The opponent can choose a mating reply immediately. A more
+        # distant mate in a PV may depend on cooperation by either side.
+        if len(pv) > 1 and after.is_legal(pv[1]):
+            after.push(pv[1])
+            return after.is_checkmate() == (mate == -1)
+        if mate == -1:
+            # Only a truncated mate-in-one report needs this single-ply
+            # search. A malformed continuation cannot certify the claim.
+            for reply in after.legal_moves:
+                after.push(reply)
+                if after.is_checkmate():
+                    return True
+                after.pop()
+            return False
+        return True
 
     def scores(self):
         return {move: score for move, score, _ in self.records()}
