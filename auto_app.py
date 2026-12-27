@@ -11,7 +11,7 @@ from pathlib import Path
 
 import chess
 import numpy as np
-from PySide6.QtCore import QRect, QSettings, QSignalBlocker, QStandardPaths, Qt, QTimer, QUrl
+from PySide6.QtCore import QRect, QSettings, QSignalBlocker, QStandardPaths, Qt, QTimer, QUrl, Slot
 from PySide6.QtGui import QDesktopServices, QImage
 from PySide6.QtWidgets import (
     QApplication,
@@ -608,7 +608,6 @@ class AutoWindow(QMainWindow):
         worker.found.connect(self.detection_done)
         worker.failed.connect(self.detection_failed)
         worker.finished.connect(self.detection_finished)
-        worker.finished.connect(worker.deleteLater)
         worker.start()
 
     def detection_failed(self, error, generation):
@@ -642,8 +641,15 @@ class AutoWindow(QMainWindow):
         if self.tracker:
             self.tracker.interrupt()
 
+    @Slot()
     def detection_finished(self):
+        worker = self.detect_worker
+        if worker is None or self.sender() is not worker:
+            return
         self.detect_worker = None
+        # The worker belongs to this thread. Schedule its deletion here to
+        # avoid retaining a separate PySide native-slot binding on every scan.
+        worker.deleteLater()
 
     def detection_done(self, region, generation):
         if generation != self.locator_generation or not self.running or self.expire_capture_gap():

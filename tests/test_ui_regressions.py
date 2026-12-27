@@ -198,6 +198,60 @@ class UiRegressionTests(unittest.TestCase):
             finally:
                 window.close()
 
+    def test_only_the_current_detector_can_release_its_slot(self):
+        with TemporaryDirectory() as directory:
+            settings = QSettings(str(Path(directory) / 'ui.ini'), QSettings.Format.IniFormat)
+            with patch('auto_app.QSettings', return_value=settings):
+                window = AutoWindow()
+            current, previous = QThread(window), QThread(window)
+            destroyed = []
+            current.destroyed.connect(lambda: destroyed.append(True))
+            try:
+                for thread in (previous, current):
+                    thread.finished.connect(window.detection_finished)
+                window.detect_worker = current
+                # A delayed notification must never release a replacement.
+                previous.finished.emit()
+                self.assertIs(window.detect_worker, current)
+                self.assertEqual(destroyed, [])
+                # Stopping tracking or changing generation does not prevent
+                # the owner from releasing its completed worker.
+                window.running = False
+                window.locator_generation += 1
+                current.finished.emit()
+                self.assertIsNone(window.detect_worker)
+                self.assertEqual(destroyed, [])
+                self.app.sendPostedEvents(current, QEvent.Type.DeferredDelete)
+                self.assertEqual(destroyed, [True])
+            finally:
+                window.close()
+
+    def test_completed_detector_is_released_after_stop_before_queued_delivery(self):
+        with TemporaryDirectory() as directory:
+            settings = QSettings(str(Path(directory) / 'ui.ini'), QSettings.Format.IniFormat)
+            with patch('auto_app.QSettings', return_value=settings):
+                window = AutoWindow()
+            try:
+                for _ in range(3):
+                    window.running = True
+                    with patch.object(window, '_capture', return_value=render(chess.Board())):
+                        window.begin_detection()
+                    worker = window.detect_worker
+                    destroyed = []
+                    worker.destroyed.connect(lambda _object=None, seen=destroyed: seen.append(True))
+                    self.assertTrue(worker.wait(5000))
+                    window.stop_tracking()
+                    self.assertIsNone(worker.image)
+                    self.app.processEvents()
+                    self.assertIsNone(window.detect_worker)
+                    self.assertFalse(window.board_visible)
+                    self.assertIsNone(window.candidate_region)
+                    if not destroyed:
+                        self.app.sendPostedEvents(worker, QEvent.Type.DeferredDelete)
+                    self.assertEqual(destroyed, [True])
+            finally:
+                window.close()
+
     def test_slow_detector_defers_close_until_worker_finishes(self):
         release = Event()
 
