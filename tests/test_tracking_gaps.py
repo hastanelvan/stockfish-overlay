@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import chess
+import cv2
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication
 from test_tracker import render_svg
@@ -74,6 +75,276 @@ class TrackingGapTests(unittest.TestCase):
         self.offer_region()
         self.assertTrue(window.board_visible)
         self.assertFalse(window.last_capture_ok)
+
+    def locate(self, image, x=0, *, repeat=1):
+        window = self.window
+        region = BoardRegion(x, 0, 480)
+        with patch.object(window, '_screenshot', return_value=image) as capture:
+            for _ in range(repeat):
+                window.detection_done(region, window.locator_generation)
+        capture.assert_called_once_with()
+
+    def prepare_periodic_check(self):
+        self.relocalize()
+        self.sample(2)
+        window = self.window
+        window.worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+        self.assertEqual(window.overlay.moves, ['e2e4'])
+        self.assertIn('+0.4', window.status.text())
+
+    def test_periodic_crop_clears_stale_analysis_without_confirming_a_move(self):
+        self.prepare_periodic_check()
+        window = self.window
+        worker = window.worker
+        generation = window.generation
+        self.locate(render_svg(self.board))
+        self.assertEqual(window.generation, generation)
+        self.assertEqual(window.overlay.moves, ['e2e4'])
+        self.assertIs(window.worker, worker)
+        self.board.push_san('e3')
+        self.locate(render_svg(self.board, lastmove=self.board.peek()))
+        self.assertFalse(window.last_capture_ok)
+        self.assertEqual(window.state, State.VALIDATING)
+        self.assertFalse(window.overlay.moves)
+        self.assertNotIn('+0.4', window.status.text())
+        worker.variations.emit([dict(uci='g1f3', san='Nf3', score='+0.2')])
+        self.assertFalse(window.overlay.moves)
+        self.assertNotIn('+0.2', window.status.text())
+        self.assertFalse(window.history.text)
+        self.assertFalse(window.tracker.board.move_stack)
+        # More locator callbacks must not supply either of the two timer
+        # votes, and a matching preview cannot erase a genuine first vote.
+        self.locate(render_svg(self.board))
+        self.sample()
+        self.locate(render_svg(self.board))
+        self.assertFalse(window.history.text)
+        self.assertFalse(window.last_capture_ok)
+        self.sample()
+        self.assertEqual(window.history.text, '1. e3')
+        self.assertEqual(window.worker.position.fen(), self.board.fen())
+
+    def test_periodic_clear_crop_cannot_shorten_recovery_after_obstruction(self):
+        self.prepare_periodic_check()
+        window = self.window
+        starts = self.starts.call_count
+        self.locate(self.covered_bishop())
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.overlay.moves)
+        self.locate(render_svg(self.board))
+        self.sample()
+        self.locate(render_svg(self.board))
+        self.assertFalse(window.last_capture_ok)
+        self.assertEqual(self.starts.call_count, starts)
+        self.sample()
+        self.assertTrue(window.last_capture_ok)
+        self.assertEqual(self.starts.call_count, starts + 1)
+
+    def test_preview_alone_never_confirms_orientation(self):
+        self.prepare_periodic_check()
+        window = self.window
+        flipped = render_svg(self.board, flipped=True)
+        for _ in range(3):
+            self.locate(flipped)
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.tracker.black_bottom)
+        self.assertFalse(window.overlay.moves)
+        with patch.object(window, '_screenshot', return_value=flipped):
+            window.tick()
+            self.assertFalse(window.tracker.black_bottom)
+            window.tick()
+        self.assertTrue(window.tracker.black_bottom)
+        self.assertTrue(window.last_capture_ok)
+        self.assertFalse(window.history.text)
+
+    def check_intermediate_crop(self, relocated):
+        # The end diagram alone is also compatible with 1.e4 a6, White to move.
+        self.prepare_periodic_check()
+        window = self.window
+        requests = self.starts.call_count
+        self.board.push_san('e3')
+        self.locate(
+            render_svg(self.board, lastmove=self.board.peek()),
+            64 if relocated else 0,
+            repeat=2 if relocated else 1,
+        )
+        window.suspend_tracking()
+        self.board.push_san('a6')
+        self.board.push_san('e4')
+        self.assertFalse(self.board.turn)
+        frame = render_svg(self.board, flipped=True)
+        self.locate(frame, 96, repeat=2)
+        with patch.object(window, '_screenshot', return_value=frame):
+            for _ in range(3):
+                window.tick()
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.last_capture_ok)
+        self.assertEqual(window.tracker.board.fen(), chess.STARTING_FEN)
+        self.assertFalse(window.history.text)
+        self.assertFalse(window.overlay.moves)
+        self.assertEqual(self.starts.call_count, requests)
+
+    def test_periodic_check_keeps_a_contradictory_intermediate_board(self):
+        self.check_intermediate_crop(False)
+
+    def test_relocated_crop_keeps_a_contradictory_intermediate_board(self):
+        self.check_intermediate_crop(True)
+
+    def prepare_ep_position(self):
+        self.relocalize()
+        self.sample(2)
+        window = self.window
+        for san in 'e4 a6 e5 d5'.split():
+            self.board.push_san(san)
+            self.sample(2)
+        self.assertTrue(window.tracker.board.has_legal_en_passant())
+
+    def covered_bishop(self):
+        original = render_svg(self.board)
+        ink = original.copy()
+        cv2.ellipse(ink, (319, 454), (11, 8), 33, 0, 360, (237, 237, 237), -1, cv2.LINE_AA)
+        return cv2.addWeighted(original, 0.51, ink, 0.49, 0)
+
+    def prepare_ep_retry(self):
+        self.prepare_ep_position()
+        window = self.window
+        marked = self.covered_bishop()
+        window.resync_turn.setCurrentIndex(1)
+        window.castling.setText('KQkq')
+        window.en_passant.setText('d6')
+        with patch.object(window, '_screenshot', return_value=marked):
+            window.resync_position()
+            window.tick()
+        self.assertIsNotNone(window.retry_target)
+        self.assertTrue(window.resync_retry)
+        self.assertEqual(window.last_resync_attempt, self.now)
+
+    def test_failed_manual_reread_does_not_display_ready(self):
+        self.prepare_ep_retry()
+        self.assertFalse(self.window.last_capture_ok)
+        self.assertNotEqual(self.window.state, State.READY)
+
+    def test_reimported_reference_cannot_erase_evidence_of_a_covered_bishop(self):
+        self.prepare_ep_position()
+        window = self.window
+        count = self.starts.call_count
+        self.board.push_san('Nf3')
+        path = self.home / 'reference.png'
+        reference = cv2.cvtColor(render_svg(chess.Board()), cv2.COLOR_RGB2BGR)
+        ok, encoded = cv2.imencode('.png', reference)
+        self.assertTrue(ok)
+        path.write_bytes(encoded.tobytes())
+        with patch.object(window, '_screenshot', return_value=self.covered_bishop()):
+            for _ in range(3):
+                window.tick()
+            self.assertFalse(window.last_capture_ok)
+            with (
+                patch('auto_app.QFileDialog.getOpenFileName', return_value=(str(path), '')),
+                patch('auto_app.confirm_reference_side', side_effect=AssertionError('unexpected prompt')),
+            ):
+                window.choose_reference()
+            self.assertTrue(window.profile_path.is_file())
+            for _ in range(4):
+                window.tick()
+            self.assertFalse(window.last_capture_ok)
+            self.assertEqual(window.history.text, '1. e4 a6 2. e5 d5')
+            self.assertEqual(self.starts.call_count, count)
+        self.sample(3)
+        self.assertTrue(window.last_capture_ok)
+        self.assertEqual(window.history.text, '1. e4 a6 2. e5 d5 3. Nf3')
+        self.assertEqual(self.starts.call_count, count + 1)
+
+    def test_saved_reference_keeps_pending_retry_suspended_until_clear(self):
+        self.prepare_ep_retry()
+        window = self.window
+        tracker = window.tracker
+        tracker.save_profile(window.profile_path, tracker.templates, reference=True)
+        reloaded = tracker.load_profile(window.profile_path, reference_only=True)
+        self.assertIsNotNone(reloaded)
+        self.assertIsNot(reloaded, tracker.templates)
+        tracker.change_templates(reloaded)
+        starts = self.starts.call_count
+        self.now += 0.6
+        with patch.object(window, '_screenshot', return_value=self.covered_bishop()):
+            for _ in range(4):
+                window.tick()
+        self.assertTrue(window.resync_retry)
+        self.assertFalse(window.last_capture_ok)
+        self.assertEqual(self.starts.call_count, starts)
+        self.now += 0.6
+        self.sample(4)
+        self.assertTrue(window.last_capture_ok)
+        self.assertTrue(window.worker.position.has_legal_en_passant())
+        self.assertEqual(self.starts.call_count, starts + 1)
+
+    def check_retry_veto(self, periodic, *, edit=False):
+        self.prepare_ep_retry()
+        window = self.window
+        requests = self.starts.call_count
+        self.board.push_san('Nf3')
+        if edit:
+            window.castling.setText('-')
+            self.now += 0.6
+        if periodic:
+            self.now += 0.1
+            self.locate(render_svg(self.board))
+        else:
+            self.sample()
+        for san in 'Nf6 Ng1 Ng8'.split():
+            self.board.push_san(san)
+        self.assertEqual(self.board.board_fen(), window.tracker.board.board_fen())
+        self.assertFalse(self.board.has_legal_en_passant())
+        self.now += 0.6
+        self.sample(4)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.resync_retry)
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.en_passant.text())
+        self.assertIsNone(window.resync_turn.currentData())
+        self.assertEqual(self.starts.call_count, requests)
+        self.assertEqual(window.history.text, '1. e4 a6 2. e5 d5')
+        # The position itself is recognizable again. A blank manual
+        # reread must not certify the old stack, turn or expired d6.
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_position()
+        self.sample(3)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertTrue(window.tracker.turn_assumed)
+        self.assertFalse(window.tracker.board.move_stack)
+        self.assertIsNone(window.tracker.board.ep_square)
+        self.assertFalse(window.tracker.board.castling_rights)
+        self.assertEqual(self.starts.call_count, requests)
+        window.resync_turn.setCurrentIndex(1)
+        window.castling.setText('KQkq')
+        window.en_passant.setText('-')
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_position()
+        self.sample(3)
+        self.assertEqual(window.state, State.READY)
+        self.assertEqual(window.worker.position.fen().split()[:4], self.board.fen().split()[:4])
+        self.assertEqual(self.starts.call_count, requests + 1)
+
+    def test_edited_retry_cannot_restore_previous_rights_on_a_blank_read(self):
+        self.check_retry_veto(False, edit=True)
+
+    def test_throttled_retry_cannot_reuse_en_passant_after_a_knight_cycle(self):
+        self.check_retry_veto(False)
+
+    def test_periodic_retry_cannot_reuse_en_passant_after_a_knight_cycle(self):
+        self.check_retry_veto(True)
+
+    def test_identical_retry_crop_can_resume_after_the_retry_interval(self):
+        self.prepare_ep_retry()
+        window = self.window
+        requests = self.starts.call_count
+        self.sample()
+        self.locate(render_svg(self.board))
+        self.assertTrue(window.resync_retry)
+        self.assertEqual(self.starts.call_count, requests)
+        self.now += 0.6
+        self.sample(4)
+        self.assertEqual(window.state, State.READY)
+        self.assertTrue(window.worker.position.has_legal_en_passant())
+        self.assertEqual(self.starts.call_count, requests + 1)
 
     def test_first_read_conflict_survives_relocation_until_manual_confirmation(self):
         window = self.window

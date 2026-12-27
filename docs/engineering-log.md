@@ -1962,3 +1962,27 @@ The [private receipts](evidence/hold-bd25dde.json) apply to
   change under review. The independent reviewer verified 12 format
   round trips including variations and a separate continuation after
   time forfeiture in the private `rc6-pgn-fix-668ab7492e` directory.
+
+### 27 December · Periodic tracking and deferred corrections
+
+* A fresh locator crop showed `1. e3`. On reappearance after
+  `...a6 2. e4`, rc.6 could record `1. e4 a6` with the wrong player
+  to move. Feed each usable crop into the tracking checks. Locator
+  previews retain contradictory evidence and clear stale analysis.
+  Only two matching timer captures can confirm a move or view flip.
+* A 100 ms glimpse of `Nf3` during a pending correction after
+  `1. e4 a6 2. e5 d5` can precede `...Nf6 4. Ng1 Ng8`. The retry
+  interval no longer suppresses identity checks. The manual reread
+  status also leaves Ready immediately. A blocked correction invalidates
+  reuse of the earlier stack. Otherwise a blank retry on the identical
+  layout could still restore the expired d6 target.
+* Re-selecting the same PNG reference or importing equivalent profile
+  data no longer erases evidence of a covered bishop. Changed artwork
+  still invalidates the old samples. The independent review replayed
+  the original three probes. It found the blank-reread issue, then
+  verified the fix on both preview and timer paths.
+* See `locator-gaps-red-02` and `locator-blank-red-01` for the original
+  eight failures and three subsequent failures. The latter three passed
+  in `locator-blank-green-01`. The broader suites passed 207 on 3.15
+  and 132 on 3.11 in `locator-blank-315-01` and `locator-blank-311-01`.
+  These are synthetic offscreen crops with no real desktop input.

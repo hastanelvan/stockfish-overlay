@@ -163,6 +163,12 @@ to no castling rights without evidence. It cannot reveal clocks or repetitions.
 The user can correct the side and rights, supply a theme reference or use exact FEN.
 The UI suspends engine presentation on the first mismatch. Legal changes require
 two independently classified observations with matching piece identities.
+The fresh crop after a locator result shares the same obstruction and
+sequence checks with the timer. A locator preview may interrupt a streak,
+discard a stale score or veto a move. Only the timer can contribute a vote
+for a new move, flip or resumption. An unchanged preview leaves an active
+search alone. Reimporting a bank with identical float32 glyphs retains
+the last verified samples even when read back from disk.
 Up to eight distinct consecutive readings retain their pieces and any
 trusted marks in order, including across an interruption. A single
 reading may rule out a proposed path but cannot supply another vote.
@@ -203,6 +209,9 @@ cannot authorize a move. The current frame must still pass visibility
 and legality checks. Editing the fields after submission or switching
 diagrams blocks the retry until the user confirms again. An unsuccessful
 first read drops the preselection. Stopping an active session clears it.
+Each usable crop checks the target, including locator previews and the
+interval between attempts. After a conflict a blank reread cannot certify
+the earlier stack and rights from the placement alone.
 
 **Exposure and redraws.** For each occupied cell the tracker keeps a
 22 × 22 gray sample and a 24 × 24 stroke estimate in memory, separate

@@ -458,6 +458,10 @@ class AutoWindow(QMainWindow):
         self.corrections_pending = True
 
     def block_correction(self, message):
+        if self.tracker:
+            # A blank manual read after a conflict cannot prove that a
+            # visually identical position kept its turn, rights or stack.
+            self.tracker.reject_continuity(message)
         self.clear_corrections()
         self.resync_retry = False
         self.correction_blocked = message
@@ -475,8 +479,6 @@ class AutoWindow(QMainWindow):
         except LastMoveConflict:
             # Retrying against a later unmarked frame could silently accept
             # the very correction that the trusted source just ruled out.
-            if self.tracker:
-                self.tracker.reject_marks()
             self.block_correction(
                 'The correction conflicts with trusted last-move marks. Check the recording and read again.')
         finally:
@@ -487,19 +489,23 @@ class AutoWindow(QMainWindow):
         self.set_state(State.CONFIRM)
         self.language.bind(self.status.setText, self.correction_blocked)
 
-    def _read_position(self, image):
+    def _check_correction_target(self, image):
+        """A changed diagram cancels an outstanding retry, even between attempts."""
         changed = False
         if self.retry_target is not None:
             changed = self.tracker is None or self.tracker.correction_key(image) != self.retry_target
         elif self.corrections_pending:
             changed = self.tracker is None or not self.tracker.matches_diagram(image)
         if changed and self.resync_retry:
-            if self.tracker:
-                self.tracker.interrupt()
             self.block_correction('Position changed. Check the recording and enter the correction again.')
-            return
+            return False
         if changed:
             self.clear_corrections()
+        return True
+
+    def _read_position(self, image):
+        if not self._check_correction_target(image):
+            return
         turn, rights, ep = self.correction_values()
         tracker = self.tracker
         if tracker is not None:
@@ -565,6 +571,8 @@ class AutoWindow(QMainWindow):
                 self.remember_retry()
                 return
             self.last_capture_ok = False
+            if self.board_visible:
+                self.set_state(State.VALIDATING)
             self.invalidate_analysis()
         if not self.running or not self.board_visible:
             if self.running:
@@ -573,7 +581,7 @@ class AutoWindow(QMainWindow):
             return
         self.try_reread()
 
-    def try_reread(self, validated_frame=None):
+    def try_reread(self, validated_frame=None, *, check_only=False):
         """Use the frame that passed the current visibility check, including on automatic retry."""
         automatic = validated_frame is not None
         try:
@@ -584,7 +592,10 @@ class AutoWindow(QMainWindow):
                 if BoardLocator.confidence(image) < .88:
                     raise CalibrationError('Waiting for the board to become visible.')
                 validated_frame = image
-            self.read_position(validated_frame, automatic=automatic)
+            if check_only:
+                self._check_correction_target(validated_frame)
+            else:
+                self.read_position(validated_frame, automatic=automatic)
         except (CalibrationError, ValueError) as exc:
             self.language.bind(self.status.setText, Message('Waiting to read again: {}', exc))
         finally:
@@ -811,10 +822,10 @@ class AutoWindow(QMainWindow):
                 self.show_correction_conflict()
             elif self.tracker is None:
                 self.read_position(image, automatic=True)
-            elif moved:
-                self.language.bind(self.status.setText, 'Board found at its new location. Tracking continues.')
-            # An unchanged periodic locator result must not invalidate an in-flight
-            # search. The tracker checks piece changes on each capture tick.
+            else:
+                if moved:
+                    self.language.bind(self.status.setText, 'Board found at its new location. Tracking continues.')
+                self._track_crop(image, preview=True)
         except OrientationError as exc:
             self.suspend_tracking()
             self.set_state(State.CONFIRM)
@@ -937,75 +948,88 @@ class AutoWindow(QMainWindow):
                 self.suspend_tracking()
                 self.language.bind(self.status.setText, 'The board moved or closed. Searching again.')
                 return
-            if self.resync_retry:
-                if time.monotonic() - getattr(self, 'last_resync_attempt', 0) >= .5:
-                    self.last_resync_attempt = time.monotonic()
-                    self.try_reread(image)
-                return
-            previous_orientation = self.tracker.black_bottom
-            seen = self.tracker.observe(image)
-            if self.tracker.black_bottom != previous_orientation:
-                # Tracker confirmed the rotated mapping on two frames.
-                self.revalidating = 0
-                self.update_position_labels()
-                self.invalidate_analysis()
-            was_ok = self.last_capture_ok
-            self.last_capture_ok = self.tracker.last_position_matches
-            if not self.last_capture_ok:
-                # Restart the count even when a second obstruction follows
-                # one clear frame. A confirmed new move below has two votes.
-                self.revalidating = 2
-            if was_ok and not self.last_capture_ok:
-                self.set_state(State.VALIDATING)
-                self.invalidate_analysis()
-                self.language.bind(self.status.setText, 'Validating board…')
-            if seen is not None:
-                if seen.moves:
-                    if self.corrections_pending:
-                        self.clear_corrections()
-                    self.revalidating = 0
-                    self.record_moves(len(seen.moves))
-                    self.invalidate_analysis()
-                    self.update_position_labels()
-                    status = self.retirement_error or Message(
-                        'Move detected: {}. Preparing the top three suggestions.', ', '.join(seen.moves))
-                    self.language.bind(self.status.setText, status)
-                elif seen.needs_confirmation:
-                    self.set_state(State.CONFIRM)
-                    self.language.bind(self.status.setText, seen.message)
-                elif self.tracker.missed >= 2:
-                    # A valid-looking placement is not proof that a new game
-                    # started. A notification can erase a piece just as easily.
-                    self.set_state(State.CONFIRM)
-                    self.language.bind(self.status.setText, 'Position changed or obscured. Clear the board or confirm a new position.')
-                else:
-                    self.set_state(State.AMBIGUOUS)
-                    self.overlay.hide()
-                    self.language.bind(self.status.setText, seen.message)
-            # Both votes may have been captured before a long delay during
-            # recognition or persistence. Keep such a move with its history,
-            # but never display its position until the source is fresh again.
-            if self.expire_capture_gap():
-                return
-            if self.last_capture_ok:
-                self.revalidating = max(0, self.revalidating - 1)
-                if self.revalidating:
-                    self.last_capture_ok = False
-                    return
-                uncertain = self.tracker.turn_assumed or self.tracker.ep_options
-                self.set_state(State.CONFIRM if uncertain else State.READY)
-                if not was_ok and self.retirement_error is not None:
-                    self.language.bind(self.status.setText, self.retirement_error)
-            if self.pending_analysis and self.last_capture_ok:
-                self.request_analysis()
-            elif self.last_capture_ok and self.overlay.moves and self.last_analyzed_fen == self.tracker.board.fen():
-                if not self.only_bottom.isChecked() or self.current_player_is_bottom():
-                    self.overlay.show()
+            self._track_crop(image)
         except (ValueError, CalibrationError) as exc:
             self.suspend_tracking()
             self.language.bind(self.status.setText, Message('Image error: {}', exc))
         finally:
             self.busy_capture = False
+
+    def _track_crop(self, image, *, preview=False):
+        """Process each fresh board crop once. Only timer ticks confirm a position."""
+        if self.resync_retry:
+            now = time.monotonic()
+            if preview or now - getattr(self, 'last_resync_attempt', 0) < .5:
+                # Throttle applying an answer, never checking its identity.
+                self.try_reread(image, check_only=True)
+            else:
+                self.last_resync_attempt = now
+                self.try_reread(image)
+            return
+        previous_orientation = self.tracker.black_bottom
+        if preview:
+            seen = self.tracker.observe(image, preview=True)
+            if self.expire_capture_gap() or self.tracker.last_position_matches:
+                return
+        else:
+            seen = self.tracker.observe(image)
+        if self.tracker.black_bottom != previous_orientation:
+            # Tracker confirmed the rotated mapping on two frames.
+            self.revalidating = 0
+            self.update_position_labels()
+            self.invalidate_analysis()
+        was_ok = self.last_capture_ok
+        self.last_capture_ok = self.tracker.last_position_matches
+        if not self.last_capture_ok:
+            # Restart the count even when a second obstruction follows
+            # one clear frame. A confirmed new move below has two votes.
+            self.revalidating = 2
+        if was_ok and not self.last_capture_ok:
+            self.set_state(State.VALIDATING)
+            self.invalidate_analysis()
+            self.language.bind(self.status.setText, 'Validating board…')
+        if seen is not None:
+            if seen.moves:
+                if self.corrections_pending:
+                    self.clear_corrections()
+                self.revalidating = 0
+                self.record_moves(len(seen.moves))
+                self.invalidate_analysis()
+                self.update_position_labels()
+                status = self.retirement_error or Message(
+                    'Move detected: {}. Preparing the top three suggestions.', ', '.join(seen.moves))
+                self.language.bind(self.status.setText, status)
+            elif seen.needs_confirmation:
+                self.set_state(State.CONFIRM)
+                self.language.bind(self.status.setText, seen.message)
+            elif self.tracker.missed >= 2:
+                # A valid-looking placement is not proof that a new game
+                # started. A notification can erase a piece just as easily.
+                self.set_state(State.CONFIRM)
+                self.language.bind(self.status.setText, 'Position changed or obscured. Clear the board or confirm a new position.')
+            else:
+                self.set_state(State.AMBIGUOUS)
+                self.overlay.hide()
+                self.language.bind(self.status.setText, seen.message)
+        # Both votes may have been captured before a long delay during
+        # recognition or persistence. Keep such a move with its history,
+        # but never display its position until the source is fresh again.
+        if self.expire_capture_gap():
+            return
+        if self.last_capture_ok:
+            self.revalidating = max(0, self.revalidating - 1)
+            if self.revalidating:
+                self.last_capture_ok = False
+                return
+            uncertain = self.tracker.turn_assumed or self.tracker.ep_options
+            self.set_state(State.CONFIRM if uncertain else State.READY)
+            if not was_ok and self.retirement_error is not None:
+                self.language.bind(self.status.setText, self.retirement_error)
+        if self.pending_analysis and self.last_capture_ok:
+            self.request_analysis()
+        elif self.last_capture_ok and self.overlay.moves and self.last_analyzed_fen == self.tracker.board.fen():
+            if not self.only_bottom.isChecked() or self.current_player_is_bottom():
+                self.overlay.show()
 
     def request_analysis(self):
         if self.expire_capture_gap():

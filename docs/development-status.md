@@ -16,6 +16,10 @@ Verify the corrections on new source before building again.
 count. A forced conclusion now resolves a stale unfinished label.
 See the [format check](engineering-log.md#27-december--pgn-mainline-metadata).
 
+**Tracking corrections.** The revised [locator and retry checks](engineering-log.md#27-december--periodic-tracking-and-deferred-corrections)
+passed the focused suites and independent reproductions. Recheck both
+automatic practice and the Study window using an updated package.
+
 The [extraction comparison](evidence/feature-extraction.json) at
 `22f885d` found identical features or identical rejection on 666
 images. Median extraction fell from 8.866 to 7.764 ms in the local

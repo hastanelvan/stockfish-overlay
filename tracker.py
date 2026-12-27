@@ -181,23 +181,28 @@ class BoardTracker:
         self._cached_features = None
         self.__dict__.pop('_template_vectors', None)
 
+    def _same_templates(self, bank):
+        """Compare all glyphs at the precision used for classification and storage."""
+        return self.templates is bank or (
+            self.templates.keys() == bank.keys()
+            and all(np.array_equal(np.asarray(self.templates[s], np.float32), np.asarray(v, np.float32))
+                    for s, v in bank.items())
+        )
+
     def _uses_builtin(self):
         if self._builtin is None:
             from piece_templates import template_sets
 
             # A confirmed reference can be the built-in bank round-tripped
             # through the float32 profile format. Match the entire set exactly.
-            reference = template_sets(self.features)[0]
-            self._builtin = self.templates is reference or (
-                self.templates.keys() == reference.keys()
-                and all(np.array_equal(np.asarray(self.templates[s], np.float32), np.asarray(v, np.float32))
-                        for s, v in reference.items())
-            )
+            self._builtin = self._same_templates(template_sets(self.features)[0])
         return self._builtin
 
     def change_templates(self, bank):
         """Validate future frames against a new theme without rebuilding the game."""
-        self._set_templates(bank)
+        # Re-selecting the same artwork cannot erase a visible obstruction.
+        if not self._same_templates(bank):
+            self._set_templates(bank)
         self.interrupt()
 
     @staticmethod
@@ -1054,14 +1059,14 @@ class BoardTracker:
             reached = step
         return None
 
-    def reject_marks(self, reason=_MARK_CONFLICT):
+    def reject_continuity(self, reason):
         """Keep the verified game, but do not reuse it on placement alone."""
         self.interrupt()
         self._pending_frames.clear()
         self._conflict = reason
 
     def _confirm_evidence(self, image, reason):
-        self.reject_marks(reason)
+        self.reject_continuity(reason)
         self._rejected_frame = image.copy()
         return Recognition(self.board.copy(), [], reason, needs_confirmation=True)
 
@@ -1246,16 +1251,19 @@ class BoardTracker:
             needs_confirmation=True,
         )
 
-    def observe(self, image: np.ndarray) -> Recognition | None:
+    def observe(self, image: np.ndarray, *, preview=False) -> Recognition | None:
         """Return Recognition only when a *new* stable legal position is observed.
 
         Requires two consecutive matching captures; otherwise waits for animation
         to finish. Can catch up by two plies if screenshots skip both moves.
+        A locator preview may veto a proposed sequence or interrupt the
+        streak. It cannot confirm a move, restore visibility or certify a flip.
         """
         if self._confirmed_frame is not None and np.array_equal(image, self._confirmed_frame):
-            self._interrupted = self._possible_rewind = False
-            self._conflict = None
-            self._pending_frames.clear()
+            if not preview:
+                self._interrupted = self._possible_rewind = False
+                self._conflict = None
+                self._pending_frames.clear()
             return None
         if self._rejected_frame is not None and np.array_equal(image, self._rejected_frame):
             return None
@@ -1285,6 +1293,9 @@ class BoardTracker:
             error = self._path_error(self.board, (), symbols, self.black_bottom, self._marks(image))
             if error:
                 return self._confirm_evidence(image, error)
+            if preview:
+                self.last_position_matches = matched_before
+                return None
             self._confirmed_frame = image.copy()
             self._verified_pieces = samples
             if matched_before:
@@ -1304,8 +1315,9 @@ class BoardTracker:
                 return self._confirm_evidence(image, _PATH_CONFLICT)
         if symbols != self.last_candidate:
             self.last_candidate = symbols
-            self.streak = 1
+            self.streak = 0
             self.missed = 0
+        if preview:
             return None
         self.streak += 1
         if self.streak < 2:
