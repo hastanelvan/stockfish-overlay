@@ -945,3 +945,13 @@ the domain suite passed 14. These are overlapping checks. In
 opportunities were offered. Each of the 680 plausible targets had a
 legal predecessor and capture. The unit suite retains a smaller seeded
 version of that experiment. The sealed build predates the change.
+
+### 27 December · Consistent child counts
+
+Independent review of `68ce01c` found that the endurance drivers counted
+children twice. A simulated second enumeration could see two children
+in a Study sample already marked as having exactly one. Both drivers now
+record the same observation that was checked against the UCI process.
+The two normal four-second controls finished with one verified child per
+active sample and none at close. See `roster-consistency-before`,
+`roster-consistency-after` and the seven passing checks in `roster-checked.log`.

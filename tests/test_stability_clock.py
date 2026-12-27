@@ -1,12 +1,25 @@
 """Gaps and unexpected children must invalidate stability measurements."""
 
+import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+from tools.benchmark import resources
 from tools.stability_clock import StabilityClock, engine_child
 
 
 class EngineObservationTests(unittest.TestCase):
+    def test_resource_count_uses_the_same_roster_as_identity_verification(self):
+        parent, engine = Mock(), Mock()
+        engine.transport.get_pid.return_value = 120
+        child = Mock(pid=120)
+        parent.children.side_effect = [[child], [child, Mock(pid=212)]]
+        with patch.dict(sys.modules, psutil=Mock(Process=Mock(return_value=parent))):
+            observed = engine_child(parent, engine)
+            self.assertEqual(resources(observed_children=(observed,))['children'], 1)
+            parent.children.assert_called_once_with()
+            self.assertEqual(resources()['children'], 2)
+
     def test_only_the_verified_child_is_returned_for_measurement(self):
         engine = Mock()
         engine.transport.get_pid.return_value = 120

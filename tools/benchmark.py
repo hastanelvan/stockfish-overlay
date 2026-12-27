@@ -50,7 +50,7 @@ def machine():
     }
 
 
-def resources():
+def resources(*, observed_children=None):
     try:
         import psutil
     except ImportError:
@@ -59,7 +59,8 @@ def resources():
     mem = p.memory_info()
     return {
         'rss': mem.rss, 'peak_rss': getattr(mem, 'peak_wset', None),
-        'threads': p.num_threads(), 'children': len(p.children()),
+        'threads': p.num_threads(),
+        'children': len(p.children() if observed_children is None else observed_children),
         'handles': p.num_handles() if sys.platform == 'win32' else None,
     }
 

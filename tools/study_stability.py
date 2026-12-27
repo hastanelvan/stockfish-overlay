@@ -84,16 +84,19 @@ def main():
             cpu_s=round(cpu.user + cpu.system, 5),
         )
 
-    def log(phase, **extra):
+    def log(phase, *, observed_child=None, **extra):
+        children = parent.children() if observed_child is None else (observed_child,)
         row = dict(
             phase=phase,
             utc=datetime.now(UTC).isoformat(),
             elapsed=round(time.monotonic() - start, 3),
             host=resources(parent),
-            children=len(parent.children()),
+            children=len(children),
             continuity=clock.summary(),
             **extra,
         )
+        if observed_child is not None:
+            row.update(child_pid_matched=True, engine=resources(observed_child))
         with output.open('a', encoding='utf-8') as file:
             print(json.dumps(row, sort_keys=True), file=file)
 
@@ -160,8 +163,7 @@ def main():
             log(
                 'ready',
                 cycle=cycles,
-                child_pid_matched=True,
-                engine=resources(engine),
+                observed_child=engine,
                 depth=latest.lines[0].depth,
                 flipped=restored.flipped,
                 elapsed_cycle_s=round(time.monotonic() - began, 4),

@@ -113,10 +113,14 @@ def run(args):
     heartbeat.timeout.connect(clock.sample)
     heartbeat.start(clock.SAMPLE_MS)
 
-    def record(action, **fields):
+    def record(action, *, observed_child=None, **fields):
+        # The count and the resource sample must describe the same observation.
+        children = None if observed_child is None else (observed_child,)
         item = dict(action=action, utc=datetime.now(UTC).isoformat(),
-                    elapsed=round(time.monotonic() - start, 3), host=resources(),
+                    elapsed=round(time.monotonic() - start, 3), host=resources(observed_children=children),
                     parent_cpu_s=round(time.process_time(), 4), continuity=clock.summary(), **fields)
+        if observed_child is not None:
+            item['child_pid_matched'] = True
         print(json.dumps(item), file=log, flush=True)
 
     record('start', environment=machine(), commit=args.commit,
@@ -154,7 +158,7 @@ def run(args):
             check(window.last_capture_ok and window.overlay.moves, 'Lost verified board')
             child = engine_child(psutil.Process(), engine)
             cpu = child.cpu_times()
-            record('active', cycle=cycles + 1, child_pid_matched=True, engine_rss=child.memory_info().rss,
+            record('active', cycle=cycles + 1, observed_child=child, engine_rss=child.memory_info().rss,
                    engine_cpu_s=cpu.user + cpu.system, engine_threads=child.num_threads())
             window.stop_tracking()
             wait_for(lambda: window.engine_session.engine is None and not window.detect_worker,
