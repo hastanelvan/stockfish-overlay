@@ -294,6 +294,8 @@ TURKISH = {
     'Side to move': 'Hamle sırası',
     'Remaining castling rights': 'Kalan rok hakları',
     'En passant target': 'Geçerken alma karesi',
+    'Confirm en passant': 'Geçerken alma hakkını doğrula',
+    'No en passant capture': 'Geçerken alma hakkı yok',
     'Auto / d6 / -': 'Otomatik / d6 / -',
     'Enter the square the pawn passed over, or - for none.': 'Piyonun geçtiği kareyi yaz. Geçerken alma hakkı yoksa - gir.',
     'Enter an en passant target such as d6 or - for none.': 'Geçerken alma karesi için d6 gibi bir kare yaz. Hak yoksa - gir.',

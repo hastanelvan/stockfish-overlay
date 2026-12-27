@@ -269,6 +269,126 @@ class StudyUiTests(unittest.TestCase):
             self.assertEqual(window.study.fen, chess.STARTING_FEN)
             self.assertTrue(window.study.flipped)
 
+    def test_recorded_png_keyboard_selection_preserves_the_only_legal_reply(self):
+        board = chess.Board('5r2/8/8/2kpP3/4K3/r7/8/8 w - d6 0 1')
+        path = self.home / 'Geçerken alma.png'
+        image = render_svg(board, flipped=True)
+        path.write_bytes(cv2.imencode('.png', cv2.cvtColor(image, cv2.COLOR_RGB2BGR))[1].tobytes())
+        reader = DocumentReader(path, self.home / 'theme.npz')
+        reader.run()
+        self.assertIsNone(reader.error)
+        self.assertIsNone(reader.study)
+        self.assertEqual(len(reader.choices), 2)
+
+        def choose(editor):
+            editor.show()
+            self.app.processEvents()
+            editor.orientation.setCurrentIndex(1)
+            self.assertEqual(editor.preview.board.board_fen(), board.board_fen())
+            self.assertFalse(editor.ok.isEnabled())
+            self.assertIsNone(editor.result_board)
+            QTest.keyClick(editor.en_passant, Qt.Key.Key_End)
+            self.assertTrue(editor.ok.isEnabled())
+            self.assertEqual(editor.result_board.ep_square, chess.D6)
+            QTest.keyClick(editor.ok, Qt.Key.Key_Space)
+            return editor.result()
+
+        with patch.object(PositionDialog, 'exec', new=choose):
+            self.assertTrue(self.window.confirm_position(reader.choices, from_image=True))
+        self.assertEqual(self.window.study.fen, board.fen(en_passant='fen'))
+        self.assertTrue(self.window.study.flipped)
+        self.assertEqual([move.uci() for move in self.window.study.board.legal_moves], ['e5d6'])
+
+    def test_image_requires_the_only_en_passant_escape_before_assuming_mate(self):
+        prior = chess.Board('5r2/3p4/8/2k1P3/4K3/r7/8/8 b - - 0 1')
+        prior.push_san('d5')
+        for real, language in ((prior, 'en'), (prior.mirror(), 'tr')):
+            self.assertEqual(real.legal_moves.count(), 1)
+            self.assertTrue(real.has_legal_en_passant())
+            missing = real.copy(stack=False)
+            target = chess.square_name(missing.ep_square)
+            missing.ep_square = None
+            self.assertTrue(missing.is_checkmate())
+            for flip in (False, True):
+                options = replace(self.window.options, language=language)
+                editor = PositionDialog(self.window, options, [PositionChoice(missing, flip)], from_image=True)
+                self.addCleanup(editor.close)
+                self.assertFalse(editor.ok.isEnabled())
+                self.assertIsNone(editor.result_board)
+                self.assertFalse(editor.en_passant.isHidden())
+                self.assertEqual(
+                    editor.en_passant.accessibleName(),
+                    'En passant target' if language == 'en' else 'Geçerken alma karesi',
+                )
+                self.assertEqual(editor.en_passant.count(), 3)
+                editor.en_passant.setCurrentIndex(editor.en_passant.findData(target))
+                self.assertTrue(editor.ok.isEnabled())
+                self.assertIn(editor.en_passant.accessibleName(), editor.en_passant.currentText())
+                self.assertIn(target, editor.en_passant.currentText())
+                self.assertEqual(editor.result_board.fen(), real.fen())
+                self.assertEqual(editor.fen.toPlainText(), real.fen())
+                self.assertEqual(editor.flipped, flip)
+                editor.en_passant.setCurrentIndex(0)
+                self.assertFalse(editor.ok.isEnabled())
+                self.assertIsNone(editor.result_board)
+                editor.en_passant.setCurrentIndex(editor.en_passant.findData('-'))
+                self.assertTrue(editor.ok.isEnabled())
+                self.assertTrue(editor.result_board.is_checkmate())
+                editor.fen.setPlainText('invalid')
+                self.assertTrue(editor.en_passant.isHidden())
+                editor.fen.setPlainText(missing.fen())
+                self.assertFalse(editor.ok.isEnabled())
+                editor.fen.setPlainText(real.fen())
+                self.assertEqual(editor.en_passant.currentData(), target)
+                self.assertEqual(editor.result_board.fen(), real.fen())
+                self.assertIsNone(missing.ep_square)
+
+    def test_en_passant_confirmation_depends_on_turn_orientation_and_document_source(self):
+        board = chess.Board('7k/8/8/2pPp3/8/8/8/K7 w - - 0 1')
+        choices = [PositionChoice(board, False, True), PositionChoice(board.mirror(), True, True)]
+        editor = PositionDialog(self.window, self.window.options, choices, from_image=True)
+        self.addCleanup(editor.close)
+        for index, targets in ((0, ['c6', 'e6']), (1, ['c3', 'e3'])):
+            editor.orientation.setCurrentIndex(index)
+            self.assertTrue(editor.en_passant.isHidden())
+            editor.side.setCurrentIndex(index + 1)
+            self.assertFalse(editor.ok.isEnabled())
+            self.assertEqual([editor.en_passant.itemData(i) for i in (2, 3)], targets)
+            editor.en_passant.setCurrentIndex(3)
+            self.assertTrue(editor.result_board.has_legal_en_passant())
+            self.assertEqual(editor.result_board.ep_square, chess.parse_square(targets[1]))
+            editor.side.setCurrentIndex(2 - index)
+            self.assertTrue(editor.en_passant.isHidden())
+            self.assertIsNone(editor.result_board.ep_square)
+            editor.side.setCurrentIndex(index + 1)
+            self.assertFalse(editor.ok.isEnabled())
+            editor.en_passant.setCurrentIndex(1)
+            self.assertTrue(editor.ok.isEnabled())
+        exact = PositionDialog(self.window, self.window.options, [PositionChoice(board, False)])
+        self.addCleanup(exact.close)
+        self.assertTrue(exact.en_passant.isHidden())
+        self.assertTrue(exact.ok.isEnabled())
+        self.assertEqual(exact.result_board.fen(), board.fen())
+
+    def test_incompatible_hidden_double_push_is_cleared_when_an_image_turn_changes(self):
+        board = chess.Board('7k/8/8/p1pP4/4pP2/8/8/K7 w - a6 0 1')
+        for original in (board, board.mirror()):
+            editor = PositionDialog(
+                self.window, self.window.options, [PositionChoice(original, False)], from_image=True
+            )
+            self.addCleanup(editor.close)
+            self.assertTrue(editor.en_passant.isHidden())
+            self.assertEqual(editor.result_board.ep_square, original.ep_square)
+            editor.side.setCurrentIndex(2 if original.turn else 1)
+            self.assertEqual(editor.fen.toPlainText().split()[3], '-')
+            self.assertFalse(editor.en_passant.isHidden())
+            self.assertFalse(editor.ok.isEnabled())
+            option = 'f3' if original.turn else 'f6'
+            editor.en_passant.setCurrentIndex(editor.en_passant.findData(option))
+            self.assertEqual(editor.result_board.ep_square, chess.parse_square(option))
+            self.assertTrue(editor.result_board.has_legal_en_passant())
+            self.assertNotEqual(original.ep_square, editor.result_board.ep_square)
+
     def test_fen_dialog_requires_confirmed_side_and_orientation(self):
         board = chess.Board('7k/7p/8/8/8/8/2R5/1K6 w - - 0 1')
         choices = [PositionChoice(board, True, True), PositionChoice(board, False, True)]
@@ -322,6 +442,42 @@ class StudyUiTests(unittest.TestCase):
                 self.assertFalse(editor.ok.isEnabled())
                 self.assertFalse(editor.preview.isVisible())
                 editor.close()
+
+    def test_en_passant_picker_fits_with_orientation_or_reference_confirmation(self):
+        screen = MagicMock()
+        screen.availableGeometry.return_value = QRect(-802, 100, 802, 496)
+        uncertain = chess.Board('7k/8/8/2pPp3/8/8/8/K7 w - - 0 1')
+        for lang in ('en', 'tr'):
+            options = replace(self.window.options, language=lang)
+            for learned in (False, True):
+                with (
+                    self.subTest(lang=lang, learned=learned),
+                    patch.object(PositionDialog, 'screen', return_value=screen),
+                ):
+                    if learned:
+                        choices = [PositionChoice(chess.Board(), False, learned_start=True)]
+                    else:
+                        choices = [PositionChoice(uncertain, True), PositionChoice(uncertain, False)]
+                    dialog = PositionDialog(self.window, options, choices, from_image=True)
+                    self.addCleanup(dialog.close)
+                    if learned:
+                        dialog.fen.setPlainText(uncertain.fen())
+                    else:
+                        dialog.orientation.setCurrentIndex(1)
+                    dialog.show()
+                    self.app.processEvents()
+                    self.assertEqual(dialog.orientation.isVisible(), not learned)
+                    self.assertEqual(dialog.verified.isVisible(), learned)
+                    self.assertTrue(dialog.en_passant.isVisible())
+                    self.assertFalse(dialog.ok.isEnabled())
+                    self.assertLessEqual(dialog.width(), 770)
+                    self.assertLessEqual(dialog.height(), 440)
+                    self.assertGreaterEqual(dialog.fen.height(), 48)
+                    for widget in (dialog.ok, dialog.en_passant, dialog.fen):
+                        self.assertTrue(
+                            dialog.rect().contains(widget.mapTo(dialog, widget.rect().bottomRight()))
+                        )
+                    dialog.close()
 
     def test_dialogs_reserve_frame_space_on_a_short_display(self):
         # Mirror the main window's logical minimum of 770 by 440 plus frame margins.

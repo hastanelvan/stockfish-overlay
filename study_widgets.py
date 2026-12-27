@@ -33,7 +33,7 @@ from analysis import Line
 from board_view import BoardView, font
 from desktop import fit_window
 from i18n import Message, translate
-from positions import parse_fen
+from positions import parse_fen, possible_ep_targets
 from preferences import LIMITS, Options
 from release_info import selected_engine
 from study_style import DARK, LIGHT
@@ -385,6 +385,8 @@ class PositionDialog(QDialog):
         super().__init__(parent)
         self.options = options
         self.choices = choices
+        self.from_image = from_image
+        self._confirmed_no_ep = False
         self.result_board = None
         self.flipped = choices[0].flipped
         tr = self.tr_text
@@ -403,7 +405,7 @@ class PositionDialog(QDialog):
         self.preview_area.addWidget(self.unavailable)
         body.addWidget(self.preview_area)
         form = QVBoxLayout()
-        form.setSpacing(9)
+        form.setSpacing(7)
         form.addWidget(label(tr('Verify position' if from_image else 'Import FEN'), 'title'))
         if from_image:
             form.addWidget(
@@ -440,6 +442,11 @@ class PositionDialog(QDialog):
         self.side.addItems([tr('Choose the side to move'), tr('White to move'), tr('Black to move')])
         form.addWidget(self.side)
         self.side.currentIndexChanged.connect(self.set_turn)
+        self.en_passant = QComboBox()
+        self.en_passant.setAccessibleName(tr('En passant target'))
+        self.en_passant.currentIndexChanged.connect(self.set_en_passant)
+        self.en_passant.hide()
+        form.addWidget(self.en_passant)
         form.addWidget(label(tr('Complete FEN'), 'eyebrow'))
         self.fen = QPlainTextEdit()
         self.fen.setAccessibleName(tr('Complete FEN'))
@@ -483,7 +490,8 @@ class PositionDialog(QDialog):
         self.fen.setPlainText(' '.join(fields))
         self.position_changed()
 
-    def position_changed(self):
+    def position_changed(self, *, confirmed_no_ep=False):
+        self._confirmed_no_ep = confirmed_no_ep
         with QSignalBlocker(self.verified):
             self.verified.setChecked(False)
         self.validate()
@@ -492,8 +500,47 @@ class PositionDialog(QDialog):
         fields = self.fen.toPlainText().split()
         if len(fields) == 6:
             fields[1] = ('?', 'w', 'b')[index]
+            # A valid double push can be recorded even without a capture.
+            # It belongs to just one side, including when the picker is hidden.
+            target = fields[3]
+            if (
+                self.from_image
+                and len(target) == 2
+                and target[0] in 'abcdefgh'
+                and target[1] in '36'
+                and target[1] != ('?', '6', '3')[index]
+            ):
+                fields[3] = '-'
             self.fen.setPlainText(' '.join(fields))
         self.validate()
+
+    def set_en_passant(self, index):
+        fields = self.fen.toPlainText().split()
+        if self.en_passant.isHidden() or len(fields) != 6:
+            return
+        target = self.en_passant.itemData(index)
+        fields[3] = target or '-'
+        with QSignalBlocker(self.fen):
+            self.fen.setPlainText(' '.join(fields))
+        self.position_changed(confirmed_no_ep=target == '-')
+
+    def needs_ep_confirmation(self, board, target):
+        # A picture cannot distinguish an expired right from a double push.
+        # A FEN supplied directly by the user already states the right.
+        targets = possible_ep_targets(board) if self.from_image else ()
+        if not targets or (target != '-' and target not in targets):
+            self.en_passant.hide()
+            return False
+        with QSignalBlocker(self.en_passant):
+            self.en_passant.clear()
+            self.en_passant.addItem(self.tr_text('Confirm en passant'))
+            self.en_passant.addItem(self.tr_text('No en passant capture'), '-')
+            for square in targets:
+                self.en_passant.addItem(f'{self.en_passant.accessibleName()} · {square}', square)
+            if target != '-' or self._confirmed_no_ep:
+                self.en_passant.setCurrentIndex(self.en_passant.findData(target))
+        self.en_passant.show()
+        return self.en_passant.currentIndex() == 0
 
     def validate(self):
         text = self.fen.toPlainText()
@@ -510,7 +557,9 @@ class PositionDialog(QDialog):
             self.result_board = parse_fen(text)
         except ValueError as error:
             self.result_board = None
+            self.en_passant.hide()
             self.warning.setText(self.tr_text(error))
+            self.warning.show()
             # An image can establish the placement while the turn remains
             # undecided. Never present a previous edit as the current diagram.
             if index >= 0 and turn == '?' and fields[0] == self.choices[index].board.board_fen():
@@ -525,6 +574,10 @@ class PositionDialog(QDialog):
             self.preview.setAccessibleName(self.result_board.fen(en_passant='fen'))
             self.preview_area.setCurrentWidget(self.preview)
             self.warning.clear()
+            self.warning.hide()
+            if self.needs_ep_confirmation(self.result_board, fields[3]):
+                self.result_board = None
+                self.preview.setAccessibleName(f'{fields[0]} · {self.tr_text("Confirm en passant")}')
             if self.choices[index].learned_start and not self.verified.isChecked():
                 self.result_board = None
         self.ok.setEnabled(self.result_board is not None)
