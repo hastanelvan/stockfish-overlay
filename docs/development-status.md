@@ -51,8 +51,11 @@ counts, hashes, coverage, package diagnostics and the ten embedded workloads.
 
 1. Monitor `tracking-51330ea` and `study-51330ea` in the private evidence
    directory. Check both final records, continuity, exit codes and cleanup.
-   Evaluate a separate rebuild of patched Qt and bindings. Keep the verified
-   artifacts unchanged. Repeat affected acceptance checks for any replacement.
+   The [patched Qt pilot](engineering-log.md#27-december--private-native-build-trials)
+   passed its isolated package checks. Verify a repeatable source build of
+   the framework, bindings and NumPy. The NumPy wheel contains an older
+   private Microsoft runtime outside the supported toolset combination.
+   Keep verified artifacts unchanged. Qualify any replacement separately.
 2. Use a disposable Windows desktop for [native acceptance](windows.md#disposable-windows-acceptance).
    Test display transitions, keyboard accessibility, focus, startup and
    maintenance. Offscreen checks cannot close these gates. Verify a full

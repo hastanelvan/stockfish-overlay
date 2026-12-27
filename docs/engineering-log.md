@@ -980,3 +980,63 @@ Ruff passed on the six changed files. Three samples of the sealed
 `51330ea` application completed with the updated supervisor in
 `job-verified-study-01`. This was a cleanup check under compiler load.
 Keep the dedicated timing series for performance comparisons.
+
+### 27 December · Private native build trials
+
+The portable, source and MSI receipts for `51330ea` still describe the
+unchanged originals. A separate Qt runtime trial applied the five production
+changes from [Qt's advisory for CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt).
+The pinned diff was checked before application and in reverse. No advisory
+test fonts were opened. Compiled QtBase with DirectWrite and accessibility,
+SVG and WebP support, Shiboken and the Core, Gui, Widgets and Svg bindings.
+Stockfish remained separate. None of the 26 selected files contained a
+detected private user or build path. Receipt `qt-pilot-runtime-01.json` has
+SHA-256 `55f707c5dd4014f888f43a5fafa01bf536e997674bdcad227d93aa085513512e`.
+
+An isolated copy of the older application with those files passed dependency
+inspection of all 71 native images and the embedded, launcher and argument
+checks in `q2-py-verify-01`. The pilot loaded six app-local Microsoft
+libraries, recognized a Black-bottom image and returned three candidates at
+depth ten in the recorded Italian Game. These checks cover offscreen use
+only. The experimental combination is unsuitable for distribution.
+
+Reproduction notes for the new source recipe
+
+* Qt's build helpers and the bundled Clang parser interpreted some Unicode
+  directory names differently. Use a new, private, short ASCII **build**
+  directory. Continue testing the finished app with Unicode paths and spaces.
+  The first ACL probe expected a literal user SID. Windows also uses the
+  [Owner Rights SID](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers).
+  A single empty private directory may remain from that failed probe. The
+  parent disallows enumeration and subsequent probes record names first.
+* The generator's Clang 20 parser failed at `qplugin.h` with SDK `offsetof`.
+  Selecting the SDK builtin for the parser fixed both constant expressions.
+  PySide's type generator expects its sibling named `shiboken6`. Restoring
+  this layout let all four type generators complete. See
+  `q2-py-compile-01` through `-03`.
+* Checkpoint `b07d4b3` permits up to three hours in a low-priority compiler
+  job. Other jobs still have a one-hour ceiling. Ten checks passed. CMake
+  left a child at the original diagnostic cutoff during a bootstrap probe.
+  Release configuration probes eliminated the failure in subsequent trials.
+  The exact child in that first failed run was not identified.
+* [CMake 4.5.2's Ninja generator](https://github.com/Kitware/CMake/blob/v4.5.2/Source/cmNinjaTargetGenerator.cxx#L885-L900)
+  can emit a blank path before `RC` when the short path lookup fails.
+  Confirmed `RC1107` in `recipe-first-build`. Supplying the verified
+  absolute scanner in 30 local generated rules made that same resource
+  compile in `resource-scanner-test-01`. The recipe rejects a different
+  tool or a digest mismatch. Eight source and build plan tests passed.
+
+### 27 December · NumPy compiler and runtime mismatch
+
+Independent review verified the two imports of the private Microsoft DLL
+from NumPy 2.5.5. Its version is 14.40.33810.0. Both extensions use toolset
+14.44. The packaged version falls outside the
+[Microsoft compatibility guidance](https://learn.microsoft.com/en-us/cpp/porting/binary-compat-2015-2017)
+and [14.40 servicing ended on 13 January 2026](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq).
+This establishes a support and distribution concern. No crash or specific
+vulnerability was demonstrated. The exact source of that renamed runtime
+and permission to redistribute it are unverified. The review receipt is
+`numpy-redistribution-fe79aef9/review.md`, SHA-256
+`53a0c4d87036442a3a65b779722ee496f2956731fe415b7a3a7383b68dd3c02b`.
+Evaluate a clean NumPy source build and measure recognition performance.
+Keep the wheel and original signed files unchanged.
