@@ -134,7 +134,14 @@ source. The study window above never needs access to another application.
   suspends suggestions. If recognition remains uncertain, clear the board
   area, correct the bottom side or use **Read again and resume** with the
   known turn and castling rights. Only enable last-move highlights for a
-  source that reliably marks the actual move.
+  source that reliably marks the actual move. Conflicting marks pause
+  analysis. Return to the verified position or read the new one again.
+- A still image can leave an en passant capture uncertain. When prompted,
+  open **Correct or reread the position**. Enter the square the pawn crossed
+  (for example, `d6` after Black played `d7–d5`), or `-` if the right has
+  expired. Select **Read again and resume**. If the last move is unknown,
+  use the recording or a complete FEN before continuing. An unmarked
+  return to the same layout cannot reveal moves played out of sight.
 - Practice uses the selected strength and optional **Human-like moves**.
   The green recommendation may differ from the highest-scored variation.
   **Game history** records both sides even when suggestions are restricted to

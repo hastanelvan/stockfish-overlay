@@ -918,3 +918,30 @@ The pre-fix checks and intermediate failures are in `trusted-regression-before`,
 requested a nonexistent language test module. A sandbox cleanup error
 in `trusted-language-01` was followed by three passes. The combined
 `trusted-final-focus-01` run passed all 85 tests on Python 3.15.2.
+
+### 27 December · Confirm en passant when the legal moves depend on it
+
+After `5r2/3p4/8/2k1P3/4K3/r7/8/8 b - - 0 1` and `d5`, White has
+just one legal move, `exd6` en passant. The unmarked diagram used to
+announce game over. Continuous tracking and the trusted mark were
+correct. Practice now pauses if an unknown double push could change
+the legal moves. Both languages offer the target square or `-`.
+The existing predecessor check excludes impossible double pushes.
+
+Review found that a second gap could erase contrary marks and that
+corrections could persist into another diagram. Five tests reproduced
+eight failing cases. Keep conflicting evidence independently of the
+two-frame counter, with a bound of eight distinct marked observations
+before requiring confirmation. Keep pending answers across a flip of
+the same diagram. Clear them on a changed layout or a stop, including
+a late answer to a prompt whose fields were initially empty.
+
+The `ep-regression-before`, `ep-review-issues-01` and `ep-late-before`
+logs preserve failures. Python 3.15.2 passed 135 focused tests after
+review corrections. The later prompt fix passed 54 affected tests and
+the domain suite passed 14. These are overlapping checks. In
+`ep-rights-generated-01`, 40 seeded games and 2,000 plies yielded
+6,069 candidate double pushes. All 349 actual legal en passant
+opportunities were offered. Each of the 680 plausible targets had a
+legal predecessor and capture. The unit suite retains a smaller seeded
+version of that experiment. The sealed build predates the change.

@@ -568,6 +568,182 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(window.history.text, history)
         self.assertEqual(self.start.call_count, requests)
 
+    def test_unknown_en_passant_can_be_the_only_escape_from_check(self):
+        board = chess.Board('5r2/3p4/8/2k1P3/4K3/r7/8/8 b - - 0 1')
+        board.push_san('d5')
+        self.assertEqual(list(board.legal_moves), [chess.Move.from_uci('e5d6')])
+        image = render_svg(board)
+        window = self.window
+        window.auto_orientation.setChecked(False)
+        requests = self.start.call_count
+        window.read_position(image)
+        self.feed(image, 3)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertIn('d6', window.status.text())
+        self.assertNotIn('Game over', window.status.text())
+        self.assertEqual(self.start.call_count, requests)
+        self.assertFalse(window.overlay.moves)
+        window.en_passant.setText('d6')
+        window.read_position(image)
+        self.feed(image, 2)
+        self.assertEqual(window.state, State.READY)
+        self.assertEqual(self.start.call_count, requests + 1)
+        self.assertTrue(window.tracker.board.has_legal_en_passant())
+        self.assertFalse(window.en_passant.text())
+        window.en_passant.setText('-')
+        window.read_position(image)
+        self.feed(image, 2)
+        self.assertEqual(self.start.call_count, requests + 1)
+        self.assertEqual(window.status.text(), 'Game over.')
+
+    def test_ep_confirmation_retains_the_chosen_turn_and_castling_rights(self):
+        board = chess.Board()
+        for san in 'e4 a6 e5 d5'.split():
+            board.push_san(san)
+        image = render_svg(board)
+        window = self.window
+        window.resync_turn.setCurrentIndex(1)
+        window.castling.setText('Kq')
+        requests = self.start.call_count
+        window.read_position(image)
+        self.feed(image, 2)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertEqual(self.start.call_count, requests)
+        self.assertEqual(window.castling.text(), 'Kq')
+        self.assertIs(window.resync_turn.currentData(), True)
+        window.en_passant.setText('-')
+        window.read_position(image)
+        self.feed(image, 2)
+        self.assertEqual(self.start.call_count, requests + 1)
+        self.assertEqual(window.tracker.board.turn, chess.WHITE)
+        self.assertEqual(window.tracker.board.castling_xfen(), 'Kq')
+        self.assertIsNone(window.tracker.board.ep_square)
+
+    def test_no_history_or_analysis_while_en_passant_remains_unknown(self):
+        board = chess.Board()
+        for san in 'e4 a6 e5 d5'.split():
+            board.push_san(san)
+        window = self.window
+        requests, history = self.start.call_count, window.history.text
+        window.resync_turn.setCurrentIndex(1)
+        window.read_position(render_svg(board))
+        self.feed(render_svg(board), 2)
+        self.assertEqual(window.tracker.ep_options, ('d6',))
+        self.feed(render_svg(board, flipped=True), 2)
+        self.assertTrue(window.tracker.black_bottom)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertIn('d6', window.status.text())
+        window.language.toggle_button.click()
+        self.assertIn('Geçerken alma', window.status.text())
+        self.assertIn('d6', window.status.text())
+        before = window.tracker.board.fen()
+        board.push_san('Nf3')
+        self.feed(render_svg(board, flipped=True), 3)
+        self.assertEqual(window.tracker.board.fen(), before)
+        self.assertEqual(window.history.text, history)
+        self.assertEqual(self.start.call_count, requests)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.overlay.moves)
+
+    def test_continuous_double_push_and_trusted_mark_need_no_ep_prompt(self):
+        board = chess.Board('5r2/3p4/8/2k1P3/4K3/r7/8/8 b - - 0 1')
+        window = self.window
+        window.auto_orientation.setChecked(False)
+        window.resync_turn.setCurrentIndex(2)
+        window.read_position(render_svg(board))
+        self.feed(render_svg(board), 2)
+        board.push_san('d5')
+        image = render_svg(board, lastmove=board.peek())
+        self.feed(image, 2)
+        self.assertEqual(window.state, State.READY)
+        self.assertTrue(window.tracker.board.has_legal_en_passant())
+        self.assertFalse(window.tracker.ep_options)
+        window.tracker = None
+        window.trust_highlights.setChecked(True)
+        requests = self.start.call_count
+        window.read_position(image)
+        self.feed(image, 2)
+        self.assertEqual(window.state, State.READY)
+        self.assertTrue(window.tracker.board.has_legal_en_passant())
+        self.assertFalse(window.tracker.ep_options)
+        self.assertEqual(self.start.call_count, requests + 1)
+
+    def test_retained_ep_answers_cannot_follow_a_changed_diagram(self):
+        window = self.window
+        board = chess.Board()
+        for san in 'e4 a6 e5 d5'.split():
+            board.push_san(san)
+        window.resync_turn.setCurrentIndex(1)
+        window.castling.setText('Kq')
+        window.read_position(render_svg(board))
+        self.feed(render_svg(board), 2)
+        board.push_san('e6')
+        changed = render_svg(board)
+        self.feed(changed, 2)
+        requests = self.start.call_count
+        window.read_position(changed)
+        self.feed(changed, 2)
+        self.assertTrue(window.tracker.turn_assumed)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.tracker.board.castling_rights)
+        self.assertEqual(self.start.call_count, requests)
+        self.assertFalse(window.castling.text())
+        self.assertIsNone(window.resync_turn.currentData())
+
+    def test_entered_rights_survive_turn_then_ep_confirmation_on_the_same_board(self):
+        window = self.window
+        board = chess.Board()
+        for san in 'e4 a6 e5 d5'.split():
+            board.push_san(san)
+        window.castling.setText('Kq')
+        window.read_position(render_svg(board))
+        self.assertTrue(window.tracker.turn_assumed)
+        self.assertEqual(window.castling.text(), 'Kq')
+        window.resync_turn.setCurrentIndex(1)
+        window.read_position(render_svg(board, flipped=True))
+        self.assertEqual(window.tracker.ep_options, ('d6',))
+        window.en_passant.setText('d6')
+        window.read_position(render_svg(board))
+        self.assertEqual(window.tracker.board.castling_xfen(), 'Kq')
+        self.assertTrue(window.tracker.board.has_legal_en_passant())
+        self.assertFalse(window.castling.text())
+
+    def test_stop_clears_retained_answers_before_a_different_session(self):
+        window = self.window
+        board = chess.Board()
+        for san in 'a3 e5 a4 e4 d4'.split():
+            board.push_san(san)
+        window.castling.setText('Kq')
+        window.resync_turn.setCurrentIndex(2)
+        window.read_position(render_svg(board))
+        self.assertEqual(window.tracker.ep_options, ('d3',))
+        window.stop_tracking()
+        self.assertIsNone(window.resync_turn.currentData())
+        self.assertFalse(window.castling.text())
+        window.read_position(render_svg(chess.Board()))
+        self.assertEqual(window.tracker.board.fen(), chess.STARTING_FEN)
+
+    def test_a_late_answer_to_an_automatic_prompt_is_scoped_to_the_old_board(self):
+        window = self.window
+        window.auto_orientation.setChecked(False)
+        old = chess.Board('5r2/3p4/8/2k1P3/4K3/r7/8/8 b - - 0 1')
+        old.push_san('d5')
+        window.read_position(render_svg(old))
+        self.assertEqual(window.tracker.ep_options, ('d6',))
+        self.assertIsNone(window.resync_turn.currentData())
+        window.en_passant.setText('d6')
+        new = chess.Board()
+        for san in 'e4 a6 e5 d5 Nf3'.split():
+            new.push_san(san)
+        requests = self.start.call_count
+        image = render_svg(new)
+        window.read_position(image)
+        self.feed(image, 2)
+        self.assertTrue(window.tracker.turn_assumed)
+        self.assertIsNone(window.tracker.board.ep_square)
+        self.assertFalse(window.en_passant.text())
+        self.assertEqual(self.start.call_count, requests)
+
     def test_obstruction_cannot_record_or_analyze_a_different_underpromotion(self):
         window = self.window
         window.auto_orientation.setChecked(False)

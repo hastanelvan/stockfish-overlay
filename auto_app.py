@@ -65,6 +65,7 @@ class AutoWindow(QMainWindow):
         self.locator_generation = 0
         self.running = False
         self.resync_retry = False
+        self.corrections_pending = False
         self.board_visible = False
         self.region = None
         self.candidate_region = None
@@ -275,9 +276,14 @@ class AutoWindow(QMainWindow):
         self.language.combo_item(self.resync_turn, 'Black to move', False)
         self.castling = QLineEdit()
         self.language.bind(self.castling.setPlaceholderText, 'Auto / KQkq / -')
+        self.en_passant = QLineEdit()
+        self.language.bind(self.en_passant.setPlaceholderText, 'Auto / d6 / -')
+        self.language.bind(self.en_passant.setAccessibleName, 'En passant target')
+        self.language.bind(self.en_passant.setToolTip, 'Enter the square the pawn passed over, or - for none.')
         form = QFormLayout()
         form.addRow(self.language.widget(QLabel, 'Side to move'), self.resync_turn)
         form.addRow(self.language.widget(QLabel, 'Remaining castling rights'), self.castling)
+        form.addRow(self.language.widget(QLabel, 'En passant target'), self.en_passant)
         body_layout.addLayout(form)
         self.resync_button = self.language.widget(QPushButton, 'Read again and resume')
         self.resync_button.clicked.connect(self.resync_position)
@@ -408,19 +414,28 @@ class AutoWindow(QMainWindow):
         bar.setValue(bar.maximum() if at_end else position)
         self.save_history()
 
+    def clear_corrections(self):
+        self.resync_turn.setCurrentIndex(0)
+        self.castling.clear()
+        self.en_passant.clear()
+        self.corrections_pending = False
+
     def read_position(self, image):
+        if self.corrections_pending and (self.tracker is None or not self.tracker.matches_diagram(image)):
+            self.clear_corrections()
         turn = self.resync_turn.currentData()
         rights = self.castling.text().strip() or None
+        ep = self.en_passant.text().strip().lower() or None
         tracker = self.tracker
         if tracker is not None:
             try:
-                tracker.resync(image, turn, rights)
+                tracker.resync(image, turn, rights, en_passant=ep)
             except CalibrationError:
                 # The user may have switched to a different piece set.
                 tracker = None
         if tracker is None:
             orientation = None if self.auto_orientation.isChecked() else self.black_bottom.isChecked()
-            candidate = BoardTracker(image, black_bottom=orientation, turn=turn, castling=rights,
+            candidate = BoardTracker(image, black_bottom=orientation, turn=turn, castling=rights, en_passant=ep,
                                      profile_path=self.profile_path, remember_theme=False,
                                      trust_highlights=self.trust_highlights.isChecked())
             if candidate.learned_start:
@@ -441,8 +456,12 @@ class AutoWindow(QMainWindow):
         if self.resync_retry or not self.history.matches_position(self.tracker.board):
             # Even a section with no moves can interrupt the preceding game.
             self.history.last_position = None
-        self.resync_turn.setCurrentIndex(0)
-        self.castling.clear()
+        if self.tracker.turn_assumed or self.tracker.ep_options:
+            # Even an automatic question with empty fields can receive
+            # an answer after the recording has moved on.
+            self.corrections_pending = True
+        else:
+            self.clear_corrections()
         self.resync_retry = False
         self.set_state(State.VALIDATING)
         self.invalidate_analysis()
@@ -731,6 +750,8 @@ class AutoWindow(QMainWindow):
     def _pause_tracking(self):
         """Stop accepting work even when shutdown needs another attempt."""
         self.timer.stop()
+        if self.corrections_pending:
+            self.clear_corrections()
         self.locator = BoardLocator()
         self.locator_generation += 1
         self.running = False
@@ -828,6 +849,8 @@ class AutoWindow(QMainWindow):
                 self.language.bind(self.status.setText, 'Validating board…')
             if seen is not None:
                 if seen.moves:
+                    if self.corrections_pending:
+                        self.clear_corrections()
                     self.revalidating = 0
                     self.record_moves(len(seen.moves))
                     self.invalidate_analysis()
@@ -857,7 +880,8 @@ class AutoWindow(QMainWindow):
                 if self.revalidating:
                     self.last_capture_ok = False
                     return
-                self.set_state(State.CONFIRM if self.tracker.turn_assumed else State.READY)
+                uncertain = self.tracker.turn_assumed or self.tracker.ep_options
+                self.set_state(State.CONFIRM if uncertain else State.READY)
                 if not was_ok and self.retirement_error is not None:
                     self.language.bind(self.status.setText, self.retirement_error)
             if self.pending_analysis and self.last_capture_ok:
@@ -887,6 +911,14 @@ class AutoWindow(QMainWindow):
             self.set_state(State.CONFIRM)
             self.pending_analysis = False
             self.language.bind(self.status.setText, 'Confirm the side to move or wait for a legal move.')
+            return
+        if self.tracker.ep_options:
+            self.set_state(State.CONFIRM)
+            self.pending_analysis = False
+            self.overlay.hide()
+            self.language.bind(self.status.setText, Message(
+                'En passant may be legal. Enter a target ({}) or - for none, then read again.',
+                ', '.join(self.tracker.ep_options)))
             return
         if game_outcome(board):
             self.pending_analysis = False

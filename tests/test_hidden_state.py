@@ -1,11 +1,13 @@
 """The same pieces can represent different games, turns or en passant rights."""
 
+import random
 import unittest
 
 import chess
 from test_tracker import render_svg
 
-from tracker import BoardTracker
+from positions import possible_ep_targets
+from tracker import BoardTracker, CalibrationError
 
 
 class RecordedPositionTests(unittest.TestCase):
@@ -72,6 +74,34 @@ class RecordedPositionTests(unittest.TestCase):
         self.assertFalse(tracker.last_position_matches)
         self.assertEqual(tracker.board.move_stack, old.move_stack)
 
+    def test_a_second_gap_or_flip_cannot_erase_the_only_contradictory_mark(self):
+        for reason in ('gap', 'crop', 'flip'):
+            for stale in (True, False):
+                with self.subTest(reason=reason, stale=stale):
+                    tracker, board = self.tracked('e4 a6 e5')
+                    tracker.interrupt()
+                    old = board.copy()
+                    board.push_san('d5')
+                    if stale:
+                        for san in 'Nf3 Nf6 Ng1 Ng8'.split():
+                            board.push_san(san)
+                    image = render_svg(board, lastmove=board.peek())
+                    self.assertIsNone(tracker.observe(image))
+                    if reason == 'gap':
+                        tracker.interrupt()
+                    if reason == 'crop':
+                        tracker.observe(image[:250, :230])
+                    clean = render_svg(board, flipped=reason == 'flip')
+                    self.assertIsNone(tracker.observe(clean))
+                    result = tracker.observe(clean)
+                    if stale:
+                        self.assertTrue(result.needs_confirmation)
+                        self.assertFalse(tracker.last_position_matches)
+                        self.assertEqual(tracker.board.move_stack, old.move_stack)
+                    else:
+                        self.assertEqual(result.moves, ['d7d5'])
+                        self.assertEqual(tracker.board.fen(), board.fen())
+
     def test_view_change_with_original_last_move_preserves_en_passant(self):
         tracker, board = self.tracked('e4 a6 e5 d5')
         tracker.interrupt()
@@ -122,3 +152,106 @@ class RecordedPositionTests(unittest.TestCase):
             self.assertIsNone(tracker.observe(image))
         self.assertTrue(tracker.last_position_matches)
         self.assertEqual(tracker.resync(image).fen(), board.fen())
+
+
+class EnPassantEvidenceTests(unittest.TestCase):
+    def test_generated_double_pushes_and_alternative_predecessors(self):
+        randomizer = random.Random(12453)
+        captures = alternatives = 0
+        for _ in range(8):
+            board = chess.Board()
+            for _ in range(36):
+                if board.is_game_over():
+                    break
+                moves = list(board.legal_moves)
+                for move in moves:
+                    if (abs(move.from_square - move.to_square) != 16
+                            or board.piece_type_at(move.from_square) != chess.PAWN):
+                        continue
+                    board.push(move)
+                    image = board.copy(stack=False)
+                    image.ep_square = None
+                    targets = possible_ep_targets(image)
+                    self.assertIsNone(image.ep_square)
+                    self.assertEqual(chess.square_name(board.ep_square) in targets, board.has_legal_en_passant())
+                    captures += board.has_legal_en_passant()
+                    alternatives += len(targets) > 1
+                    for target in targets:
+                        # Independently reconstruct and play the proposed
+                        # predecessor, then check its legal move generator.
+                        prior = image.copy(stack=False)
+                        prior.turn = not board.turn
+                        column = target[0]
+                        origin, finish = ('2', '4') if prior.turn else ('7', '5')
+                        push = chess.Move.from_uci(column + origin + column + finish)
+                        pawn = prior.remove_piece_at(push.to_square)
+                        self.assertEqual(pawn, chess.Piece(chess.PAWN, prior.turn))
+                        self.assertIsNone(prior.piece_at(push.from_square))
+                        prior.set_piece_at(push.from_square, pawn)
+                        self.assertTrue(prior.is_valid())
+                        self.assertIn(push, prior.legal_moves)
+                        prior.push(push)
+                        self.assertEqual(prior.board_fen(), image.board_fen())
+                        self.assertTrue(any(prior.is_en_passant(m) for m in prior.legal_moves))
+                    board.pop()
+                board.push(randomizer.choice(moves))
+        self.assertGreater(captures, 0)
+        self.assertGreater(alternatives, 0)
+
+    def test_ambiguous_double_push_offers_all_legal_targets_for_either_side(self):
+        position = chess.Board('7k/8/8/2pPp3/8/8/8/K7 w - - 0 1')
+        for board, targets in [(position, ('c6', 'e6')), (position.mirror(), ('c3', 'e3'))]:
+            for flip in (True, False):
+                with self.subTest(flip=flip, targets=targets):
+                    image = render_svg(board, flipped=flip)
+                    tracker = BoardTracker(image, flip, turn=board.turn)
+                    self.assertEqual(tracker.ep_options, targets)
+                    self.assertIsNone(tracker.board.ep_square)
+                    for target in targets:
+                        result = tracker.resync(image, en_passant=target)
+                        self.assertEqual(result.turn, board.turn)
+                        self.assertFalse(tracker.turn_assumed)
+                        self.assertEqual(result.ep_square, chess.parse_square(target))
+                        self.assertTrue(result.has_legal_en_passant())
+                        self.assertFalse(tracker.ep_options)
+                    result = tracker.resync(image, board.turn, en_passant='-')
+                    self.assertIsNone(result.ep_square)
+                    self.assertFalse(tracker.ep_options)
+
+    def test_pin_or_occupied_pawn_origin_needs_no_prompt(self):
+        for fen in ('k3r3/8/8/3pP3/8/8/8/4K3 w - - 0 1',
+                    '7k/3b4/8/3pP3/8/8/8/K7 w - - 0 1'):
+            with self.subTest(fen=fen):
+                tracker = BoardTracker(render_svg(chess.Board(fen)), False, turn=chess.WHITE)
+                self.assertFalse(tracker.ep_options)
+
+    def test_invalid_target_cannot_replace_a_verified_section(self):
+        original = chess.Board()
+        tracker = BoardTracker(render_svg(original), None)
+        image = render_svg(chess.Board('7k/8/8/3pP3/8/8/8/K7 w - - 0 1'), flipped=True)
+        for turn, target in [(None, '99'), (None, 'd4'), (None, 'e6'), (False, 'd6')]:
+            with self.subTest(turn=turn, target=target), self.assertRaises(CalibrationError):
+                tracker.resync(image, turn, en_passant=target)
+            self.assertEqual(tracker.board.fen(), original.fen())
+            self.assertFalse(tracker.black_bottom)
+
+    def test_expired_right_from_a_trusted_last_move_is_not_ambiguous(self):
+        board = chess.Board()
+        for san in 'e4 a6 e5 d5 Nf3 Nf6 Ng1 Ng8'.split():
+            board.push_san(san)
+        image = render_svg(board, lastmove=board.peek())
+        tracker = BoardTracker(image, False, trust_highlights=True)
+        self.assertEqual(tracker.board.turn, chess.WHITE)
+        self.assertIsNone(tracker.board.ep_square)
+        self.assertFalse(tracker.ep_options)
+
+    def test_explicit_corrections_cannot_silently_disagree_with_trusted_marks(self):
+        board = chess.Board()
+        for san in 'e4 a6 e5 d5'.split():
+            board.push_san(san)
+        for move, target in [('d7d5', '-'), ('f6g8', 'd6')]:
+            image = render_svg(board, lastmove=chess.Move.from_uci(move))
+            with self.subTest(move=move), self.assertRaises(CalibrationError):
+                BoardTracker(image, False, trust_highlights=True, en_passant=target)
+            manual = BoardTracker(image, False, trust_highlights=False, en_passant=target)
+            self.assertEqual(manual.board.has_legal_en_passant(), target == 'd6')

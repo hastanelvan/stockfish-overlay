@@ -161,6 +161,18 @@ def valid_diagram(board: chess.Board) -> bool:
     )
 
 
+def possible_ep_targets(board: chess.Board) -> tuple[str, ...]:
+    """Which unknown last double pushes would change the side's legal moves?"""
+    candidate = board.copy(stack=False)
+    rank = 5 if board.turn else 2
+    targets = []
+    for file in range(8):
+        candidate.ep_square = chess.square(file, rank)
+        if candidate.has_legal_en_passant() and valid_diagram(candidate):
+            targets.append(chess.square_name(candidate.ep_square))
+    return tuple(targets)
+
+
 def _state(board):
     return board.fen(en_passant='fen', promoted=True)
 
