@@ -955,3 +955,28 @@ record the same observation that was checked against the UCI process.
 The two normal four-second controls finished with one verified child per
 active sample and none at close. See `roster-consistency-before`,
 `roster-consistency-after` and the seven passing checks in `roster-checked.log`.
+
+### 27 December · Windows diagnostic and benchmark cleanup
+
+In `qa-owned-timeout-01` the driver timed out after 2.32 seconds. Its
+test worker still completed at 4.79 seconds. Both the packaged diagnostic
+and the Study benchmark now launch with a private
+[Windows job](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
+assigned [at creation](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute).
+Only the two standard stream handles cross that boundary. A timeout
+terminates the private job. A successful parent with a surviving
+worker is a failed check.
+
+The first controls found four instances of a locked file for about
+three milliseconds after the job reported zero active members. Waiting
+on handles verified against the job released all four files on the
+first attempt. See `job-drain-controls-01` and `-02`. Independent
+review also identified a late child during termination and a lost
+native error on a failed wait. Both reproduced in `job-race-evidence-01`.
+A changed cumulative membership now makes cleanup unverified.
+
+Python 3.15.2 passed 34 targeted checks in `winjob-parent-control-03`.
+Ruff passed on the six changed files. Three samples of the sealed
+`51330ea` application completed with the updated supervisor in
+`job-verified-study-01`. This was a cleanup check under compiler load.
+Keep the dedicated timing series for performance comparisons.

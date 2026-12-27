@@ -8,10 +8,13 @@ the benchmark driver only and adds its regression tests. The label
 `1.0.0-rc.1` identifies a private build under review. Public release
 remains on hold. Use the full revision recorded by each artifact.
 
-Later local work includes `68ce01c` for engine PID validation in endurance
-tools, `4efe7de` for conflicting last-move marks and en passant confirmation
-on partial diagrams. These changes require a new build and qualification.
-See the [engineering log](engineering-log.md).
+On the same branch, `4efe7de` suspends analysis for conflicting recorded
+moves and `e67c23c` adds en passant confirmation on partial diagrams.
+The endurance checks in `68ce01c` and `ebde557` now validate the child
+identity and count in the same observation. Checkpoint `c29b1dc` bounds
+the lifetime of Windows diagnostic and benchmark descendants. These
+changes require a new build and qualification. See the
+[engineering log](engineering-log.md).
 
 ## Resume here
 
