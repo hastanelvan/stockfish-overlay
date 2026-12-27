@@ -142,6 +142,13 @@ calibration.
 
 ## Recognition contract
 
+Study and calibration decode a single bounded, opaque raster. A static
+PNG decoder can expose only the fallback picture of an animation.
+Before decoding PNG, follow chunk boundaries to reject the
+[animation header in PNG 3, section 11.3.6.1](https://www.w3.org/TR/png-3/). Use the
+decoder's frame count for GIF and WebP. When opening a recording,
+export the intended frame as a still first.
+
 Selecting a display with a configured engine starts a search. Nothing is captured on
 application launch. Location needs two agreeing samples. The opening or a unique
 valid placement can establish orientation. After initialization the tracker also

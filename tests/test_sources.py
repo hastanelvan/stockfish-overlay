@@ -1,6 +1,7 @@
 """Recorded image and synthetic monitor tests. Never capture a real screen."""
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -14,6 +15,7 @@ from test_tracker import render, render_svg
 from auto_app import AutoWindow
 from board_locator import BoardLocator, BoardRegion
 from recognition import State, load_image, locate_image, logical_board
+from study_import import DocumentReader
 from tracker import BoardTracker, CalibrationError
 
 
@@ -55,6 +57,50 @@ class ImageTests(unittest.TestCase):
             locate_image(np.hstack((pixels, np.zeros((480, 72, 3), np.uint8), pixels)))
         with self.assertRaisesRegex(CalibrationError, 'No board'):
             locate_image(np.zeros_like(pixels))
+
+    def test_animated_board_cannot_silently_become_a_study_or_reference(self):
+        board = chess.Board()
+        first = render_svg(board)
+        board.push_san('e4')
+        animation = cv2.Animation()
+        animation.frames = [cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR) for rgb in (first, render_svg(board))]
+        animation.durations = [300, 300]
+        for extension in ('.png', '.webp', '.gif'):
+            with self.subTest(extension=extension):
+                encoded, data = cv2.imencodeanimation(extension, animation)
+                self.assertTrue(encoded)
+                valid, decoded = cv2.imdecodeanimation(data.reshape(1, -1))
+                self.assertTrue(valid)
+                self.assertEqual(len(decoded.frames), 2)
+                self.assertFalse(np.array_equal(*decoded.frames))
+                path = self.directory / ('two boards' + extension)
+                path.write_bytes(data.tobytes())
+                profile = self.directory / 'reference.npz'
+                for reference in (False, True):
+                    reader = DocumentReader(path, profile, reference=reference)
+                    reader.run()
+                    self.assertEqual(reader.error, 'Choose a supported still image.')
+                    self.assertFalse(reader.choices)
+                    self.assertIsNone(reader.study)
+                    self.assertIsNone(reader.reference_sample)
+                self.assertFalse(profile.exists())
+                with self.assertRaises(CalibrationError):
+                    load_image(path)
+
+    def test_png_text_is_not_an_animation_control_chunk(self):
+        image = render_svg(chess.Board())
+        encoded, data = cv2.imencode('.png', cv2.cvtColor(image, cv2.COLOR_RGB2BGR))
+        self.assertTrue(encoded)
+        png = data.tobytes()
+        body = b'tEXtDescription\x00acTL, fcTL and fdAT'
+        comment = (len(body) - 4).to_bytes(4, 'big') + body + zlib.crc32(body).to_bytes(4, 'big')
+        after_ihdr = 8 + 12 + int.from_bytes(png[8:12], 'big')
+        path = self.directory / 'annotation.png'
+        path.write_bytes(png[:after_ihdr] + comment + png[after_ihdr:])
+        np.testing.assert_array_equal(load_image(path), image)
+        path.write_bytes(png[:after_ihdr] + b'\x7f\xff\xff\xff' + comment[4:] + png[after_ihdr:])
+        with self.assertRaises(CalibrationError):
+            load_image(path)
 
     def test_low_contrast_at_fractional_pitch(self):
         board = chess.Board()

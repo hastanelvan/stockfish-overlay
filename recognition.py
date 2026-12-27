@@ -37,6 +37,24 @@ def logical_board(display: QRect, width: int, height: int, region: BoardRegion) 
                  round((region.y + region.size) * sy) - y)
 
 
+def _still_png_header(data: bytes) -> bool:
+    """Qt can report just the fallback image of an animated PNG."""
+    if not data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return False
+    # PNG 3 §11.3.6.1 puts acTL before the first IDAT. Skip whole chunks
+    # so a comment containing the same bytes remains a valid still.
+    offset = 8
+    while offset + 12 <= len(data):
+        size = int.from_bytes(data[offset:offset + 4], 'big')
+        kind = data[offset + 4:offset + 8]
+        offset += size + 12  # length, type, payload, CRC
+        if offset > len(data) or kind in (b'acTL', b'fcTL', b'fdAT', b'IEND'):
+            return False
+        if kind == b'IDAT':
+            return True
+    return False
+
+
 def load_image(path: str | Path) -> np.ndarray:
     """Decode a bounded local raster image. No SVG, remote URLs or animated frames."""
     path = Path(path)
@@ -53,6 +71,8 @@ def load_image(path: str | Path) -> np.ndarray:
             data = file.read(limit + 1)
         if len(data) > limit:
             raise CalibrationError('Image unavailable or too large.')
+        if expected == b'png' and not _still_png_header(data):
+            raise CalibrationError('Choose a supported still image.')
         # Validate and decode one immutable input even if a recorder replaces
         # the selected file. Never fall back to a different decoder by sniffing.
         buffer = QBuffer()
@@ -65,8 +85,10 @@ def load_image(path: str | Path) -> np.ndarray:
             raise CalibrationError('Choose a supported still image.')
         size = reader.size()
         if (not size.isValid() or size.width() * size.height() > 24_000_000
-                or min(size.width(), size.height()) < 160 or reader.imageCount() > 1):
+                or min(size.width(), size.height()) < 160):
             raise CalibrationError('Image unavailable or too large.')
+        if reader.imageCount() > 1:
+            raise CalibrationError('Choose a supported still image.')
         image = reader.read()
     except OSError as error:
         raise CalibrationError('Image unavailable or too large.') from error
