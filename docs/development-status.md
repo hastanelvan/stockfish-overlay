@@ -8,7 +8,11 @@ covers the four OpenSSL exclusions and Windows SHA-256. Both Python
 3.11 and 3.15 passed the 80 focused tests. The reviewer's positioned
 stream finding was reproduced and resolved. Each follow-up ran 29
 tests including the new regression. Review the updated runtime pin
-and staged diagnostics before qualifying a new Windows build.
+and staged diagnostics before qualifying a new Windows build. The
+[profile and native review](evidence/native-and-profile-review.json)
+adds three optional compression modules to the exclusions. The prototype
+has 298 files including the inventory and 61 native images. Its verified
+profile round trip uses a generated black-bottom starting position.
 
 **Private rc.5 is retained for comparison.** The [sealed receipts](evidence/comparison-19260df.json)
 for `19260df` cover two identical builds, 547 passes and one privilege

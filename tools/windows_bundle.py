@@ -85,6 +85,7 @@ def diagnostic(directory: Path, scratch: Path):
         sha256_provider='Windows CNG',
         candidates=3,
         image='black-bottom',
+        profile='round-trip',
         game='italian-game.pgn',
         child_exit=0,
         app_local_crt=6,

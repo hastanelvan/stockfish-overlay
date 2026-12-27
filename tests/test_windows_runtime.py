@@ -126,6 +126,9 @@ class RuntimeTests(unittest.TestCase):
             ('python-', '_hashlib.pyd', None),
             ('python-', 'libssl-3.dll', None),
             ('python-', 'libcrypto-3.dll', None),
+            ('python-', '_bz2.pyd', None),
+            ('python-', '_lzma.pyd', None),
+            ('python-', '_zstd.pyd', None),
             ('python-', '_socket.pyd', 'runtime/_socket.pyd'),
             # Reference wheels must never replace a reviewed source build.
             ('pyside6_', 'PySide6/Qt6Core.dll', None),

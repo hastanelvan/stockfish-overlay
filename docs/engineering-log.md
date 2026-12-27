@@ -1759,3 +1759,47 @@ change and both follow-up suites passed 29 each. See `offline-selection-before-0
 `digest-msi-before-01`, `digest-source-*`, `digest-offset-*` and
 `digest-dry-02`. This last prototype exercised the embedded interpreter,
 native entry and invalid option. It is excluded from release artifacts.
+
+## 27 December · calibration files and decoder inventory
+
+* `bb47031` records the earlier OpenSSL changes. A separate profile test
+  then wrote small arrays for all 12 symbols, repacked them with five
+  standard methods and changed one byte inside a member. The LZMA case
+  raised an exception. Both the released code and this branch write
+  Deflate profiles. Inspect all members before opening any. Continue
+  accepting uncompressed NumPy records. Unsupported caches stay on disk
+  and are ignored.
+* The [repeat](evidence/native-and-profile-review.json) returned a
+  cache miss for all five damaged archives, accepted the two supported
+  forms and ignored the other three. In three mixed archives the last
+  member used an unsupported method. The initial test failed all three
+  checks. The revised reader rejected each before decoding any member.
+  Profile and theme tests passed 63 on 3.15 and 18 on 3.11. See
+  `profile-fault-01`, `profile-fault-02` and `profile-accept-*`.
+* Two private Qt builds had matching feature flags. The upstream metadata
+  included control characters in five attribution records. The second
+  local extraction allowed them in JSON strings, then checked the
+  relevant image and text library versions against the pinned archives.
+  See `qt-native-review-02`, `qt-jpeg-reviewed`, `qt-feature-review-01`
+  and [security](../SECURITY.md#calibration-profiles-and-image-libraries).
+* The first packaged selection test failed three additional exclusions.
+  `codec-check-02` is a temporary variant with the earlier launcher,
+  298 files and 61 native images. It omitted seven files totaling
+  8,426,064 bytes from the prior build. The two launch paths and invalid
+  argument check passed. The self-test now reads a generated starting
+  image, writes and reopens its reference and compares every sample
+  before rereading the position. The 40 focused tests passed. See
+  `codec-runtime-before-01` and `codec-runtime-after-01`. Guest upgrade
+  and rollback remain pending.
+* The independent reviewer verified the prior hashes, sizes, seven
+  separate per-user components and seven registry markers. In the
+  receipt, `prototype.omitted` lists the three files removed since
+  `digest-dry-02`. The `seven_removed_files` comparison starts from
+  rc.5. Both application readers require an explicit calibration marker
+  even for a supported compression method. The stored profile test
+  now checks both states of the marker.
+  `profile-marker-after-01` and `profile-marker-after-311-01`
+  passed 12 and three tests respectively. After formatting the
+  self-test, `codec-check-03` passed the same checks with the updated
+  Python bytes. The original prototype hashes remain attached to
+  `codec-check-02`.

@@ -9,7 +9,8 @@ determine release readiness.
 **Current milestone · qualify a smaller Windows build.**
 Keep [rc.5 for comparison](docs/evidence/comparison-19260df.json).
 Confirm the [Windows SHA-256 changes](docs/evidence/digest-comparison.json)
-and removal of the four optional native files. Check the sealed build against
+and removal of [seven optional native files](docs/evidence/native-and-profile-review.json).
+Check the sealed build against
 the [paired recordings](docs/evidence/sequence-check-c925eae.json),
 verify the embedded engine and inspect visual output. Physical Windows desktop,
 installer lifecycle, security and redistribution checks remain open.

@@ -99,12 +99,13 @@ Qt's gray rasterizer incorporates FreeType code. See
 * **CPython 3.15.3 x64** comes from the official Windows embedded distribution.
   See `runtime/LICENSE.txt` and `licenses/python`. The build selects files,
   restricts the module path and disables user site initialization. It includes
-  third-party libraries such as libffi, Expat, xz, zlib-ng, zstd and bzip2.
+  third-party libraries such as libffi, Expat and zlib-ng.
   Credits for HACL* and the Python copy of macholib are included.
   The upstream archive includes OpenSSL 3.5.10. The standalone recipe
-  omits both OpenSSL DLLs and the Python native SSL and hashing extensions.
-  Retain the upstream OpenSSL source and notices with the corresponding
-  CPython records. Earlier builds through rc.5 included those four files.
+  omits both OpenSSL DLLs and the Python native SSL, OpenSSL hashing,
+  LZMA, bzip2 and Zstandard extensions. Retain the upstream OpenSSL, xz,
+  bzip2 and zstd sources and notices with the corresponding CPython
+  records. Earlier builds through rc.5 included those seven files.
   The PSF inventory describes the full upstream distribution. The file
   inventory at the package root identifies the selected files.
   See [Python license and history](https://docs.python.org/3.15/license.html).

@@ -227,9 +227,9 @@ optional and never supply a DLL, binding or Python module to this package.
   change independently. Keep the first failing build log.
   These maintainer checks do not constrain user modifications to the
   extracted portable libraries.
-* For the change after rc.5, verify the four [OpenSSL exclusions](../SECURITY.md#openssl-in-the-embedded-python-distribution)
-  explicitly in both builds. Derive the new fingerprint from the previous
-  inventory, excluding only those four runtime entries and updating the
+* For the change after rc.5, verify the [seven exclusions](evidence/native-and-profile-review.json)
+  in both builds. Derive the new fingerprint from the previous
+  inventory, excluding only those seven runtime entries and updating the
   launcher. The additional `app/content_digest.py` belongs to the project
   source check. Check the installed DLL imports, Windows provider and
   diagnostic receipt before packaging. Extract each ZIP into an empty
@@ -356,9 +356,9 @@ runs within the transaction. A fresh install or upgrade requires
    logs, exit codes and any reboot request. Treat the tests as pending until
    observed on the guest. Keep any logs with paths and user names private.
 5. Upgrade from the independently verified rc.5 MSI. Check removal of
-   the four obsolete native modules and their per-user registry markers.
+   the seven obsolete native modules and their per-user registry markers.
    Confirm repair does not restore them. In a separate rollback test
-   verify the original four files and markers return along with the
+   verify the original seven files and markers return along with the
    original inventory. Preserve an unrelated file in both trials.
 
 ### Matching engine source

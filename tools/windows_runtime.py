@@ -24,9 +24,9 @@ EMBED = set(
     """
     python.exe pythonw.exe python315.dll python3.dll python315.zip
     LICENSE.txt
-    pyexpat.pyd select.pyd unicodedata.pyd _asyncio.pyd _bz2.pyd _ctypes.pyd _decimal.pyd
-    _elementtree.pyd _lzma.pyd _multiprocessing.pyd _overlapped.pyd _queue.pyd
-    _socket.pyd _uuid.pyd _wmi.pyd _zoneinfo.pyd _zstd.pyd libffi-8.dll
+    pyexpat.pyd select.pyd unicodedata.pyd _asyncio.pyd _ctypes.pyd _decimal.pyd
+    _elementtree.pyd _multiprocessing.pyd _overlapped.pyd _queue.pyd
+    _socket.pyd _uuid.pyd _wmi.pyd _zoneinfo.pyd libffi-8.dll
 """.split()
 )
 MODULES = """

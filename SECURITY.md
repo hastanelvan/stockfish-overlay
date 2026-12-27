@@ -118,6 +118,43 @@ does not sandbox third-party engines or change Python source setup,
 the build downloader or an installed system Python. Keep these separate
 environments serviced.
 
+### Calibration profiles and image libraries
+
+The [native component review](docs/evidence/native-and-profile-review.json)
+records two local Qt build configurations, component source versions
+and a damaged profile reproduction. A corrupted LZMA member in a
+repacked profile raised a decoder error. The reader now checks every
+member before decompression and accepts only stored or Deflate data.
+These cover the legacy NumPy format and the
+[compressed writer](https://numpy.org/doc/stable/reference/generated/numpy.savez_compressed.html).
+Study and automatic practice also require the reference marker written
+by explicit calibration. This marker records intent and cannot authenticate
+a user-writable file. Older unmarked caches and unsupported formats are
+ignored. If necessary, import the original starting image again.
+The standalone build also omits Python's native
+LZMA, bzip2 and Zstandard extensions. See the
+[XZ advisories](https://tukaani.org/xz/) for upstream version context.
+The observed error does not establish exposure to an upstream advisory.
+
+The Windows x64 Qt 6.12.1 recipe uses its bundled codecs. On 27 December
+we checked the following upstream notices against the build settings.
+
+* The [libpng issue](https://github.com/pnggroup/libpng/security/advisories/GHSA-qvg3-h654-xq3j)
+  covers versions through 1.6.58. The source reports 1.6.59.
+* The [PCRE2 notice](https://github.com/PCRE2Project/pcre2/security/advisories/GHSA-v3wh-xwxv-7vgr)
+  includes 10.49 and describes a 32-bit process condition. Only x64
+  processes are supported.
+* The Qt JPEG plugin uses libjpeg-turbo 3.2.1. Review the
+  [3.2.2 fixes](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/3.2.2/ChangeLog.md)
+  before distribution. The reader uses the standard scanline interface
+  one row at a time. The application does not request decoder scaling
+  and checks both dimensions before decoding. We did not identify the
+  unusual upscaling, two-pass quantization or TurboJPEG API paths
+  discussed in those fixes.
+
+These are targeted checks. Keep image inputs trusted, track upstream
+updates and repeat this review before shipping binaries.
+
 ### Qt font advisory and native release checks
 
 The Python advisory scan does not cover all native components.

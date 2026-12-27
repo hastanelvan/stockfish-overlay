@@ -55,7 +55,15 @@ def check_loaded_libraries():
     if not 0 < system(directory, len(directory)) < len(directory):
         raise RuntimeError('Cannot verify the Windows system directory.')
     verify('bcrypt.dll', Path(directory.value).resolve())
-    for name in ('_ssl.pyd', '_hashlib.pyd', 'libcrypto-3.dll', 'libssl-3.dll'):
+    for name in (
+        '_ssl.pyd',
+        '_hashlib.pyd',
+        'libcrypto-3.dll',
+        'libssl-3.dll',
+        '_lzma.pyd',
+        '_bz2.pyd',
+        '_zstd.pyd',
+    ):
         if module_for(name) or (RUNTIME / name).exists():
             raise RuntimeError(f'Unexpected optional runtime library: {name}')
     names = (
@@ -87,12 +95,14 @@ def self_test():
     import auto_app as tracking
     import content_digest
     from board_view import BoardView
+    from piece_templates import read_reference_image
     from preferences import Options
     from release_info import VERSION, bundled_engine
     from study_app import StudyWindow
     from study_engine import Phase
     from study_files import open_study, save_study
     from study_import import recognize_file
+    from tracker import BoardTracker
 
     qt = QApplication([])
     if content_digest.provider() != 'Windows CNG':
@@ -128,9 +138,24 @@ def self_test():
         if not view.grab().save(str(image)):
             raise RuntimeError('Image output unavailable.')
         view.close()
-        choices = recognize_file(image, home / 'theme.npz')
+        profile = home / 'theme.npz'
+        choices = recognize_file(image, profile)
         if len(choices) != 1 or choices[0].board.fen() != chess.STARTING_FEN or not choices[0].flipped:
             raise RuntimeError('Synthetic image recognition failed.')
+        reference = read_reference_image(image, black_bottom=True)
+        BoardTracker.save_profile(profile, reference.bank, reference=True)
+        loaded = BoardTracker.load_profile(profile, reference_only=True)
+        if (
+            loaded is None
+            or loaded.keys() != reference.bank.keys()
+            or any(
+                not numpy.array_equal(loaded[key], numpy.asarray(value, dtype=numpy.float32))
+                for key, value in reference.bank.items()
+            )
+        ):
+            raise RuntimeError('Calibration profile verification failed.')
+        if recognize_file(image, profile) != choices:
+            raise RuntimeError('Reading the saved reference changed the position.')
         window = StudyWindow(data_dir=home, study=game)
         child = None
         try:
@@ -160,6 +185,7 @@ def self_test():
                 candidates=len(snapshot.lines),
                 depth=snapshot.lines[0].depth,
                 image='black-bottom',
+                profile='round-trip',
                 game='italian-game.pgn',
             )
         finally:

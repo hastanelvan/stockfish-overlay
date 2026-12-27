@@ -2,6 +2,7 @@
 import tempfile
 import time
 import unittest
+import zipfile
 from concurrent.futures import Future
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -20,7 +21,7 @@ from game_history import GameHistory
 from recognition import State
 from study_import import DocumentReader
 from tools.vision_matrix import tile_board
-from tracker import BoardTracker, CalibrationError
+from tracker import REFERENCE_MARK, BoardTracker, CalibrationError
 
 
 def badge(image, x, y, radius, color):
@@ -873,6 +874,42 @@ class ProfileTests(unittest.TestCase):
                     matrix *= 5
                 np.savez(path, **{s: matrix for s in 'pnbrqkPNBRQK'})
                 self.assertIsNone(BoardTracker.load_profile(path))
+
+    def test_ordinary_and_compressed_profiles_round_trip(self):
+        bank = {s: np.full((1, 24, 24, 2), i / 12, dtype=np.float32)
+                for i, s in enumerate('pnbrqkPNBRQK')}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'theme.npz'
+            for compressed in (False, True):
+                with self.subTest(compressed=compressed):
+                    if compressed:
+                        BoardTracker.save_profile(path, bank, reference=True)
+                    else:
+                        np.savez(path, **bank)
+                        self.assertEqual(set(BoardTracker.load_profile(path)), set(bank))
+                        self.assertIsNone(BoardTracker.load_profile(path, reference_only=True))
+                        with zipfile.ZipFile(path, 'a') as archive:
+                            archive.comment = REFERENCE_MARK
+                    loaded = BoardTracker.load_profile(path, reference_only=True)
+                    self.assertEqual(set(loaded), set(bank))
+                    for symbol in bank:
+                        self.assertTrue(np.array_equal(loaded[symbol], bank[symbol]))
+
+    def test_unexpected_profile_codec_is_rejected_before_any_member_is_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'theme.npz'
+            methods = [zipfile.ZIP_LZMA, zipfile.ZIP_BZIP2]
+            if hasattr(zipfile, 'ZIP_ZSTANDARD'):
+                methods.append(zipfile.ZIP_ZSTANDARD)
+            for method in methods:
+                with self.subTest(method=method):
+                    with zipfile.ZipFile(path, 'w') as data:
+                        data.comment = REFERENCE_MARK
+                        for symbol in 'pnbrqkPNBRQK':
+                            codec = method if symbol == 'K' else zipfile.ZIP_DEFLATED
+                            data.writestr(symbol + '.npy', b'fixture', compress_type=codec)
+                    with patch.object(zipfile.ZipFile, 'open', side_effect=AssertionError('unexpected decode')):
+                        self.assertIsNone(BoardTracker.load_profile(path, reference_only=True))
 
     def test_unknown_patch_must_not_become_a_learned_king_or_queen(self):
         for x in (180, 240):

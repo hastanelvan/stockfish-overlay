@@ -213,11 +213,14 @@ class BoardTracker:
                 symbols = 'pnbrqkPNBRQK'
                 if sorted(data.namelist()) != sorted(s + '.npy' for s in symbols):
                     return None
+                # Preflight every entry. NumPy saves stored or Deflate members.
+                # Skip other codecs before they allocate a decoder or read data.
+                if any(entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                       or entry.file_size > 48 * 1024 for entry in data.infolist()):
+                    return None
                 bank = {}
                 for symbol in symbols:
                     entry = data.getinfo(symbol + '.npy')
-                    if entry.file_size > 48 * 1024:
-                        return None
                     with data.open(entry) as stream:
                         if np.lib.format.read_magic(stream) != (1, 0):
                             return None
