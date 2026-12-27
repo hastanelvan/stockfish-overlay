@@ -200,7 +200,7 @@ the last verified position, and requires revalidation. No legal match or tied
 sequences keep suggestions suspended. Explicit corrections create a history boundary.
 A theme or orientation change alone never resets the move stack.
 
-**Interrupted corrections.** A manual read starts a new history section
+**Interrupted corrections.** A manual read pauses appending to history
 and snapshots the submitted turn, castling and en passant fields, including
 blank values. A failed read of a recognizable layout binds any retry to
 its symbols, orientation mode and trusted marks. If no usable frame arrived,
@@ -212,6 +212,15 @@ first read drops the preselection. Stopping an active session clears it.
 Each usable crop checks the target, including locator previews and the
 interval between attempts. After a conflict a blank reread cannot certify
 the earlier stack and rights from the placement alone.
+
+An accepted correction, conflicting evidence or a newly adopted board
+ends the preceding section. A failed capture or invalid text alone
+cannot commit a reset. A blank reread can resume the section only if
+the tracker retains its original board object. History independently
+checks the root, every move and the full current FEN including both
+counters and the raw en passant target. Matching final diagrams alone
+cannot establish repetition. Preserve the existing text and file until
+another move is confirmed.
 
 **Exposure and redraws.** For each occupied cell the tracker keeps a
 22 × 22 gray sample and a 24 × 24 stroke estimate in memory, separate

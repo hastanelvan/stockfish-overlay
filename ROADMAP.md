@@ -6,8 +6,11 @@ an engine in a game that prohibits assistance. Publication, signing and hosted t
 push need a separate owner decision. [Current evidence and blockers](docs/development-status.md)
 determine release readiness.
 
-**Current milestone · verify castling rights through the packaged application.**
-Keep [rc.7 on hold](docs/evidence/hold-7b7f6cc.json). Check all
+**Current milestone · preserve draw history across a view change.**
+Keep [rc.8 on hold](docs/evidence/hold-a4198fa.json). A fivefold
+draw must reopen as terminal in Study after a blank read, a flip,
+an interrupted capture, a delay or invalid text. Verify the two
+intentional resets independently. Recheck all
 [16 combinations](docs/evidence/castling-and-rewinds.json), the
 [practice controls](docs/evidence/paired-practice-78b6602.json) and
 [compressed stills](docs/evidence/compressed-ink.json).

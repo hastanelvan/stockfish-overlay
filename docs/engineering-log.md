@@ -2170,3 +2170,27 @@ The reviewer logs in `review-a419-history-7574701c49` and the local
 local test clicked a disabled control. Its replacement opens the panel
 and checks for an actual capture. Hold this candidate and defer full
 visual and performance work until the corrected build.
+
+## 27 December · preserve repetition across a view change
+
+`0b4016a` pauses the append link while a correction is pending. A
+successful blank read can restore it if the tracker kept the same board
+and history verifies the root, moves and final state. Submitted
+changes that take effect and conflicts still separate sections. The
+new tests include identical six-field FENs reached by different moves.
+The initial fix still lost the link after an invalid rights string or
+a missed capture with valid fields. Independent checks and
+`repro-history-a4198fa-03.log` reproduced both. The final change delays
+the decision until acceptance or a conflict. It also diagnoses the
+invalid order `QK` before orientation selection.
+
+The first targeted command used an incorrect unittest class name.
+The corrected five tests passed. The first broader run passed 192
+checks on each of 3.11 and 3.15. After the two further failures,
+`history-full-311-02.log` and `history-full-315-02.log` each record 241
+passing checks. An independent offscreen review verified one terminal
+16-ply game in both residual scenarios under `review-a419-final-1961b3734f`.
+The last wording change passed six focused checks on 3.15. Ruff
+reported no issues in the six updated files. No prior history file
+was rewritten. A previously split game cannot be reconstructed
+reliably from just its final FEN.

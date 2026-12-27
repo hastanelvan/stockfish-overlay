@@ -3,18 +3,17 @@
 **Windows x64 · qualification and release preparation · 27 December 2026**
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.** The last
-private build is [rc.7 at `7b7f6cc`](evidence/hold-7b7f6cc.json).
-Independent review reproduced an illegal castling option in analysis and
-saved history after a manual reread of the opening layout. See the
-[reproduction and build checks](engineering-log.md#27-december--hold-windows-rc7).
-Do not promote this build or attribute its results to a later commit.
+private build is [rc.8 at `a4198fa`](evidence/hold-a4198fa.json).
+The [build and review](engineering-log.md#27-december--hold-windows-rc8)
+confirmed the castling fixes but reproduced lost repetition history.
+No later build can inherit these results.
 
-**Current corrections.** `4d4e322` protects manual and first reads.
-`e032419` checks ambiguous replays and trusted evidence. The [castling
-workload](benchmarks.md#castling-after-a-return-to-the-opening) in
-`319d316` verified all 64 holds and 128 subsequent turns against the
-corrected source. Python 3.11 and 3.15 each passed 245 focused tests.
-Repeat the controls on the next standalone build.
+**Current correction.** At `0b4016a`, a view-only reread can retain
+the verified game. Committed corrections and conflicts still separate
+sections. Python 3.11 and 3.15 each passed 241 focused tests before a
+Turkish wording adjustment, followed by six targeted language and retry
+checks on 3.15. Independent review checked both failed capture and
+invalid input. Repeat all seven history scenarios on the next private build.
 
 **24-hour endurance test · SKIPPED at the owner's request.** No
 86,400-second test was active at the 08:36 UTC check. Do not start one.
@@ -46,6 +45,7 @@ is preserved at `7b7f6cc` in Git.
 
 | Private version | Exact inputs and results | Reason to keep separate |
 | --- | --- | --- |
+| rc.8 | [a4198fa](evidence/hold-a4198fa.json) | 623 passes and one privilege skip on each interpreter. Two identical builds. Five of seven history scenarios lost the draw. |
 | rc.7 | [7b7f6cc](evidence/hold-7b7f6cc.json) | 607 passes and one privilege skip on each interpreter. Two identical builds. Incorrect castling rights after rereading. |
 | rc.6 | [bd25dde](evidence/hold-bd25dde.json) | Missed practice frames, stale corrections, profile changes and PGN metadata. [Practice comparison](evidence/paired-practice-78b6602.json). |
 | rc.5 | [19260df](evidence/comparison-19260df.json) | Retains the seven optional modules removed after the [digest](evidence/digest-comparison.json) and [profile](evidence/native-and-profile-review.json) reviews. |
@@ -56,7 +56,7 @@ is preserved at `7b7f6cc` in Git.
 
 ## Remaining gates
 
-1. Verify the castling corrections in the next private candidate. Use
+1. Verify the history correction and castling rights on the next build. Use
    a new seal for the [practice](benchmarks.md#locator-crops-during-practice),
    [recording](benchmarks.md#new-paint-inside-one-piece),
    [compressed image](benchmarks.md#compressed-diagrams), visual,

@@ -162,13 +162,16 @@ source. The study window above never needs access to another application.
   first. Returning a king or rook home cannot restore castling rights.
   The starting layout can recur. If the app asks for rights, enter
   only the rights that remain. For example, use `Qkq` if only White's
-  h1 rook has moved, or `-` if neither side can castle. An unmarked
+  h1 rook has moved, or `-` if neither side retains any castling rights.
+  A piece in the way can prevent castling without losing the right. An unmarked
   opening on a new source assumes a new game. Check that assumption
   against the recording before using the analysis.
   Enter all corrections before submitting them. If the diagram or the
   fields change during a retry, check the current position and submit
-  again. A manual reset separates any subsequent moves from the old
-  game in history.
+  again. A blank reread keeps the move history if the same verified
+  position and moves survive, including after the board flips. An accepted
+  correction starts a separate section even if you entered the existing
+  rights. For a new game, stop tracking and select the source again.
 - Clear notifications and floating controls before reading a recording.
   Small translucent marks sometimes survive recognition. [Synthetic
   trials](docs/benchmarks.md#new-paint-inside-one-piece) still missed
