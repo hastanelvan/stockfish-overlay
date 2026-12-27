@@ -1,0 +1,237 @@
+{
+  "revision": "7b7f6cc0af9181a00c0cbb1bebd52e2038e7a1a3",
+  "source_archive_sha256": "57117dd56af59af72f33b7cda4dedf8682ce2b0d2dd748b3764d2c196fff01c1",
+  "source_file_count": 225,
+  "suite": [
+    {
+      "python": "3.11.9",
+      "run": 608,
+      "passed": 607,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 185.679,
+      "log_sha256": "ccac88b78e38563d1b5bacd7c1964023a2bca7596f10a91291dc2d157e18d63a"
+    },
+    {
+      "python": "3.12.10",
+      "run": 608,
+      "passed": 607,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 172.908,
+      "log_sha256": "54810f8b89f1c8194c0256c899148ce61b30daee59e95ce01533b93a5bcc0c2c"
+    },
+    {
+      "python": "3.13.17",
+      "run": 608,
+      "passed": 607,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 164.958,
+      "log_sha256": "c6b538d6b601d8e83d368ada1a414d43db4d5c418e30f60741d9e5abeaa70df2"
+    },
+    {
+      "python": "3.14.10",
+      "run": 608,
+      "passed": 607,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 150.294,
+      "log_sha256": "93e4c3e856dbee5f860ad5ab51710e9298fc486d254465bb80f5558d857643b0"
+    },
+    {
+      "python": "3.15.2",
+      "run": 608,
+      "passed": 607,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 148.517,
+      "log_sha256": "b4c2adf0694c0d2d80f29b2fc6bd6162777651caec6bdda95158264aa82b180d"
+    }
+  ],
+  "skip": "One directory symlink test per interpreter needs an unavailable Windows privilege.",
+  "build": {
+    "engine": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "files": {
+      "Stockfish-Overlay-1.0.0-rc.7-sources.zip": {
+        "byte_identical": true,
+        "bytes": 370029693,
+        "sha256": "c8f21b93539586cb117656d6b39155f90c9e19e70df48daace2fb1922f8cc70a"
+      },
+      "Stockfish-Overlay-1.0.0-rc.7-windows-x64-portable.zip": {
+        "byte_identical": true,
+        "bytes": 115269577,
+        "sha256": "d52e900d0427eab0414a3bb799522632f3818e896edad604277676ce533547c2"
+      },
+      "Stockfish-Overlay-1.0.0-rc.7-windows-x64.msi": {
+        "byte_identical": true,
+        "bytes": 114778112,
+        "sha256": "c6e3902603142ddf43150d695cc2233f210d6bb8a8c29422bcdc8587973994c9"
+      }
+    },
+    "ice": {
+      "checks": 104,
+      "complete": true,
+      "errors": 0,
+      "log_sha256": "f94ffbfe7ce9d89f4480e331cf3b28d8f3f79b0a5607d58eda4c0249262cdd5f",
+      "warnings": {
+        "ICE84": 6,
+        "ICE91": 298
+      }
+    },
+    "inventory": "d4bfb7bc42bfe06d5b89a18756fdfd201e945576d2d839fc457eed8dba6b4387",
+    "launcher": "58f1587bea833afac83f45ec126490efe232da94062feedf311c275b8afe46e8",
+    "msi": {
+      "author_recipe": "92a818cc026d49c4f5be56e5ca33277561fcf420a2e6710d4cd8be39154a308a",
+      "empty_folders": 45,
+      "installation": "not run",
+      "inventory": "d4bfb7bc42bfe06d5b89a18756fdfd201e945576d2d839fc457eed8dba6b4387",
+      "members": 298,
+      "package": "c6e3902603142ddf43150d695cc2233f210d6bb8a8c29422bcdc8587973994c9",
+      "registry": 298,
+      "revision": "7b7f6cc0af9181a00c0cbb1bebd52e2038e7a1a3",
+      "tables": 27,
+      "versioned": 38
+    },
+    "native_modules": 61,
+    "parent_diagnostic": {
+      "app_local_crt": 6,
+      "candidates": 3,
+      "chess": "1.11.2",
+      "child_exit": 0,
+      "depth": 10,
+      "engine": "Stockfish 19",
+      "game": "italian-game.pgn",
+      "image": "black-bottom",
+      "numpy": "2.5.5",
+      "profile": "round-trip",
+      "python": "3.15.3",
+      "qt": "6.12.1",
+      "sha256_provider": "Windows CNG",
+      "version": "1.0.0-rc.7",
+      "vision": "4.14.0"
+    },
+    "payload_files": 298,
+    "revision": "7b7f6cc0af9181a00c0cbb1bebd52e2038e7a1a3"
+  },
+  "extraction": {
+    "portable": {
+      "files": 298,
+      "zip_bytes": 115269577,
+      "sha256": "d52e900d0427eab0414a3bb799522632f3818e896edad604277676ce533547c2",
+      "unpacked_bytes": 183855161,
+      "inventory_sha256": "d4bfb7bc42bfe06d5b89a18756fdfd201e945576d2d839fc457eed8dba6b4387"
+    },
+    "sources": {
+      "files": 335,
+      "zip_bytes": 370029693,
+      "sha256": "c8f21b93539586cb117656d6b39155f90c9e19e70df48daace2fb1922f8cc70a",
+      "unpacked_bytes": 393209149,
+      "inventory_sha256": "0b2a2ec82b591a2b20388c88f5ffe06de25178025917b5becd392b4aa50da3e7"
+    }
+  },
+  "msi_relationship": {
+    "scope": "Read-only comparison of exported MSI tables and all extracted cabinet members against both sealed inventories. No Windows install, maintenance, rollback or uninstall exercised.",
+    "earlier": {
+      "revision": "bd25dde53d5fb73ee792424074b23d3e5e712def",
+      "version": "0.99.6",
+      "package_hash": "72dc37247921f91c787860017aa7d1cd2739c4f83f3bb47d03d9fa62789d5cbc",
+      "tables_sha256": "b324710526bf2cc9cd4f01e4f2b559e6131011800335c7fea9d493a2721067e2",
+      "upgrade_code": "{5AC03ED4-421C-58DB-912C-D175D1B55A83}",
+      "product_code": "{FAB07FBC-281A-5696-9DEF-A3318E5A61BF}",
+      "package_code": "{FC28AFD4-8242-5F62-8A5F-34D9B097E846}",
+      "members": 298,
+      "remove_empty_directories": 45,
+      "rollback_required": true,
+      "sequence": {
+        "FindRelatedProducts": 25,
+        "LaunchConditions": 100,
+        "InstallInitialize": 1500,
+        "RemoveExistingProducts": 1510,
+        "ProcessComponents": 1600,
+        "InstallFiles": 4000,
+        "InstallFinalize": 6600
+      }
+    },
+    "review": {
+      "revision": "7b7f6cc0af9181a00c0cbb1bebd52e2038e7a1a3",
+      "version": "0.99.7",
+      "package_hash": "c6e3902603142ddf43150d695cc2233f210d6bb8a8c29422bcdc8587973994c9",
+      "tables_sha256": "fc043fbaf6b8c3ce53f447772cb39baf7042338b93f3b66ce35c43e3f071a2f7",
+      "upgrade_code": "{5AC03ED4-421C-58DB-912C-D175D1B55A83}",
+      "product_code": "{963245C1-5217-518C-A556-D1884D7CCE30}",
+      "package_code": "{EE4CE718-DC74-5617-89DE-92F1270F4864}",
+      "members": 298,
+      "remove_empty_directories": 45,
+      "rollback_required": true,
+      "sequence": {
+        "FindRelatedProducts": 25,
+        "LaunchConditions": 100,
+        "InstallInitialize": 1500,
+        "RemoveExistingProducts": 1510,
+        "ProcessComponents": 1600,
+        "InstallFiles": 4000,
+        "InstallFinalize": 6600
+      }
+    },
+    "stable_components": 298,
+    "bytes_changed": 10,
+    "changed_paths": [
+      "REVISION",
+      "SHA256SUMS",
+      "Stockfish Overlay.exe",
+      "THIRD_PARTY_NOTICES.md",
+      "app/auto_app.py",
+      "app/board_visibility.py",
+      "app/notation.py",
+      "app/release_info.py",
+      "app/study.py",
+      "app/tracker.py"
+    ],
+    "removed": 0,
+    "added": 0,
+    "shared_guid_with_different_target": 0,
+    "shortcut_identical": true
+  },
+  "offscreen": {
+    "workloads": 12,
+    "engine": {
+      "lines": 252,
+      "mate_scores": 116,
+      "plies": 2966
+    },
+    "archive_sha256": "3b2e988de13e1ed51e38c56a9bc5cfa67e50a113a265026152917030617f8a40",
+    "practice": {
+      "raw_sha256": "ff08cf5b6a607e8c4c1bfbccc6cf6413108697a96766fa28dfc5c8cf6205988f",
+      "controller": "57eae7ea334e966a46e1c38559de7cafaf76787ef688393265f01540314645b1",
+      "driver": "71618a71b07c055d2c6529f5db095126538e55f283f88d34f100063261c30523",
+      "summary": {
+        "confirmed": 256,
+        "suspended": 256
+      },
+      "distinct": 224,
+      "captures": 4608,
+      "equals_78b6602": true
+    }
+  },
+  "hold": {
+    "reason": "A manual read at the starting layout can restore castling rights lost in play. This can affect the search and the reopened game.",
+    "sequence": "1. Nf3 Nf6 2. Rg1 Ng8 3. Rh1 Nf6 4. Ng1 Ng8",
+    "conditions": [
+      "Confirm only the turn.",
+      "See a preview of 5. Nc3. Follow 5...Nc6 6. Nb1 Nb8 with a blank manual read."
+    ],
+    "continuation": "e4 e5 Nf3 Nc6 Bc4 Bc5",
+    "illegal": "e1g1",
+    "expected_rights": "Qkq",
+    "observed_rights": "KQkq",
+    "method": "Offscreen synthetic diagrams, intercepted worker requests and saved history reopened in Study.",
+    "log_sha256": "092f4a6edbb23b8b901408af5fa6734ff2bb2f3c7501985e782cde87a66fcfd5",
+    "reviewer_logs": [
+      "092f4a6edbb23b8b901408af5fa6734ff2bb2f3c7501985e782cde87a66fcfd5",
+      "195cf0dfa8a35e363d559f721bd28500ed3e35334e4b12ea9c95053bd1ef31d1"
+    ]
+  },
+  "scope": "Local Windows x64 build and offscreen tests. No installation, interactive desktop, performance or full visual campaign for this held version. Unsigned. No publication.",
+  "endurance_24h": "Skipped at the owner's request."
+}

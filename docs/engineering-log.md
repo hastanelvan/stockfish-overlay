@@ -2063,3 +2063,38 @@ replayed in private scratch. The full focused runs `jpg-broad-311-01`
 and `jpg-broad-315-01` each passed 290 without skips. The [matched
 evidence](evidence/compressed-ink.json) includes the unchanged clean
 results, residual misses and timing cost.
+
+## 27 December · Hold Windows rc.7
+
+The [sealed receipts](evidence/hold-7b7f6cc.json) cover Git revision
+`7b7f6cc`. Each of five source runs passed 607 tests with one skip for
+Windows symlink privileges. The Python 3.15 logs include python-chess
+deprecation warnings for two asyncio calls. The project does not target
+3.16. A second build using the extracted companion matched both ZIPs
+and the MSI byte for byte. Independent review checked all 223 delivered
+project files, 20 upstream inputs and 89 Stockfish source entries.
+
+The MSI retained all 298 component targets and the upgrade code.
+The SDK completed 104 checks without errors. Its 304 warnings comprise
+six ICE84 conditions on the advertisement sequence and 298 ICE91
+per-user file paths. This was file inspection only. There was no clean
+install, rollback, interactive desktop or redistribution test.
+
+Twelve packaged workloads completed. All 252 engine lines replayed
+legally across 2,966 plies. In a separate offscreen run, the practice
+output matched the 512 cases at `78b6602` byte for byte. Both checks
+missed a serious defect reported in independent review.
+
+1. Follow `1. Nf3 Nf6 2. Rg1 Ng8 3. Rh1 Nf6 4. Ng1 Ng8`. The pieces
+   occupy their starting squares, but the h1 rook has moved.
+2. Correct just the turn. Alternatively, let one preview see `5. Nc3`,
+   return after `5...Nc6 6. Nb1 Nb8` and request a blank reread.
+3. Continue with `e4 e5 Nf3 Nc6 Bc4 Bc5`. The worker request and
+   the game reopened in Study both permitted illegal short castling.
+   The verified game had `Qkq`. The reread supplied `KQkq`.
+
+The private `rights-7b7f6cc-red-01` reproduction from the sealed archive
+matched the review log. Engine starts were intercepted. Stop acceptance
+here and retain rc.7 for comparison. No final recording, coverage,
+screenshot or performance result is claimed for it. The 24-hour test
+was skipped at the owner's request.
