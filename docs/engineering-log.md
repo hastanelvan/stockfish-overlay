@@ -827,3 +827,28 @@ run passed 167 tests (`review-vision-full.log`). All 320 shifted cases
 and 160 pale-piece cases passed (`shift-cover3.json`, `crown-vis3.json`).
 Very small marks or overlays that reproduce a piece's actual appearance
 can still be indistinguishable from the underlying diagram.
+
+### 27 December · competing boards in one image
+
+The original scan selected the larger of two diagrams in a published
+ChessX still. It marked 48 of 66 synthetic inset cases ambiguous
+(`dual-before1.json`). Fractional tile pitch, inset probes and strict
+native validation recovered all 66. Independent review then reproduced
+a more serious regression with similar grid pitches. The first repair
+could follow a flipped comparison diagram and record its e4 after the
+original opening moved elsewhere in the same source
+(`vision-locator-c6ee-12113e68/relocate-checked.log`). A spatial split
+alone missed four of 96 more closely spaced pairs (`adjacent-check1`).
+
+The locator now checks the whole frame, then fits any remaining tile
+centres independently of the first grid. It reserves palette space for
+colours at sharp boundaries, which prevents a smooth background from
+crowding out small diagrams. The 36 focused tests passed. The 27
+diagnostic layouts and 96 adjacent pairs all signalled ambiguity
+(`adjacent-check3`, `grid-adjacent-green1`). The 72 single-board
+cases and all 288 moves passed with zero false accepts on seven negatives
+(`grid-mixed-vision2`). Only the multiple-board outcome changed among
+22 external inputs (`external-placement3`). The [reproduction commands](benchmarks.md#reproduction)
+include `registration_matrix.py` for the synthetic sweeps. Always select
+one clear diagram. Unknown designs or small secondary diagrams may
+still evade detection.

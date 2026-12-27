@@ -30,14 +30,14 @@ Use the full revision recorded by each artifact when comparing results.
 | --- | --- |
 | Owner recovery | Verified the backup. The beta had 51 passes. The owner snapshot had 65 passes and one symlink privilege skip. |
 | Rules, history and UCI | The [timer trials](evidence/uci-watch-windows.json) record the original timeout and two deadline corrections. At `6ab0bd0` each of five Python versions had 339 passes and one privilege skip. Combined statement and branch coverage was 93.09% across 28 application modules. |
-| Recognition and display | Synthetic tests covered reversals, both sides, custom references, promotion identity and obstructions. Twenty-two external stills exposed theme limitations. A simulated long gap reproduced stale results, a false rewind and a retained session during rapid restart. Retest after correcting these cases. |
+| Recognition and display | `bfe4114` fixes stale results, a false rewind and retained sessions after a long gap. `c6ee0f1` and `8399a64` improve pale pieces and registration after small shifts. A new competing-board check rejects adjacent diagrams, different pitches and wide-screen insets. Verify the packaged code against the same 22 external images and controlled fixtures. |
 | Source setup | [Five fresh installations and five reuse attempts](evidence/source-setup.json) passed with the new pins and isolated paths. A forced failure restored the previous environment. The isolation suite had 44 passes and one Windows symlink privilege skip. |
 | Private delivery | Two `6ab0bd0` builds matched byte for byte for portable, source and MSI. Rebuild after any application change. |
 | Endurance | [Four interrupted runs and one timeout](evidence/interrupted-runs.json). No 24-hour pass. The updated drivers detect and reject long event-loop gaps. |
 
 ## Next actions and release gates
 
-1. Finish interruption, retry and calibration regressions. Repeat the
+1. Freeze the revised source and rerun the
    five-version test runs, branch coverage, fixture checks, measurements
    and artifact reconciliation on the resulting clean revision. Require
    continuous observations, final records, process exit and cleanup.

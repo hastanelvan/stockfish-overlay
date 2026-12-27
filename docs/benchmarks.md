@@ -341,6 +341,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 
 ```powershell
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
+& $py -B tools/registration_matrix.py --output "$out/registration.json"
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
 & $py -B tools/visibility_matrix.py --badges --output "$out/badges.json"
 & $py -B tools/promotion_matrix.py --output "$out/promotions.json"
