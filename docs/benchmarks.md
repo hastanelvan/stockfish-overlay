@@ -426,6 +426,62 @@ artwork, 99 covered a piece center, 135 were distant and none touched a
 king. No label was lost or clipped, overlapped another label or covered an
 arrow endpoint. These samples cannot guarantee all legal positions will fit.
 
+## Native NumPy and piece scoring
+
+The [first run](evidence/numpy-paired-load.json) and
+[repeat without a compiler](evidence/numpy-paired.json) compared the
+NumPy 2.5.5 wheel with a local MSVC build using NumPy's internal BLAS
+and LAPACK. These were two instrumented pilots with the code from
+`51330ea`, identical patched Qt and identical OpenCV. Their manifests
+differed only in the numerical modules, wheel notices and checksums.
+Both ran four fresh processes per variant, alternating ABBA then BAAB,
+with 12 samples per process. Two offscreen endurance trials continued.
+The images, 64 features, costs and final FEN matched across all 16
+processes. The largest absolute error in supplementary seeded solve,
+SVD and FFT round trips was below 1.5 × 10⁻¹³.
+
+| Workload | Wheel median ms | Source median ms | Wheel p95 ms | Source p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Find board in 1080p | 54.902 | 57.551 | 62.270 | 64.331 |
+| Recheck geometry | 2.792 | 2.756 | 4.107 | 3.760 |
+| Extract features | 9.974 | 10.268 | 13.619 | 13.180 |
+| Score new samples | 0.841 | 0.899 | 1.025 | 1.027 |
+| Initialize and confirm e4 | 36.440 | 38.028 | 40.996 | 41.026 |
+| Repeat identical board | 0.064 | 0.069 | 0.088 | 0.077 |
+
+This table uses the second run. The first run under compiler load had
+median search times of 65.953 and 67.734 ms. Search was slower in both
+source trials. The profiles show most time in OpenCV component labeling,
+range tests and grid fitting. Both builds used X86_V2 and dispatched
+X86_V3. No direct BLAS call was found in the search loop. These timings
+do not isolate a library cause.
+
+### Piece scoring follow-up
+
+An [initial pilot](evidence/tracker-paired.json) sped up the two-channel
+weighting. Review found a missing shape check and different rounding for
+strided input. The [corrected comparison](evidence/tracker-paired-reviewed.json)
+uses the same private source-built runtime in both arms, with just
+`tracker.py` changed from `a92012e`. It loads the same updated
+`positions.py` in both. Each record identifies the pilot inventory and
+the two external module hashes. The corrected run precedes an additional
+guard on absent frames. The numbers below apply to the measured kernels.
+
+| Workload | Prior median ms | Revised median ms | Prior p95 ms | Revised p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| New features against current templates | 0.877 | 0.682 | 1.040 | 0.804 |
+| Prepare templates and score | 2.000 | 1.135 | 2.425 | 1.353 |
+| Initialize and confirm e4 | 39.500 | 39.047 | 49.713 | 48.517 |
+| Repeat identical board | 0.075 | 0.079 | 0.090 | 0.114 |
+
+The scoring trials used 12 and four operations per sample respectively.
+The full-tracker results varied between processes, including a 0.005 ms
+increase on the repeat path which bypasses scoring. There was concurrent
+compilation. The measured improvements concern the two scoring operations.
+A separate comparison checked all 1,267,200 scores and the brightness
+vectors byte for byte on 25 template banks and 66 boards or generated
+feature arrays. Repeating this check after the guard preserved every value.
+
 ## Reproduction
 
 Use a new local output folder and the environment in [testing](testing.md).

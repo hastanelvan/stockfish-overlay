@@ -330,34 +330,61 @@ class BoardTracker:
     def read(self, image: np.ndarray) -> tuple[bool, ...]:
         return self.occupancy(self.features(image))
 
+    @staticmethod
+    def _weighted_vectors(data):
+        if data.ndim != 4 or data.shape[1:] != (24, 24, 2):
+            raise CalibrationError('Expected 24x24 silhouettes and brightness samples.')
+        # Multiply in double precision as in the original distance formula.
+        # Writing the two channels separately avoids a full float64 copy.
+        weighted = np.empty_like(data)
+        for channel, weight in enumerate(np.sqrt([.60, .25])):
+            np.multiply(data[..., channel], weight, dtype=np.float64, out=weighted[..., channel])
+        return weighted.reshape(len(data), -1)
+
+    def _prepare_templates(self):
+        pairs = [(symbol, t) for symbol, samples in self.templates.items() for t in samples]
+        self._template_symbols = [symbol for symbol, _ in pairs]
+        templates = np.stack([t for _, t in pairs], dtype=np.float32)
+        vectors = self._weighted_vectors(templates)
+        self._template_brightness = np.array([self.brightness(t) for t in templates], dtype=np.float32)
+        self._template_columns = {}
+        self._ink_limits = {}
+        self._outline_limits = {}
+        start = 0
+        for symbol, samples in self.templates.items():
+            stop = start + len(samples)
+            columns = slice(start, stop)
+            self._template_columns[symbol] = columns
+            bank = templates[columns]
+            ink = self._central_ink(bank)
+            self._ink_limits[symbol] = (ink.min(axis=0), ink.max(axis=0))
+            outline = bank[..., 0]
+            self._outline_limits[symbol] = (outline.min(axis=0), outline.max(axis=0))
+            start = stop
+        self._template_norms = np.sum(vectors ** 2, axis=1)
+        self._template_vectors = vectors
+
     def costs(self, features):
-        if getattr(self, '_cached_features', None) is features:
+        if features is None:
+            raise CalibrationError('Missing board features.')
+        if self._cached_features is features:
             return self._cached_costs
         if not hasattr(self, '_template_vectors'):
-            pairs=[(symbol,t) for symbol,samples in self.templates.items() for t in samples]
-            self._template_symbols=[symbol for symbol,_ in pairs]
-            templates=np.stack([t for _,t in pairs]).astype(np.float32)
-            self._template_vectors=(templates*np.sqrt([.6,.25])).reshape(len(pairs),-1).astype(np.float32)
-            self._template_brightness=np.array([self.brightness(t) for t in templates],dtype=np.float32)
-            self._ink_limits = {}
-            self._outline_limits = {}
-            for symbol, samples in self.templates.items():
-                bank = np.asarray(samples, dtype=np.float32)
-                ink = self._central_ink(bank)
-                self._ink_limits[symbol] = (ink.min(axis=0), ink.max(axis=0))
-                outline = bank[..., 0]
-                self._outline_limits[symbol] = (outline.min(axis=0), outline.max(axis=0))
-        data=np.stack(features).astype(np.float32)
-        vectors=(data*np.sqrt([.6,.25])).reshape(len(data),-1).astype(np.float32)
-        matrix=(np.sum(vectors*vectors,axis=1)[:,None]+np.sum(self._template_vectors**2,axis=1)[None,:]
-                -2*np.einsum('ik,jk->ij',vectors,self._template_vectors))/576
-        brightness=data[:,:,:,1].sum(axis=(1,2))/np.maximum(data[:,:,:,0].sum(axis=(1,2)),1.)
+            self._prepare_templates()
+
+        # Stack preserves the established summation order for strided tiles.
+        data = np.stack(features, dtype=np.float32)
+        vectors = self._weighted_vectors(data)
+        matrix = (
+            np.sum(vectors * vectors, axis=1)[:, None] + self._template_norms[None, :]
+            - 2 * np.einsum('ik,jk->ij', vectors, self._template_vectors)
+        ) / 576
+        brightness = data[..., 1].sum(axis=(1, 2)) / np.maximum(data[..., 0].sum(axis=(1, 2)), 1.)
         self._brightness = brightness
-        matrix += .35*(brightness[:,None]-self._template_brightness[None,:])**2
-        costs={symbol:matrix[:,[i for i,s in enumerate(self._template_symbols) if s==symbol]].min(axis=1)
-               for symbol in self.templates}
-        self._cached_features=features
-        self._cached_costs=costs
+        matrix += .35 * (brightness[:, None] - self._template_brightness[None, :]) ** 2
+        costs = {symbol: matrix[:, columns].min(axis=1) for symbol, columns in self._template_columns.items()}
+        self._cached_features = features
+        self._cached_costs = costs
         return costs
 
     def occupancy(self, features):
