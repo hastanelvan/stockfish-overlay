@@ -11,6 +11,7 @@ import random
 import statistics
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import chess.pgn
@@ -28,6 +29,7 @@ from preferences import Options
 
 GAME = Path(__file__).resolve().parents[1] / 'examples' / 'italian-game.pgn'
 SEED = 411
+GAME_SEED = 26122026
 SIZES = (10, 13, 20)
 PITCHES = (26, 30, 42, 52, 73)
 WIDE_PITCHES = (26, 27, 28, 30, 34, 38, 42, 52, 73)
@@ -108,6 +110,29 @@ def measure(board, moves, size, pitch, flipped, wide):
     )
 
 
+def random_positions():
+    """Exercise other legal games, concentrating some choices on one origin."""
+    rng = random.Random(GAME_SEED)
+    board = chess.Board()
+    for i in range(3600):
+        legal = list(board.legal_moves)
+        if len(legal) < 3 or board.is_game_over() or board.ply() > 115:
+            board = chess.Board()
+            legal = list(board.legal_moves)
+        choices = [move for move in legal if move.promotion]
+        if len(choices) < 3:
+            choices = legal
+            if i % 4 == 0:
+                origin, count = Counter(m.from_square for m in legal).most_common(1)[0]
+                if count >= 3:
+                    choices = [move for move in legal if move.from_square == origin]
+        moves = rng.sample([m.uci() for m in choices], 3)
+        size = rng.choice([20, rng.randint(10, 20), 13])
+        pitch = rng.choice([rng.randrange(26, 39), rng.randrange(36, 76)])
+        yield measure(board, moves, size, pitch, bool(i % 2), bool((i // 2) % 2))
+        board.push(rng.choice(legal))
+
+
 def totals(rows):
     fields = (
         'labels',
@@ -133,7 +158,9 @@ def totals(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
-    parser.add_argument('--wide', action='store_true', help='Stress long scores and small squares.')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--wide', action='store_true', help='Stress long scores and small squares.')
+    mode.add_argument('--randomized', action='store_true', help='Use a seeded sample of legal games.')
     args = parser.parse_args()
     pitches = WIDE_PITCHES if args.wide else PITCHES
     os.environ['QT_QPA_PLATFORM'] = 'offscreen'
@@ -141,26 +168,37 @@ def main():
     if app.platformName() != 'offscreen':
         raise RuntimeError('Offscreen renderer required.')
     prepare_fonts()
-    cases = [
-        measure(board, moves, size, pitch, flipped, args.wide)
-        for board, moves in positions()
-        for size, pitch, flipped in itertools.product(SIZES, pitches, (False, True))
-    ]
+    cases = (
+        list(random_positions())
+        if args.randomized
+        else [
+            measure(board, moves, size, pitch, flipped, args.wide)
+            for board, moves in positions()
+            for size, pitch, flipped in itertools.product(SIZES, pitches, (False, True))
+        ]
+    )
     summary = totals(cases)
     report = dict(
-        seed=SEED,
-        wide=args.wide,
+        seed=GAME_SEED if args.randomized else SEED,
+        randomized=args.randomized,
+        wide=None if args.randomized else args.wide,
         layout_sha256=hashlib.sha256(Path(board_layout.__file__).read_bytes()).hexdigest(),
-        game_sha256=hashlib.sha256(GAME.read_bytes()).hexdigest(),
+        game_sha256=None if args.randomized else hashlib.sha256(GAME.read_bytes()).hexdigest(),
         summary=summary,
-        by_size={n: totals([row for row in cases if row['size'] == n]) for n in SIZES},
-        by_pitch={n: totals([row for row in cases if row['pitch'] == n]) for n in pitches},
+        by_size={
+            n: totals([row for row in cases if row['size'] == n])
+            for n in sorted({row['size'] for row in cases})
+        },
+        by_pitch={
+            n: totals([row for row in cases if row['pitch'] == n])
+            for n in sorted({row['pitch'] for row in cases})
+        },
     )
     with args.output.open('x', encoding='utf-8') as output:
         json.dump(dict(**report, cases=cases), output, ensure_ascii=False)
     print(json.dumps(summary))
-    if any(summary[key] for key in ('lost', 'endpoints', 'cut', 'overlaps')):
-        raise SystemExit('A label was missing, clipped or obstructing another indicator.')
+    if any(summary[key] for key in ('lost', 'endpoints', 'cut', 'overlaps', 'king_contacts')):
+        raise SystemExit('A label was missing, clipped, covering a king or obstructing another indicator.')
 
 
 if __name__ == '__main__':

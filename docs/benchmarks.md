@@ -391,6 +391,41 @@ area and none reached its center. The 20 px setting accounts for the other
 83 contacts. Selecting a piece temporarily clears the arrows and labels.
 The evaluation and ranked list remain available beside the board.
 
+### Protecting kings and reducing layout cost
+
+A second [paired comparison](evidence/score-labels-update.json) compares
+`67e0e2f` with `7c6222a`. The earlier geometry counts above refer to the
+first revision. The second comparison also checks contacts with each
+king's central 72% rectangle. It used the same test cases with the same
+font in one offscreen process, in baseline, revised, revised, baseline
+order. Each revision repeated its geometry counts exactly.
+
+| Cases | Before and after | Touch artwork | Cover center | Touch king | Distant | Median ms per layout |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1,110 standard | Before | 85 | 39 | 10 | 27 | 0.739–0.766 |
+| 1,110 standard | After | 52 | 17 | 0 | 27 | 0.483–0.491 |
+| 1,998 long scores | Before | 535 | 239 | 29 | 141 | 0.936–0.938 |
+| 1,998 long scores | After | 414 | 134 | 0 | 127 | 0.579–0.580 |
+
+The standard workload covers 3,330 labels and the long workload covers
+5,994. Both kept every label within the board without clipping or covering
+another score or arrow endpoint. The standard workload had no artwork
+contacts at 10 or 13 px after this change. Large text can still obscure
+other pieces. Selecting a piece temporarily clears the markers.
+
+The timer wraps marker calculation and building the piece map. It excludes
+painting and engine analysis. Profiling found repeated point containment
+checks across Python and Qt. The new layout converts point coordinates
+once and tries additional placements only for crowded positions. A
+two-worker compiler and two stability checks ran concurrently. Each
+range shows the two process-local medians on this host.
+
+A separate 3,600-case check uses seed 26122026 and 11 font sizes from
+10 to 20 px. Half the boards are flipped. Of 10,800 scores, 453 touched
+artwork, 99 covered a piece center, 135 were distant and none touched a
+king. No label was lost or clipped, overlapped another label or covered an
+arrow endpoint. These samples cannot guarantee all legal positions will fit.
+
 ## Reproduction
 
 Use a new local output folder and the environment in [testing](testing.md).
@@ -407,6 +442,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/study_matrix.py --output "$out/study-images.json"
 & $py -B tools/label_matrix.py --output "$out/labels.json"
 & $py -B tools/label_matrix.py --wide --output "$out/labels-wide.json"
+& $py -B tools/label_matrix.py --randomized --output "$out/labels-random.json"
 & $py -B tools/benchmark.py --samples 16 --label local --output "$out/local.json" --profile "$out/local.prof"
 & $py -B tools/study_benchmark.py --samples 6 --idle-ms 5000 --output "$out/study"
 & $py -B tools/engine_matrix.py --output "$out/engine.json"
