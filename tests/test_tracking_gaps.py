@@ -58,18 +58,54 @@ class TrackingGapTests(unittest.TestCase):
                 self.now += 0.1
                 self.window.tick()
 
-    def relocalize(self):
+    def offer_region(self, lastmove=None):
         window = self.window
         screen = window.selected_display
         geometry = screen.geometry()
         window.detect_geometry = (geometry, geometry.width(), geometry.height(), screen.devicePixelRatio())
         region = BoardRegion(0, 0, 480)
-        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board, lastmove=lastmove)):
             window.detection_done(region, window.locator_generation)
             self.assertFalse(window.board_visible)
             window.detection_done(region, window.locator_generation)
+
+    def relocalize(self):
+        window = self.window
+        self.offer_region()
         self.assertTrue(window.board_visible)
         self.assertFalse(window.last_capture_ok)
+
+    def test_first_read_conflict_survives_relocation_until_manual_confirmation(self):
+        window = self.window
+        window.stop_tracking()
+        window.trust_highlights.setChecked(True)
+        window.resync_turn.setCurrentIndex(1)
+        window.en_passant.setText('-')
+        window.start_tracking()
+        window.timer.stop()
+        requests = self.starts.call_count
+        for san in 'e4 a6 e5 d5'.split():
+            self.board.push_san(san)
+        self.offer_region(lastmove=self.board.peek())
+        self.assertIsNone(window.tracker)
+        window.suspend_tracking()
+        self.relocalize()
+        self.sample(8)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertIsNone(window.tracker)
+        self.assertFalse(window.en_passant.text())
+        self.assertIsNone(window.resync_turn.currentData())
+        self.assertEqual(self.starts.call_count, requests)
+        window.language.toggle_button.click()
+        self.assertIn('son hamle', window.status.text())
+        self.assertTrue(window.resync_button.isEnabled())
+        window.en_passant.setText('d6')
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_button.click()
+        self.sample(2)
+        self.assertEqual(window.state, State.READY)
+        self.assertTrue(window.tracker.board.has_legal_en_passant())
+        self.assertEqual(self.starts.call_count, requests + 1)
 
     def test_rewind_after_missed_timers_cannot_append_a_plausible_return_move(self):
         window = self.window

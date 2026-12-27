@@ -521,6 +521,52 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.window.history.text, '1. Nf3 Nf6')
         return board, frames
 
+    def test_fading_last_move_cannot_retry_a_conflicting_correction(self):
+        window = self.window
+        window.trust_highlights.setChecked(True)
+        window.tracker.trust_highlights = True
+        board, _ = self.knight_opening()
+        prior = board.copy()
+        requests, history = self.start.call_count, window.history.text
+        for san in 'Rg1 Rg8 Rh1 Rh8'.split():
+            board.push_san(san)
+        frame = render_svg(board, lastmove=board.peek())
+        window.resync_turn.setCurrentIndex(1)
+        window.castling.setText('Qkq')
+        with patch.object(window, '_screenshot', return_value=frame):
+            window.resync_position()
+        self.assertIn('trusted last-move marks', window.status.text())
+        window.last_resync_attempt = 0
+        plain = render_svg(board)
+        self.feed(plain, 4)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.overlay.moves)
+        self.assertEqual(window.tracker.board.move_stack, prior.move_stack)
+        self.assertEqual(window.tracker.board.fen(), prior.fen())
+        self.assertEqual(self.start.call_count, requests)
+        self.assertEqual(window.history.text, history)
+        # The same diagram occurred before either rook moved. A blank
+        # reread cannot restore its old KQkq after the marks have faded.
+        with patch.object(window, '_screenshot', return_value=plain):
+            window.resync_button.click()
+        self.feed(plain, 2)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertTrue(window.tracker.turn_assumed)
+        self.assertFalse(window.tracker.board.move_stack)
+        self.assertFalse(window.tracker.board.castling_rights)
+        self.assertEqual(self.start.call_count, requests)
+        window.resync_turn.setCurrentIndex(1)
+        window.castling.setText('Qq')
+        with patch.object(window, '_screenshot', return_value=plain):
+            window.resync_position()
+        self.feed(plain, 2)
+        self.assertEqual(window.state, State.READY)
+        self.assertEqual(window.tracker.board.castling_xfen(), 'Qq')
+        self.assertFalse(window.tracker.board.move_stack)
+        self.assertEqual(self.start.call_count, requests + 1)
+        self.assertEqual(window.history.text, history)
+
     def test_trusted_return_cannot_keep_or_invent_en_passant(self):
         window = self.window
         window.tracker.trust_highlights = True

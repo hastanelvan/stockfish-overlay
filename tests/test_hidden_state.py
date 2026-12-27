@@ -49,6 +49,47 @@ class RecordedPositionTests(unittest.TestCase):
                 self.assertFalse(fresh.move_stack)
                 self.assertEqual(tracker.black_bottom, flip)
 
+    def test_trusted_return_cannot_restore_castling_rights(self):
+        games = (
+            ('e4 e5 Bc4 Bc5 Kf1 Nf6 Ke2 Ng8 Ke1', ('Kkq', 'Qkq')),
+            ('e4 e5 Bc4 Bc5 Nc3 Kf8 Nf3 Ke7 Ng1 Ke8', ('KQk', 'KQq')),
+            ('Nf3 Nf6 Rg1 d6 Rh1', ('KQkq',)),
+            ('Nf3 Nf6 Rg1 Rg8 Rh1 Rh8', ('Qkq',)),
+            ('Nc3 Nc6 Rb1 d6 Ra1', ('KQkq',)),
+            ('Nc3 Nc6 Rb1 Rb8 Ra1 Ra8', ('Kkq',)),
+        )
+        for moves, conflicts in games:
+            board = chess.Board()
+            for san in moves.split():
+                board.push_san(san)
+            for flipped in (False, True):
+                with self.subTest(moves=moves, flipped=flipped):
+                    image = render_svg(board, flipped=flipped, lastmove=board.peek())
+                    tracker = BoardTracker(image, None, castling=board.castling_xfen())
+                    self.assertEqual(tracker.black_bottom, flipped)
+                    self.assertEqual(tracker.board.turn, board.turn)
+                    self.assertEqual(tracker.board.castling_xfen(), board.castling_xfen())
+                    for rights in conflicts:
+                        with self.assertRaisesRegex(CalibrationError, 'trusted last-move marks'):
+                            BoardTracker(image, None, turn=board.turn, castling=rights)
+                        # Explicitly untrusted highlights provide no such evidence.
+                        unmarked = BoardTracker(image, flipped, turn=board.turn,
+                                                castling=rights, trust_highlights=False)
+                        self.assertEqual(unmarked.board.castling_xfen(), rights)
+
+    def test_invalid_castling_correction_preserves_the_verified_section(self):
+        tracker, board = self.tracked('e4 a6 e5 d5')
+        self.assertTrue(board.has_legal_en_passant())
+        changed = chess.Board()
+        for san in 'Nf3 Nf6 Rg1 Rg8 Rh1 Rh8'.split():
+            changed.push_san(san)
+        image = render_svg(changed, flipped=True, lastmove=changed.peek())
+        with self.assertRaisesRegex(CalibrationError, 'trusted last-move marks'):
+            tracker.resync(image, changed.turn, 'Qkq')
+        self.assertFalse(tracker.black_bottom)
+        self.assertEqual(tracker.board.fen(), board.fen())
+        self.assertEqual(tracker.board.move_stack, board.move_stack)
+
     def test_read_again_checks_marks_even_before_automatic_recovery(self):
         tracker, board = self.tracked('e4 a6 e5 d5')
         self.assertTrue(board.has_legal_en_passant())

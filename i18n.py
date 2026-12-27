@@ -303,6 +303,7 @@ TURKISH = {
     'The en passant target conflicts with the side to move.': 'Geçerken alma karesi hamle sırasıyla uyuşmuyor.',
     'This position cannot follow that double pawn move.': 'Bu konum belirtilen iki karelik piyon hamlesiyle oluşamaz.',
     'The correction conflicts with trusted last-move marks.': 'Düzeltme güvenilen son hamle işaretleriyle uyuşmuyor.',
+    'The correction conflicts with trusted last-move marks. Check the recording and read again.': 'Düzeltme güvenilen son hamle işaretleriyle uyuşmuyor. Kaydı kontrol edip yeniden oku.',
     'En passant may be legal. Enter a target ({}) or - for none, then read again.': 'Geçerken alma mümkün olabilir. Hedef kareyi ({}) veya hak yoksa - gir, sonra yeniden okut.',
     'Confirm en passant on the previous position or read the new position again.': 'Önceki konumda geçerken alma hakkını doğrula veya yeni konumu yeniden okut.',
     'Read again and resume': 'Yeniden oku ve devam et',

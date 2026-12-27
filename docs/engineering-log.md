@@ -1377,3 +1377,28 @@ suite passed 29 tests with one symlink privilege skip. Independent
 review confirmed `setlocal`, the four user overrides, the environment
 check and unchanged exit-code behavior. The classic manual launcher
 does not load NumPy and keeps its existing behavior.
+
+### Castling evidence and retry behavior
+
+At `f04f4b2` a trusted e2–e1 king return and g8–h8 rook return both
+allowed KQkq in either orientation. The chess library can validate the
+placement alone, but the marks rule out some of those rights. The two
+initial regression tests produced 13 failures in `castling-marks-before`.
+The fix checks the moving king's color or the moving rook's destination
+and leaves rights on the other side alone.
+
+Independent review identified two ways to accept a contradicted correction
+after the marks fade. In `correction-retry-fail-01` a delayed retry
+reached Ready. A first read with a conflicting en passant answer reached
+Ready after relocation in `correction-retry-fail-03`. A blank manual read
+could still restore the earlier move stack and KQkq with the same pieces
+(`conflict-blank-before`). Practice now clears the conflicting inputs,
+opens the recovery panel and waits for a deliberate read. The previous
+stack stays in memory until the user accepts a new section or restores
+a verified position. Reuse needs affirmative last-move evidence after a
+conflict. Temporary visibility failures keep their usual retries.
+
+Final focused suites passed 114 on CPython 3.15.2 and 32 on 3.11.9
+(`conflicting-rights-regressions-02`, `conflict-311-regressions-01`).
+These overlap. Both used rendered frames, isolated settings and
+offscreen Qt controls. No display or input device was accessed.

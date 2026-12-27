@@ -140,6 +140,9 @@ source. The study window above never needs access to another application.
   known turn and castling rights. Only enable last-move highlights for a
   source that reliably marks the actual move. Conflicting marks pause
   analysis. Return to the verified position or read the new one again.
+  If a correction contradicts trusted marks, the app clears the rejected
+  fields and waits for **Read again and resume**. Check the recording
+  first. Returning a king or rook home cannot restore castling rights.
 - A still image can leave an en passant capture uncertain. When prompted,
   open **Correct or reread the position**. Enter the square the pawn crossed
   (for example, `d6` after Black played `d7–d5`), or `-` if the right has

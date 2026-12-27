@@ -44,7 +44,7 @@ from piece_templates import import_reference_image
 from positions import game_outcome
 from recognition import State, logical_board
 from release_info import bundled_engine, selected_engine
-from tracker import BoardTracker, CalibrationError, OrientationError
+from tracker import BoardTracker, CalibrationError, LastMoveConflict, OrientationError
 
 # At ten captures per second this allows ordinary scheduling jitter, but
 # twenty missed ticks break the evidence for a continuous move sequence.
@@ -66,6 +66,7 @@ class AutoWindow(QMainWindow):
         self.running = False
         self.resync_retry = False
         self.corrections_pending = False
+        self.correction_blocked = False
         self.board_visible = False
         self.region = None
         self.candidate_region = None
@@ -263,6 +264,7 @@ class AutoWindow(QMainWindow):
         live_card.addWidget(label('Arrows disappear when the board is hidden. If the image is unclear, tracking keeps the last confirmed position and retries.'))
 
         recovery = QGroupBox()
+        self.recovery_panel = recovery
         self.language.bind(recovery.setTitle, 'Correct or reread the position')
         recovery.setCheckable(True)
         recovery.setChecked(False)
@@ -421,6 +423,27 @@ class AutoWindow(QMainWindow):
         self.corrections_pending = False
 
     def read_position(self, image):
+        try:
+            self._read_position(image)
+        except LastMoveConflict:
+            # Retrying against a later unmarked frame could silently accept
+            # the very correction that the trusted source just ruled out.
+            self.clear_corrections()
+            self.resync_retry = False
+            self.correction_blocked = True
+            self.recovery_panel.setChecked(True)
+            self.last_capture_ok = False
+            if self.tracker:
+                self.tracker.reject_marks()
+            self.invalidate_analysis()
+            self.show_correction_conflict()
+
+    def show_correction_conflict(self):
+        self.set_state(State.CONFIRM)
+        self.language.bind(self.status.setText,
+                           'The correction conflicts with trusted last-move marks. Check the recording and read again.')
+
+    def _read_position(self, image):
         if self.corrections_pending and (self.tracker is None or not self.tracker.matches_diagram(image)):
             self.clear_corrections()
         turn = self.resync_turn.currentData()
@@ -430,6 +453,8 @@ class AutoWindow(QMainWindow):
         if tracker is not None:
             try:
                 tracker.resync(image, turn, rights, en_passant=ep)
+            except LastMoveConflict:
+                raise
             except CalibrationError:
                 # The user may have switched to a different piece set.
                 tracker = None
@@ -471,6 +496,7 @@ class AutoWindow(QMainWindow):
 
     def resync_position(self):
         if self.running:
+            self.correction_blocked = False
             self.resync_retry = True
             # Keep the requested turn and rights until a fresh read succeeds.
             if self.expire_capture_gap():
@@ -704,7 +730,9 @@ class AutoWindow(QMainWindow):
             if BoardLocator.confidence(image) < .88:
                 self.suspend_tracking()
                 return
-            if self.tracker is None:
+            if self.correction_blocked:
+                self.show_correction_conflict()
+            elif self.tracker is None:
                 self.read_position(image)
             elif moved:
                 self.language.bind(self.status.setText, 'Board found at its new location. Tracking continues.')
@@ -765,6 +793,7 @@ class AutoWindow(QMainWindow):
         self.invalidate_analysis()
         self.last_capture_ok = False
         self.resync_retry = False
+        self.correction_blocked = False
         self.board_visible = False
         self.accepted_display = None
         self.region = None
@@ -822,7 +851,7 @@ class AutoWindow(QMainWindow):
         try:
             if time.monotonic() - self.last_detection >= .65:
                 self.begin_detection()
-            if self.tracker is None or not self.board_visible:
+            if self.correction_blocked or self.tracker is None or not self.board_visible:
                 return
             image = self._screenshot()
             if self.expire_capture_gap():

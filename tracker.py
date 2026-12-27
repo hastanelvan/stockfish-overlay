@@ -32,6 +32,10 @@ class OrientationError(CalibrationError):
     pass
 
 
+class LastMoveConflict(CalibrationError):
+    """A correction contradicts the source. A faded highlight cannot resolve it."""
+
+
 class _SquareError(CalibrationError):
     """A square name is meaningful only within one orientation and piece set."""
 
@@ -833,10 +837,14 @@ class BoardTracker:
         # to the verified frame or deliberately start a new section.
         return not self._mark_conflict or (board is self.board and confirmed)
 
-    def _confirm_marks(self, image):
+    def reject_marks(self):
+        """Keep the verified game, but do not reuse it on placement alone."""
         self.interrupt()
         self._pending_marks.clear()
         self._mark_conflict = True
+
+    def _confirm_marks(self, image):
+        self.reject_marks()
         self._rejected_frame = image.copy()
         return Recognition(
             self.board.copy(), [],
@@ -886,8 +894,16 @@ class BoardTracker:
             if (last_piece.piece_type == chess.PAWN
                     and abs(last_move.from_square - last_move.to_square) == 16):
                 marked_ep = (last_move.from_square + last_move.to_square) // 2
-            if last_piece.color == turn or (en_passant is not None and board.ep_square != marked_ep):
-                raise CalibrationError('The correction conflicts with trusted last-move marks.')
+            # A king or rook back on its home square can pass diagram
+            # validation. A trusted move onto that square rules out the
+            # corresponding rights, even if the user supplied them.
+            returned_king = (last_piece.piece_type == chess.KING
+                             and board.has_castling_rights(last_piece.color))
+            returned_rook = (last_piece.piece_type == chess.ROOK
+                             and board.castling_rights & chess.BB_SQUARES[last_move.to_square])
+            if (last_piece.color == turn or returned_king or returned_rook
+                    or (en_passant is not None and board.ep_square != marked_ep)):
+                raise LastMoveConflict('The correction conflicts with trusted last-move marks.')
             board.ep_square = marked_ep
         if not valid_diagram(board):
             if board.ep_square is not None:
