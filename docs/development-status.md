@@ -3,10 +3,14 @@
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.**
-Private rc.4 is in qualification. Two launcher builds matched after
-the version change. The earlier runtime inventory still matches with
-only that executable replaced. Retest the sealed source, archives,
-MSI and embedded application before recording candidate results.
+**Private rc.4 is held.** The [sealed results](evidence/hold-aef8c8e.json)
+for `aef8c8e` cover 528 passes and one privilege skip on each of
+3.11–3.15, two byte-identical builds and file-only MSI validation.
+[Independent review](engineering-log.md#27-december--hold-the-fourth-private-build)
+found a stale idle engine result, an animated PNG accepted as a still,
+and a missed intermediate position that could corrupt turn and rights.
+The first two fixes are `df843c8` and `13af064`. Check the remaining
+tracking defect before qualifying a new source revision.
 
 The [post-seal corrections](engineering-log.md#27-december--submitted-corrections-and-engine-cancellation)
 in `f88c29f` and `5a5743d` guard cancellation and keep retried

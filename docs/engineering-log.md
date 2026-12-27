@@ -1624,3 +1624,62 @@ The pin check and 71 focused Windows tests passed. Installer version
 `0.99.4` was checked separately. Logs include `rc4-source-prediction-01`,
 `rc4-pe-01`, `rc4-pin-verify-01` and `rc4-targeted-windows-01`.
 The complete packages still require verification from the sealed commit.
+
+## 27 December · Hold the fourth private build
+
+The [rc.4 record](evidence/hold-aef8c8e.json) covers
+`aef8c8e261d4e0793aa0f9af0bb1514e54ab1aba`. All five source runs
+passed 528 tests each with one directory symlink privilege skip.
+Rebuilding from the extracted source companion reproduced both ZIPs and
+the MSI byte for byte. Package diagnostics exercised the opening file,
+three lines from Stockfish 19 and a reversed board. The MSI contained
+304 matching files and 27 audited tables. SDK validation completed 104
+checks with zero errors and 310 warnings. PowerShell 5.1 and 7.6.11
+validated the portable tree and rejected eight negative fixtures each.
+The installer was never run. Separate tests for coverage, full embedded
+workloads, presentation and timing are reserved for the corrected build.
+
+A byte comparison of `tools/windows_runtime.py` in the local Git ZIP
+with the source companion failed. The ZIP has CRLF lines. The next
+check found that Windows batch files require the opposite conversion.
+The final comparison checked every file against the commit objects.
+Of 207 tracked files, 203 had CRLF in the Windows Git archive.
+The source companion matches 201 blobs exactly and stores four Windows
+batch files with CRLF per the recipe. It omits only `.gitignore` and
+`AGENTS.md`. All 266 runtime entries match the projection, with just
+the launcher changed from rc.3. Logs include `rc4-runtime-proof-01`
+through `-03`, `rc4-pair-01`, `rc4-privacy-01`, `rc4-upgrade-proof-01`,
+`matrix-aef8c8e` and `ice-aef8c8e`.
+
+Independent review found three conditions outside that suite. Keep
+this build private. A different payload for an upgrade test needs a
+higher installer version. Local changes only. The 24-hour endurance
+test was skipped at the owner's request.
+
+* A UCI peer exiting after the search left Study ready and automatic
+  practice displaying a move. The real test child exited with code 1
+  in both windows. Four new regressions failed before `df843c8`.
+  Afterward both windows cleared the results and retried with a new
+  child. The line preview closed and the game stayed intact. Tests
+  passed in separate overlapping selections of 181 and 21 on 3.15 and
+  37 on 3.11. An independent review exercised twelve schedules including
+  peer replacement, parent destruction, paused and terminal positions.
+  See `idle-exit-before-01`, `idle-exit-after-01`, `idle-tests-before-01`,
+  `idle-affected-01`, `idle-extended-02` and `idle-311-02`. Ruff lint passed.
+  The whole-file formatter still reports pre-existing style in the
+  legacy modules. No general reformat was applied.
+* A two-frame PNG initialized a study or a calibration from its first
+  frame. `13af064` checks for animation chunks before decoding.
+  The first independent fixture run required a one-row buffer for WebP.
+  The corrected setup verified two distinct frames for PNG, WebP and
+  GIF. Both consumers now reject all three. A still containing the
+  same text in a metadata chunk remains usable. After the PNG case
+  failed, 49 tests passed on 3.15 and 12 on 3.11. See `animated-before-02`,
+  `animated-unit-before-01`, `animated-unit-after-02` and `animated-unit-311-02`.
+* A single intermediate diagram could contradict a later apparent
+  shortcut. Replaying a recorded `e3 a6 e4` led to a false `e4 a6`
+  and the wrong player. A rook out and back could leave short castling
+  falsely available. The deterministic `rc4-shortcut-before-01` run
+  exposed 32 incorrect states and 16 successful compatible controls.
+  The observation must be able to veto an inconsistent path without
+  granting another vote to a move.

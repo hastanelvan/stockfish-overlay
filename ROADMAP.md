@@ -6,11 +6,11 @@ an engine in a game that prohibits assistance. Publication, signing and hosted t
 push need a separate owner decision. [Current evidence and blockers](docs/development-status.md)
 determine release readiness.
 
-**Current milestone · private rc.4 qualification.**
-Verify the cancellation, interrupted reread and recognition fixes on
-the sealed source. Compare two independent builds of the portable ZIP,
-source companion and per-user MSI. Recheck the embedded engine, visual
-output and paired recognition trials. Physical Windows desktop,
+**Current milestone · corrections to private rc.4.**
+Resolve contradictory intermediate diagrams and check the engine
+disconnect and still-image fixes on a new build. Preserve the
+[withheld rc.4 record](docs/evidence/hold-aef8c8e.json). Recheck the
+embedded engine, visual output and paired recognition trials. Physical Windows desktop,
 installer lifecycle, security and redistribution checks remain open.
 The 24-hour endurance test was skipped at the owner's request.
 
