@@ -49,7 +49,7 @@ The last three are development tools. Windows wheels were checked against PyPI S
 records, inspected for entry points and startup scripts, then installed offline without
 dependencies into a disposable environment. With a matching Python minor, expose that
 environment's site-packages on the test process's PYTHONPATH only. The
-example below measures branches and statements in all 28 application
+example below measures branches and statements in all 29 application
 and source setup modules. Windows build tools have their own checks.
 A subprocess launched with isolated Python does not inherit coverage through PYTHONPATH.
 The source install and application require none of these tools.
@@ -79,7 +79,7 @@ $priorCoverage = $env:COVERAGE_FILE
 try {
     $env:PYTHONPATH = "$qa/Lib/site-packages"
     $env:COVERAGE_FILE = "$out/.coverage"
-    $modules = 'app,auto_app,analysis,engine,positions,game_history,tracker,board_visibility,board_locator,piece_templates,i18n,install,recognition,study,storage,study_files,notation,study_app,study_workspace,study_engine,study_widgets,study_import,board_layout,board_view,preferences,desktop,release_info,study_style'
+    $modules = 'app,auto_app,analysis,engine,positions,game_history,tracker,board_visibility,board_locator,piece_templates,i18n,install,recognition,study,storage,study_files,notation,study_app,study_workspace,study_engine,study_widgets,study_import,board_layout,board_view,preferences,desktop,release_info,study_style,content_digest'
     & $py -B -m coverage run --branch --source=$modules -m unittest discover -s tests -v *> "$out/covered.log"
     if ($LASTEXITCODE) { throw 'Check covered.log' }
     & $py -B -m coverage report -m

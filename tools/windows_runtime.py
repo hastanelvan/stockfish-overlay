@@ -25,13 +25,12 @@ EMBED = set(
     python.exe pythonw.exe python315.dll python3.dll python315.zip
     LICENSE.txt
     pyexpat.pyd select.pyd unicodedata.pyd _asyncio.pyd _bz2.pyd _ctypes.pyd _decimal.pyd
-    _elementtree.pyd _hashlib.pyd _lzma.pyd _multiprocessing.pyd _overlapped.pyd _queue.pyd
-    _socket.pyd _ssl.pyd _uuid.pyd _wmi.pyd _zoneinfo.pyd _zstd.pyd
-    libcrypto-3.dll libffi-8.dll libssl-3.dll
+    _elementtree.pyd _lzma.pyd _multiprocessing.pyd _overlapped.pyd _queue.pyd
+    _socket.pyd _uuid.pyd _wmi.pyd _zoneinfo.pyd _zstd.pyd libffi-8.dll
 """.split()
 )
 MODULES = """
-    analysis app auto_app board_layout board_locator board_view board_visibility desktop engine game_history i18n
+    analysis app auto_app board_layout board_locator board_view board_visibility content_digest desktop engine game_history i18n
     notation piece_templates positions preferences recognition release_info storage study study_app
     study_engine study_files study_import study_style study_widgets study_workspace tracker
 """.split()

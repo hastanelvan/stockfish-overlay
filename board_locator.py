@@ -1,6 +1,5 @@
 """Locate a visible, axis-aligned two-colour 8x8 board; no screen coordinates stored."""
 
-import hashlib
 from collections import Counter
 from dataclasses import dataclass
 from itertools import pairwise
@@ -8,6 +7,8 @@ from itertools import pairwise
 import cv2
 import numpy as np
 from PySide6.QtCore import QThread, Signal
+
+from content_digest import frame_sha256
 
 
 def configure_vision():
@@ -114,7 +115,7 @@ class BoardLocator:
             return None
         # Cache only a digest and geometry, never the entire display. Checking
         # just the old crop misses new competing boards elsewhere in the image.
-        key = (image.shape, image.dtype, hashlib.sha256(np.ascontiguousarray(image)).digest())
+        key = (image.shape, image.dtype, frame_sha256(np.ascontiguousarray(image)))
         if self._verified and key == self._verified[0] and previous == self._verified[1]:
             _, region, self.ambiguous = self._verified
             return region

@@ -77,16 +77,28 @@ class SetupDatabaseTests(unittest.TestCase):
             revision='1' * 40,
             launcher=self.files[setup.EXE],
             engine=self.files['engine/stockfish.exe'],
-            diagnostic=dict(child_exit=0, app_local_crt=6),
+            diagnostic=dict(child_exit=0, app_local_crt=6, sha256_provider='Windows CNG'),
         )
         path = self.build / 'review.json'
         path.write_text(json.dumps(review))
         self.assertEqual(setup.read_build(self.build), (self.payload, review, self.files))
         for key in review:
             with self.subTest(key=key), self.assertRaises(ValueError):
-                altered = dict(child_exit=1, app_local_crt=5) if key == 'diagnostic' else 'wrong'
+                altered = (
+                    review['diagnostic'] | dict(child_exit=1, app_local_crt=5)
+                    if key == 'diagnostic'
+                    else 'wrong'
+                )
                 path.write_text(json.dumps(review | {key: altered}))
                 setup.read_build(self.build)
+        for key in review['diagnostic']:
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                altered = review['diagnostic'] | {key: 'wrong'}
+                path.write_text(json.dumps(review | {'diagnostic': altered}))
+                setup.read_build(self.build)
+        with self.assertRaises(ValueError):
+            path.write_text(json.dumps(review | {'diagnostic': dict(child_exit=0, app_local_crt=6)}))
+            setup.read_build(self.build)
 
     def test_version_range_and_component_identity(self):
         self.assertEqual(setup.version_number(RELEASE), '0.99.1')

@@ -82,6 +82,7 @@ def diagnostic(directory: Path, scratch: Path):
         numpy='2.5.5',
         vision='4.14.0',
         engine='Stockfish 19',
+        sha256_provider='Windows CNG',
         candidates=3,
         image='black-bottom',
         game='italian-game.pgn',

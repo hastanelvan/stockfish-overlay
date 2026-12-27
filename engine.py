@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import math
 import os
 import subprocess
@@ -17,6 +16,7 @@ import chess.engine
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 
 from analysis import Iteration, Line
+from content_digest import file_sha256
 from i18n import Message, message_value
 from positions import game_outcome, parse_fen, validate_position
 
@@ -45,7 +45,7 @@ class EngineBinary:
                     raise ValueError('Engine path changed. Select the engine again for verification.')
         if self.expected_sha256 is not None:
             with path.open('rb') as source:
-                actual = hashlib.file_digest(source, 'sha256').hexdigest()
+                actual = file_sha256(source)
             if actual != self.expected_sha256:
                 raise ValueError('Bundled engine verification failed. Reinstall from a verified package.')
         return str(path)

@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QApplication
 from test_tracker import render_svg
 
 import board_locator
+import content_digest
 from board_locator import BoardLocator, configure_vision
 from tools.benchmark import machine, summary
 
@@ -108,6 +109,7 @@ def run(count):
         for key in ('wall', 'process'):
             item[key] = summary(item[key])
     normalized = Path(board_locator.__file__).read_bytes().replace(b'\r\n', b'\n')
+    helper = Path(content_digest.__file__).read_bytes().replace(b'\r\n', b'\n')
     versions = dict(
         chess=chess.__version__, numpy=np.__version__, cv2=cv2.__version__, PySide6=PySide6.__version__
     )
@@ -116,6 +118,8 @@ def run(count):
         threads=cv2.getNumThreads(),
         samples=count,
         locator_sha256=hashlib.sha256(normalized).hexdigest(),
+        content_digest_sha256=hashlib.sha256(helper).hexdigest(),
+        sha256_provider=content_digest.provider(),
         results=raw,
     )
 

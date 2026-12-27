@@ -3,13 +3,20 @@
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.**
-**Private rc.5 is in qualification.** The last functional change in
+**Preparing the next standalone build.** The [offline comparison](evidence/digest-comparison.json)
+covers the four OpenSSL exclusions and Windows SHA-256. Both Python
+3.11 and 3.15 passed the 80 focused tests. The reviewer's positioned
+stream finding was reproduced and resolved. Each follow-up ran 29
+tests including the new regression. Review the updated runtime pin
+and staged diagnostics before qualifying a new Windows build.
+
+**Private rc.5 is retained for comparison.** The [sealed receipts](evidence/comparison-19260df.json)
+for `19260df` cover two identical builds, 547 passes and one privilege
+skip per interpreter, and file-only MSI checks. This version includes
+the extra native modules. The last tracking change in
 `c925eae` suspended every conflicting stream in the
 [256 paired recordings](evidence/sequence-check-c925eae.json) and
 preserved every positive control. See the [test limits](benchmarks.md#intermediate-diagrams-and-hidden-moves).
-Two projected launchers matched. Independent review confirmed the new
-runtime pin. The 71 focused Windows tests and Ruff lint passed. Verify
-the final packaged inputs independently of these source checks.
 
 **Private rc.4 is held.** The [sealed results](evidence/hold-aef8c8e.json)
 for `aef8c8e` cover 528 passes and one privilege skip on each of

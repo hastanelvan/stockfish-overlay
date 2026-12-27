@@ -1,0 +1,440 @@
+{
+  "utc_date": "2026-12-27",
+  "scope": "Private pre-seal Windows comparison on identical machine. Test fixtures only. No screen capture, engine search, forced disk flush or visible desktop. Four older periodic workloads active.",
+  "based_on": "19260df9654813a1d69d32303ac22d4bf5ed1d4e",
+  "arms": {
+    "unchanged": {
+      "provider": "_hashlib",
+      "inventory": "801d17d79745c0e23bf62d4c211c7187d614658cc351de27cc8be2749c64e098",
+      "files": 304,
+      "modules": {
+        "engine.py": "9c08336c7a3c5665ff1f3e29085826d333ccacb1686ba210515a1e95a76d92f8",
+        "board_locator.py": "c56bfa624f3e03b5dd119205fab970d55dcc931aa777b7e61adf92b7b6b1d6a6",
+        "release_info.py": "be1b25bf29e9be6736d1a23bc7b53aa4431698e7408db62f74095c2dc8d42114",
+        "desktop_start.py": "95508ae093b1336ac2b8110f288a56a4fbe33aa386b2bb9070dce037254cfa34"
+      }
+    },
+    "offline": {
+      "provider": "_sha2",
+      "inventory": "b3e5cac5ffe56526830182369b5fdf954aa98ce8d6d63163a3e352d6ca88a591",
+      "files": 300,
+      "modules": {
+        "engine.py": "9c08336c7a3c5665ff1f3e29085826d333ccacb1686ba210515a1e95a76d92f8",
+        "board_locator.py": "c56bfa624f3e03b5dd119205fab970d55dcc931aa777b7e61adf92b7b6b1d6a6",
+        "release_info.py": "be1b25bf29e9be6736d1a23bc7b53aa4431698e7408db62f74095c2dc8d42114",
+        "desktop_start.py": "95508ae093b1336ac2b8110f288a56a4fbe33aa386b2bb9070dce037254cfa34"
+      }
+    },
+    "cng": {
+      "provider": "Windows CNG",
+      "inventory": "3f5363e838e649e0146152ea34de18114a43b21bf418d589e39b63a8a28a5c89",
+      "files": 301,
+      "modules": {
+        "engine.py": "42d8eb5166ddbeddc7b0997fdc55590711d70c1f72eba106ea2647a18aae366e",
+        "board_locator.py": "89006aabcc009ede6298bbd699105f9e6d0fa1fd827bcb53db255d9e4272d1f8",
+        "release_info.py": "c60d0a9f16a1b522a83f5e6d5df6b211d2086f9585754f0a6f06d9c788c425c8",
+        "desktop_start.py": "4b34605f6ace2a2a27ef45e6242c8356d1d672f46c16eae5e7fa584c6e7e79cc",
+        "content_digest.py": "d702d79208f5b2a276f7be4b747dc6262d7c8cb414995c106c4f7459441356c0"
+      }
+    }
+  },
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.15.3",
+    "bits": 64,
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "logical_cpus": 32,
+    "packages": {
+      "chess": "1.11.2",
+      "numpy": "2.5.5",
+      "qt": "6.12.1",
+      "vision": "4.14.0"
+    }
+  },
+  "design": "All six orders. One fresh worker per arm per order. One warm file verification, two warm cache lookups and six timed calls per case in each worker. Wall p95 by nearest rank. CPU resolution is coarse. Paired deltas compare per-process wall medians within each order.",
+  "samples_per_arm_and_case": 36,
+  "order": [
+    "unchanged",
+    "offline",
+    "cng",
+    "cng",
+    "offline",
+    "unchanged",
+    "offline",
+    "cng",
+    "unchanged",
+    "unchanged",
+    "cng",
+    "offline",
+    "cng",
+    "unchanged",
+    "offline",
+    "offline",
+    "unchanged",
+    "cng"
+  ],
+  "sha256_file_bytes": 103046300,
+  "frame_inputs": {
+    "960x540": {
+      "dims": [
+        960,
+        540,
+        3
+      ],
+      "bytes": 1555200,
+      "input": "d41e9447b6cc9256a240a2e4e7039877d64d809bf71d18979cb87d561a0d9894",
+      "region": {
+        "x": 264,
+        "y": 54,
+        "size": 432,
+        "confidence": 1.0
+      }
+    },
+    "1920x1080": {
+      "dims": [
+        1920,
+        1080,
+        3
+      ],
+      "bytes": 6220800,
+      "input": "45a1774fb6e631bd74575b54af5caa10857c074ac512e13287fa98ca13e752c0",
+      "region": {
+        "x": 528,
+        "y": 108,
+        "size": 864,
+        "confidence": 1.0
+      }
+    },
+    "3840x2160": {
+      "dims": [
+        3840,
+        2160,
+        3
+      ],
+      "bytes": 24883200,
+      "input": "ab20fe4ae233f3b3524707c883b034bd2619f261b06a1c3649bdfc89acfbb998",
+      "region": {
+        "x": 1056,
+        "y": 216,
+        "size": 1728,
+        "confidence": 1.0
+      }
+    }
+  },
+  "results": {
+    "verify": {
+      "unchanged": {
+        "wall": {
+          "median_ms": 60.614,
+          "p95_ms": 73.586
+        },
+        "process_cpu": {
+          "median_ms": 62.5,
+          "p95_ms": 78.125
+        },
+        "medians_ms": [
+          66.951,
+          59.907,
+          60.517,
+          69.397,
+          55.7,
+          63.245
+        ]
+      },
+      "offline": {
+        "wall": {
+          "median_ms": 265.624,
+          "p95_ms": 351.165
+        },
+        "process_cpu": {
+          "median_ms": 265.625,
+          "p95_ms": 359.375
+        },
+        "medians_ms": [
+          265.574,
+          267.219,
+          317.767,
+          296.422,
+          254.791,
+          253.342
+        ]
+      },
+      "cng": {
+        "wall": {
+          "median_ms": 66.448,
+          "p95_ms": 75.647
+        },
+        "process_cpu": {
+          "median_ms": 62.5,
+          "p95_ms": 78.125
+        },
+        "medians_ms": [
+          62.848,
+          66.448,
+          70.654,
+          69.747,
+          57.867,
+          65.21
+        ]
+      },
+      "cng_deltas_ms": [
+        -4.103,
+        6.541,
+        10.137,
+        0.35,
+        2.167,
+        1.965
+      ]
+    },
+    "960x540": {
+      "unchanged": {
+        "wall": {
+          "median_ms": 0.623,
+          "p95_ms": 0.649
+        },
+        "process_cpu": {
+          "median_ms": 0.0,
+          "p95_ms": 15.625
+        },
+        "medians_ms": [
+          0.618,
+          0.622,
+          0.619,
+          0.622,
+          0.642,
+          0.621
+        ]
+      },
+      "offline": {
+        "wall": {
+          "median_ms": 3.806,
+          "p95_ms": 6.221
+        },
+        "process_cpu": {
+          "median_ms": 0.0,
+          "p95_ms": 15.625
+        },
+        "medians_ms": [
+          3.522,
+          5.11,
+          3.787,
+          6.074,
+          3.534,
+          3.794
+        ]
+      },
+      "cng": {
+        "wall": {
+          "median_ms": 0.637,
+          "p95_ms": 0.694
+        },
+        "process_cpu": {
+          "median_ms": 0.0,
+          "p95_ms": 15.625
+        },
+        "medians_ms": [
+          0.63,
+          0.645,
+          0.632,
+          0.651,
+          0.661,
+          0.628
+        ]
+      },
+      "cng_deltas_ms": [
+        0.012,
+        0.023,
+        0.013,
+        0.029,
+        0.019,
+        0.007
+      ]
+    },
+    "1920x1080": {
+      "unchanged": {
+        "wall": {
+          "median_ms": 2.518,
+          "p95_ms": 5.139
+        },
+        "process_cpu": {
+          "median_ms": 0.0,
+          "p95_ms": 15.625
+        },
+        "medians_ms": [
+          2.482,
+          2.503,
+          4.713,
+          2.672,
+          2.409,
+          2.57
+        ]
+      },
+      "offline": {
+        "wall": {
+          "median_ms": 14.718,
+          "p95_ms": 21.577
+        },
+        "process_cpu": {
+          "median_ms": 15.625,
+          "p95_ms": 15.625
+        },
+        "medians_ms": [
+          14.608,
+          15.903,
+          15.803,
+          14.946,
+          14.324,
+          14.678
+        ]
+      },
+      "cng": {
+        "wall": {
+          "median_ms": 2.537,
+          "p95_ms": 2.84
+        },
+        "process_cpu": {
+          "median_ms": 0.0,
+          "p95_ms": 15.625
+        },
+        "medians_ms": [
+          2.521,
+          2.635,
+          2.525,
+          2.532,
+          2.561,
+          2.495
+        ]
+      },
+      "cng_deltas_ms": [
+        0.039,
+        0.132,
+        -2.188,
+        -0.14,
+        0.152,
+        -0.075
+      ]
+    },
+    "3840x2160": {
+      "unchanged": {
+        "wall": {
+          "median_ms": 10.011,
+          "p95_ms": 13.354
+        },
+        "process_cpu": {
+          "median_ms": 15.625,
+          "p95_ms": 15.625
+        },
+        "medians_ms": [
+          10.06,
+          9.953,
+          9.967,
+          9.994,
+          10.057,
+          10.138
+        ]
+      },
+      "offline": {
+        "wall": {
+          "median_ms": 59.988,
+          "p95_ms": 72.096
+        },
+        "process_cpu": {
+          "median_ms": 62.5,
+          "p95_ms": 78.125
+        },
+        "medians_ms": [
+          62.492,
+          60.487,
+          61.148,
+          67.327,
+          58.405,
+          58.13
+        ]
+      },
+      "cng": {
+        "wall": {
+          "median_ms": 10.619,
+          "p95_ms": 13.964
+        },
+        "process_cpu": {
+          "median_ms": 15.625,
+          "p95_ms": 15.625
+        },
+        "medians_ms": [
+          9.976,
+          12.306,
+          11.834,
+          10.668,
+          10.287,
+          10.052
+        ]
+      },
+      "cng_deltas_ms": [
+        -0.084,
+        2.353,
+        1.867,
+        0.674,
+        0.23,
+        -0.086
+      ]
+    }
+  },
+  "raw_sha256": "1c7e09cfe3b312ccf512fc93f1533111ebc1de5951b0e5722160d66a32723bae",
+  "driver_sha256": "3928f0a529681b7d83018976933562f272de5f80b5e2bb494af02afac0fd1063",
+  "omit": [
+    "runtime/_ssl.pyd",
+    "runtime/_hashlib.pyd",
+    "runtime/libcrypto-3.dll",
+    "runtime/libssl-3.dll"
+  ],
+  "saved_bytes": 7657904,
+  "audit": {
+    "unchanged": {
+      "audit": {
+        "socket.__new__": 2,
+        "socket.bind": 1,
+        "socket.connect": 1
+      },
+      "hash": "_hashlib",
+      "modules": {
+        "ssl": true,
+        "_ssl": true,
+        "_hashlib": true,
+        "_sha2": false,
+        "socket": true
+      },
+      "loaded": {
+        "libssl-3.dll": true,
+        "libcrypto-3.dll": true,
+        "Qt6Network.dll": false
+      },
+      "verified": true,
+      "negative_rejected": true,
+      "bytes": 103046300
+    },
+    "offline": {
+      "audit": {
+        "socket.__new__": 2,
+        "socket.bind": 1,
+        "socket.connect": 1
+      },
+      "hash": "_sha2",
+      "modules": {
+        "ssl": false,
+        "_ssl": false,
+        "_hashlib": false,
+        "_sha2": true,
+        "socket": true
+      },
+      "loaded": {
+        "libssl-3.dll": false,
+        "libcrypto-3.dll": false,
+        "Qt6Network.dll": false
+      },
+      "verified": true,
+      "negative_rejected": true,
+      "bytes": 103046300
+    }
+  },
+  "notes": "Audit of the first two arms counted loopback bind and connect on the Python event loop and rejected any other socket destination. CNG diagnostic verified System32 provider location. An offline test cannot prove the absence of every network path."
+}

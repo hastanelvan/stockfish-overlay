@@ -1715,3 +1715,47 @@ test was skipped at the owner's request.
   the earlier six advisory pairs for each of the two old pip versions.
   The other 14 version pairs had no IDs. This scope excludes native
   checks. See [security](../SECURITY.md) for outstanding risks.
+
+## 27 December · Windows rc.5 and standalone SHA-256
+
+The [sealed comparison build](evidence/comparison-19260df.json) uses
+`19260df9654813a1d69d32303ac22d4bf5ed1d4e`. Every 210-file archive
+check matched. Each of five local CPython suites ran 548 tests, with
+547 passes and the single directory symlink privilege skip. The two
+archives and MSI reproduced byte for byte. The new launcher matched
+the projection and the other 265 runtime entries were unchanged.
+PowerShell 5.1 and 7.6 each rejected all eight negative controls.
+SDK validation covered 104 checks with zero errors, six ICE84 and
+304 ICE91 warnings. The installer was never run. Retain both builds
+for the next upgrade comparison. The 24-hour endurance test was
+skipped at the owner's request.
+
+The [OpenSSL advisory](../SECURITY.md#openssl-in-the-embedded-python-distribution)
+led to a narrower runtime. Independent inspection confirmed that
+each of the four files has a separate MSI component. No native
+import required the removed libraries. The diagnostic passed on both
+copies and observed a local socket pair. No affected DTLS or certificate
+handling was demonstrated. The unmodified archive and license files
+remain available as upstream evidence.
+
+A [timing trial](benchmarks.md#engine-file-and-frame-verification)
+showed that simply removing OpenSSL made verification much slower.
+A Qt pilot rejected a memoryview. Its byte-copy variant was slower
+still. Both logs survive as `tls-qt-pilot-01` and `tls-qt-pilot-02`.
+Use the Windows SHA-256 provider in the standalone layout. The engine
+continues checking its pin on each new launch. The locator still hashes
+all image bytes. The new MSI check rejects a diagnostic without the
+expected provider. The self-test checks its system location and the
+absence of the four optional files. Two independent reviews covered
+component ownership, native signatures, lifetimes and concurrent calls.
+
+The selection test failed in four subcases on rc.5. The receipt test
+then exposed two missing provider checks. The first corrected suite
+passed 80 tests each on 3.11 and 3.15. The lifecycle reviewer also found
+a difference with a positioned in-memory stream. The caller opens a
+real file at the start. Sharing bounded reads across both providers
+ensures agreement at other offsets too. The new case failed before the
+change and both follow-up suites passed 29 each. See `offline-selection-before-01`,
+`digest-msi-before-01`, `digest-source-*`, `digest-offset-*` and
+`digest-dry-02`. This last prototype exercised the embedded interpreter,
+native entry and invalid option. It is excluded from release artifacts.

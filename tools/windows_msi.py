@@ -101,6 +101,7 @@ def read_build(build: Path):
         or report['engine'] != files['engine/stockfish.exe']
         or report['diagnostic']['child_exit'] != 0
         or report['diagnostic']['app_local_crt'] != 6
+        or report['diagnostic'].get('sha256_provider') != 'Windows CNG'
     ):
         raise ValueError('The reviewed inventory and payload disagree.')
     return payload, report, files

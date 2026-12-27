@@ -122,6 +122,11 @@ class RuntimeTests(unittest.TestCase):
             ('python-', 'pythonw.exe', 'runtime/pythonw.exe'),
             ('python-', 'python315._pth', None),
             ('python-', 'Scripts/pip.exe', None),
+            ('python-', '_ssl.pyd', None),
+            ('python-', '_hashlib.pyd', None),
+            ('python-', 'libssl-3.dll', None),
+            ('python-', 'libcrypto-3.dll', None),
+            ('python-', '_socket.pyd', 'runtime/_socket.pyd'),
             # Reference wheels must never replace a reviewed source build.
             ('pyside6_', 'PySide6/Qt6Core.dll', None),
             ('pyside6_', 'PySide6/Qt6Network.dll', None),

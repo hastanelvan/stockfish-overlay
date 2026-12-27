@@ -241,3 +241,20 @@ remain in process memory. It writes no capture file. Full scans are asynchronous
 so the status is sampled and a changed source may take a polling interval to detect.
 Display permissions, system scaling, other windows and human interpretation of
 hidden state still require independent review.
+
+## File and frame checks
+
+`content_digest.py` uses SHA-256 for two distinct purposes. The engine
+worker reads the pinned engine in 256 KiB blocks and compares it
+with the expected digest before launch. The locator checks every byte
+of the contiguous frame along with shape, type and prior region before
+reusing a detection. Any native error aborts the operation. An incomplete
+file check cannot start a new engine. A failed lookup cannot return
+an earlier frame's cached result.
+
+Source runs use `hashlib`. The standalone layout uses
+[Windows CNG](https://learn.microsoft.com/en-us/windows/win32/seccng/cng-algorithm-pseudo-handles)
+with a fresh hash handle on each call. Read-only frames and frames above
+the Windows length limit use Python's built-in SHA-256. Keeping these
+decisions in one helper lets the engine stay independent of image tools.
+See the [provider measurements](benchmarks.md#engine-file-and-frame-verification).

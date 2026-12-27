@@ -40,6 +40,24 @@ def check_loaded_libraries():
     filename = kernel.GetModuleFileNameW
     filename.argtypes = (wintypes.HMODULE, wintypes.LPWSTR, wintypes.DWORD)
     filename.restype = wintypes.DWORD
+    system = kernel.GetSystemDirectoryW
+    system.argtypes = (wintypes.LPWSTR, wintypes.UINT)
+    system.restype = wintypes.UINT
+
+    def verify(name, folder):
+        module = module_for(name)
+        path = ctypes.create_unicode_buffer(32768)
+        count = filename(module, path, len(path)) if module else 0
+        if not 0 < count < len(path) or Path(path.value).resolve() != folder / name:
+            raise RuntimeError(f'Missing or unexpected runtime library: {name}')
+
+    directory = ctypes.create_unicode_buffer(32768)
+    if not 0 < system(directory, len(directory)) < len(directory):
+        raise RuntimeError('Cannot verify the Windows system directory.')
+    verify('bcrypt.dll', Path(directory.value).resolve())
+    for name in ('_ssl.pyd', '_hashlib.pyd', 'libcrypto-3.dll', 'libssl-3.dll'):
+        if module_for(name) or (RUNTIME / name).exists():
+            raise RuntimeError(f'Unexpected optional runtime library: {name}')
     names = (
         'concrt140.dll',
         'msvcp140.dll',
@@ -49,11 +67,7 @@ def check_loaded_libraries():
         'vcruntime140_1.dll',
     )
     for name in names:
-        module = module_for(name)
-        path = ctypes.create_unicode_buffer(32768)
-        count = filename(module, path, len(path)) if module else 0
-        if not 0 < count < len(path) or Path(path.value).resolve() != RUNTIME / name:
-            raise RuntimeError(f'Expected an app-local runtime library: {name}')
+        verify(name, RUNTIME)
     return len(names)
 
 
@@ -71,6 +85,7 @@ def self_test():
 
     import app as manual
     import auto_app as tracking
+    import content_digest
     from board_view import BoardView
     from preferences import Options
     from release_info import VERSION, bundled_engine
@@ -80,6 +95,8 @@ def self_test():
     from study_import import recognize_file
 
     qt = QApplication([])
+    if content_digest.provider() != 'Windows CNG':
+        raise RuntimeError('Unexpected SHA-256 provider for this Windows package.')
     if qt.platformName() != 'offscreen' or not manual.MainWindow or not tracking.AutoWindow:
         raise RuntimeError('Offscreen UI unavailable.')
     qt.setQuitOnLastWindowClosed(False)
@@ -139,6 +156,7 @@ def self_test():
                 numpy=numpy.__version__,
                 vision=cv2.__version__,
                 engine=child.id.get('name'),
+                sha256_provider=content_digest.provider(),
                 candidates=len(snapshot.lines),
                 depth=snapshot.lines[0].depth,
                 image='black-bottom',

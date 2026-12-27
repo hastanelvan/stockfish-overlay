@@ -6,9 +6,10 @@ an engine in a game that prohibits assistance. Publication, signing and hosted t
 push need a separate owner decision. [Current evidence and blockers](docs/development-status.md)
 determine release readiness.
 
-**Current milestone · qualify private rc.5.**
-Keep [rc.4 on hold](docs/evidence/hold-aef8c8e.json). All three review
-findings now have regression tests. Check the new sealed build against
+**Current milestone · qualify a smaller Windows build.**
+Keep [rc.5 for comparison](docs/evidence/comparison-19260df.json).
+Confirm the [Windows SHA-256 changes](docs/evidence/digest-comparison.json)
+and removal of the four optional native files. Check the sealed build against
 the [paired recordings](docs/evidence/sequence-check-c925eae.json),
 verify the embedded engine and inspect visual output. Physical Windows desktop,
 installer lifecycle, security and redistribution checks remain open.

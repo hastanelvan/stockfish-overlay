@@ -14,14 +14,19 @@ VERSION = '1.0.0-rc.5'
 ENGINE_DIGEST = '45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0'
 
 
-def bundled_engine() -> EngineBinary | None:
-    from engine import EngineBinary
-
+def bundled_root() -> Path | None:
     application = Path(__file__).resolve().parent
     runtime = Path(sys.executable).resolve().parent
     if application.name == 'app' and runtime == application.parent / 'runtime':
-        return EngineBinary(application.parent / 'engine' / 'stockfish.exe', ENGINE_DIGEST)
+        return application.parent
     return None
+
+
+def bundled_engine() -> EngineBinary | None:
+    from engine import EngineBinary
+
+    root = bundled_root()
+    return None if root is None else EngineBinary(root / 'engine' / 'stockfish.exe', ENGINE_DIGEST)
 
 
 def selected_engine(path: str | Path) -> EngineBinary:

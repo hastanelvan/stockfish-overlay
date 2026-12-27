@@ -94,6 +94,30 @@ which can accept a private build with a local suffix. Neither the plan
 nor import checks can certify file integrity in an existing environment.
 The standalone runtime omits pip.
 
+### OpenSSL in the embedded Python distribution
+
+The Windows CPython 3.15.3 archive identifies OpenSSL 3.5.10. The
+[22 December advisory](https://openssl-library.org/news/secadv/20261222.txt)
+covers DTLS message handling (CVE-2026-95690) and certificate validation
+with a callback that accepts verification errors (CVE-2026-120664).
+We found no use of those features in this offline application. The
+[rc.5 comparison](docs/evidence/digest-comparison.json) confirmed both
+OpenSSL DLLs were loaded during its offscreen self-test.
+
+The new standalone recipe omits `_ssl.pyd`, `_hashlib.pyd`,
+`libssl-3.dll` and `libcrypto-3.dll`. It uses Windows for SHA-256 with
+[Python's built-in implementation](https://docs.python.org/3.15/library/hashlib.html)
+available for read-only frames. The self-test checks that the Windows
+provider comes from the system directory and the four omitted modules
+are absent. Always extract to a new folder. Leftover files in an older
+folder can still be imported.
+
+The original CPython inventory covers more files than this runtime.
+Python sockets remain available for the local event loop. The change
+does not sandbox third-party engines or change Python source setup,
+the build downloader or an installed system Python. Keep these separate
+environments serviced.
+
 ### Qt font advisory and native release checks
 
 The Python advisory scan does not cover all native components.

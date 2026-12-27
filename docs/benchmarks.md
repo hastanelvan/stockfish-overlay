@@ -799,6 +799,44 @@ A separate comparison checked all 1,267,200 scores and the brightness
 vectors byte for byte on 25 template banks and 66 boards or generated
 feature arrays. Repeating this check after the guard preserved every value.
 
+## Engine file and frame verification
+
+The [paired test](evidence/digest-comparison.json) compared three
+private Windows builds based on `19260df`. A used the original
+CPython distribution selected for rc.5. B dropped the four optional
+OpenSSL files. C used that smaller set and the Windows CNG changes.
+The source and runtime digests in the record distinguish the prototypes
+from the later sealed build. These tests covered engine file checks
+and warm locator cache hits. They exclude process launch, chess search,
+display capture and a cold board search.
+
+| Operation | A median / p95 ms | B median / p95 ms | C median / p95 ms |
+| --- | ---: | ---: | ---: |
+| Verify 103,046,300-byte engine | 60.61 / 73.59 | 265.62 / 351.17 | 66.45 / 75.65 |
+| 960 × 540 | 0.62 / 0.65 | 3.81 / 6.22 | 0.64 / 0.69 |
+| 1920 × 1080 | 2.52 / 5.14 | 14.72 / 21.58 | 2.54 / 2.84 |
+| 3840 × 2160 | 10.01 / 13.35 | 59.99 / 72.10 | 10.62 / 13.96 |
+
+Use Windows 11 x64 on the i9-13900HX, embedded Python 3.15.3, and
+the packaged Stockfish 19 file. Run each arm in a new offscreen
+process in each of the six possible orders. Call the verified engine's
+`command()` and compare the returned path with the resolved path.
+Warm once. Construct contiguous BGR frames filled with (24, 36, 40).
+Center a board whose squares measure one tenth the frame height.
+Alternate (212, 227, 238) and (123, 173, 98) starting with the first
+color at top left. Call `find` on each frame, reuse the returned region
+twice, then time six lookups per process and frame. All 36 samples
+per operation and arm used the same inputs. Cache hits had to return the
+same object without ambiguity. The test retained raw wall and process
+CPU times in `digest-cost-01`. Four periodic workloads on earlier
+revisions were active. Process CPU measurements have coarse resolution.
+
+We chose C to remove the four files while limiting the slowdown seen in
+B. The removed files total 7,657,904 bytes before compression. Compared
+with A, the median of the six paired differences in engine verification
+was +2.07 ms. At 4K it was +0.45 ms per lookup. These figures do not
+demonstrate an improvement in total startup time.
+
 ## Full-frame board search
 
 [The reviewed search](evidence/locator-paired-reviewed.json) uses a
