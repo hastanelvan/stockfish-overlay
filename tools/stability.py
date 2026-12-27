@@ -19,14 +19,14 @@ import chess
 import cv2
 import numpy as np
 import psutil
-from PySide6.QtCore import QEventLoop, QSettings, QTimer
+from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtWidgets import QApplication
 from test_tracker import render_svg
 
 from auto_app import AutoWindow
 from board_locator import configure_vision
 from tools.benchmark import machine, resources
-from tools.stability_clock import StabilityClock, engine_child
+from tools.stability_clock import EventPump, StabilityClock, engine_child
 
 
 class SyntheticWindow(AutoWindow):
@@ -49,50 +49,37 @@ def check(condition, reason):
         raise RuntimeError(reason)
 
 
-def pump(ms):
-    loop = QEventLoop()
-    QTimer.singleShot(ms, loop.quit)
-    loop.exec()
-
-
-def wait_for(condition, label, timeout=15):
-    end = time.monotonic() + timeout
-    while not condition():
-        check(time.monotonic() < end, f'Timed out during {label}')
-        pump(30)
-
-
-def check_position(window, board, flip):
+def check_position(window, board, flip, events):
     def ready():
         return (window.last_analyzed_fen == board.fen() and window.last_capture_ok
                 and window.tracker is not None and window.tracker.black_bottom == flip
                 and window.overlay.isVisible())
 
-    wait_for(ready, board.fen())
+    events.wait_for(ready, board.fen())
     check(window.tracker.board.move_stack == board.move_stack, 'Move stack mismatch')
     check(1 <= len(window.overlay.moves) <= 3, 'Missing candidates')
     for uci in window.overlay.moves:
         check(chess.Move.from_uci(uci) in board.legal_moves, 'Illegal candidate')
 
 
-def play(window, index):
+def play(window, index, events):
     flip = bool(index % 2)
     board = chess.Board()
     window.show_board(board, flip)
     window.start_tracking()
-    check_position(window, board, flip)
+    check_position(window, board, flip, events)
     engine = window.engine_session.engine
     for san in ('e4', 'c5', 'Nf3'):
         board.push_san(san)
         window.show_board(board, flip)
-        check_position(window, board, flip)
+        check_position(window, board, flip, events)
     history = window.history.text
     check(history == '1. e4 c5 2. Nf3', 'Unexpected history')
     window.show_board(None, flip)
-    wait_for(lambda: not window.board_visible, 'obstruction')
+    events.wait_for(lambda: not window.board_visible, 'obstruction')
     check(not window.overlay.moves and not window.last_analyzed_fen, 'Stale analysis on occlusion')
     window.show_board(board, not flip, moved=True)
-    check_position(window, board, not flip)
+    check_position(window, board, not flip, events)
     check(window.history.text == history, 'History changed on recovery')
     check(window.history.path.read_text(encoding='utf-8').strip() == history, 'Saved history mismatch')
     check(window.engine_session.engine is engine, 'Unexpected replacement engine')
@@ -105,6 +92,7 @@ def run(args, *, versions=None):
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)
     check(app.platformName() == 'offscreen', 'Offscreen platform required')
+    events = EventPump()
     home = args.output.resolve()
     home.mkdir()
     log = (home / 'measurements.jsonl').open('x', encoding='utf-8', buffering=1)
@@ -149,22 +137,24 @@ def run(args, *, versions=None):
     try:
         while time.monotonic() - start < args.seconds:
             tick = time.monotonic()
-            engine = play(window, cycles)
+            engine = play(window, cycles, events)
             # Leave automatic capture and periodic localization running between moves.
             remaining = min(tick + args.interval, start + args.seconds) - time.monotonic()
             if remaining > 0:
-                pump(round(remaining * 1000))
+                events.wait_ms(round(remaining * 1000))
             clock.verify()
             check(not errors, f'Unhandled Qt errors {errors!r}')
             check(window.engine_session.engine is engine, 'Engine changed while idle')
             check(window.last_capture_ok and window.overlay.moves, 'Lost verified board')
             child = engine_child(psutil.Process(), engine)
             cpu = child.cpu_times()
-            record('active', cycle=cycles + 1, observed_child=child, engine_rss=child.memory_info().rss,
+            memory = child.memory_info()
+            record('active', cycle=cycles + 1, observed_child=child, engine_rss=memory.rss,
+                   engine_private=getattr(memory, 'private', None),
                    engine_cpu_s=cpu.user + cpu.system, engine_threads=child.num_threads())
             window.stop_tracking()
-            wait_for(lambda: window.engine_session.engine is None and not window.detect_worker,
-                     'engine retirement')
+            events.wait_for(lambda: window.engine_session.engine is None and not window.detect_worker,
+                            'engine retirement')
             check(engine.returncode.result(timeout=3) == 0, 'Engine exit error')
             app.processEvents()
             check(not psutil.Process().children(), 'Remaining owned child at stop')
@@ -176,7 +166,7 @@ def run(args, *, versions=None):
         raise
     finally:
         if not window.close():
-            wait_for(window.close, 'window shutdown')
+            events.wait_for(window.close, 'window shutdown')
         app.processEvents()
         heartbeat.stop()
         clock.sample()

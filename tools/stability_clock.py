@@ -14,6 +14,42 @@ def engine_child(parent, engine):
     return children[0]
 
 
+class EventPump:
+    """Process offscreen Qt events without creating a signal connection per wait."""
+
+    def __init__(self):
+        from PySide6.QtCore import QEventLoop, Qt, QTimer
+
+        self.loop = QEventLoop()
+        self.timer = QTimer(self.loop)
+        self.timer.setSingleShot(True)
+        self.timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self.timer.timeout.connect(self.loop.quit)
+
+    def wait_ms(self, milliseconds: int) -> None:
+        if self.loop.isRunning():
+            raise RuntimeError('Nested verification wait')
+        self.timer.start(max(1, milliseconds))
+        try:
+            if not self.timer.isActive():
+                raise RuntimeError('Could not start verification timer')
+            if self.loop.exec() or self.timer.isActive():
+                raise RuntimeError('Verification wait was interrupted')
+        finally:
+            self.timer.stop()
+
+    def wait_for(self, condition, label, timeout=15, *, poll_ms=30):
+        deadline = time.monotonic() + timeout
+        while True:
+            ready = condition()
+            remaining = deadline - time.monotonic()
+            if ready and remaining >= 0:
+                return
+            if remaining <= 0:
+                raise RuntimeError(f'Timed out during {label}')
+            self.wait_ms(min(poll_ms, max(1, round(remaining * 1000))))
+
+
 class StabilityClock:
     """A Qt timer samples without raising. Verify in the test driver, including after the last wait."""
 

@@ -119,6 +119,12 @@ sample the monotonic clock on the Qt event loop every two seconds. They
 record the largest gap and fail on any unobserved interval above 15 seconds,
 including a delayed final wake. This is a continuity check for the workload.
 It does not diagnose which process or host event caused a gap.
+Both workloads reuse a single timer and event loop for polling. Creating a
+new timed connection on each wait retained allocations in the test driver.
+Late observations, nested waits and premature timer exits invalidate a run.
+Compare private bytes and resident memory separately on Windows. Keep idle
+and active measurements and engine samples distinct. The release workload
+does not force garbage collection or enable allocation tracing.
 
 ```powershell
 $priorPath = $env:PYTHONPATH

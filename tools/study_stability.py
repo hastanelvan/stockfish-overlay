@@ -36,7 +36,7 @@ def run(args):
 
     require(APP.parent == Path(sys.executable).resolve().parent.parent, 'Unexpected application location')
     initialize(True)
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
 
     from preferences import Options
@@ -55,7 +55,7 @@ def run(args):
     # Load only the adjacent test helper. The isolated runtime omits the script directory.
     sys.path.append(str(Path(__file__).resolve().parent))
     try:
-        from stability_clock import StabilityClock, engine_child
+        from stability_clock import EventPump, StabilityClock, engine_child
     finally:
         sys.path.pop()
     parent = psutil.Process()
@@ -64,16 +64,8 @@ def run(args):
     home.mkdir()
     output = home / 'measurements.jsonl'
 
-    def pump(seconds):
-        event = QEventLoop()
-        QTimer.singleShot(max(1, round(seconds * 1000)), event.quit)
-        event.exec()
-
     def wait(test, label):
-        deadline = time.monotonic() + 40
-        while not test():
-            require(time.monotonic() < deadline, f'Timeout waiting for {label}')
-            pump(0.025)
+        events.wait_for(test, label, timeout=40, poll_ms=25)
 
     def resources(p):
         cpu = p.cpu_times()
@@ -118,6 +110,7 @@ def run(args):
     qt = QApplication([])
     require(qt.platformName() == 'offscreen', 'Unexpected Qt platform')
     qt.setQuitOnLastWindowClosed(False)
+    events = EventPump()
     qt.setApplicationName('Stockfish Overlay isolated verification')
     Options(depth=9, time_ms=1200, hash_mb=16).save(home / 'study-settings.json')
     study = open_study(APP / 'examples/italian-game.pgn')
@@ -181,7 +174,7 @@ def run(args):
             require(window.engine.snapshot is None and not window.ui.board.markers, 'Paused with markers')
             log('paused', cycle=cycles)
             while (remaining := scheduled - time.monotonic()) > 0:
-                pump(remaining)
+                events.wait_ms(round(remaining * 1000))
             clock.verify()
     except BaseException as error:
         clock.sample()

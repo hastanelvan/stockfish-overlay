@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 from tools import portable_stability
 from tools.benchmark import resources
 from tools.package_inputs import digest
-from tools.stability_clock import StabilityClock, engine_child
+from tools.stability_clock import EventPump, StabilityClock, engine_child
 from tools.windows_integrity import seal
 
 
@@ -64,12 +64,19 @@ class EngineObservationTests(unittest.TestCase):
         parent, engine = Mock(), Mock()
         engine.transport.get_pid.return_value = 120
         child = Mock(pid=120)
+        parent.memory_info.return_value = SimpleNamespace(rss=100, private=60)
         parent.children.side_effect = [[child], [child, Mock(pid=212)]]
         with patch.dict(sys.modules, psutil=Mock(Process=Mock(return_value=parent))):
             observed = engine_child(parent, engine)
-            self.assertEqual(resources(observed_children=(observed,))['children'], 1)
+            snapshot = resources(observed_children=(observed,))
+            self.assertEqual(snapshot['children'], 1)
+            self.assertEqual((snapshot['rss'], snapshot['private']), (100, 60))
+            parent.memory_info.assert_called_once_with()
             parent.children.assert_called_once_with()
-            self.assertEqual(resources()['children'], 2)
+            parent.memory_info.return_value = SimpleNamespace(rss=110)
+            subsequent = resources()
+            self.assertEqual(subsequent['children'], 2)
+            self.assertIsNone(subsequent['private'])
 
     def test_only_the_verified_child_is_returned_for_measurement(self):
         engine = Mock()
@@ -90,6 +97,60 @@ class EngineObservationTests(unittest.TestCase):
                 parent.children.return_value = [Mock(pid=pid) for pid in pids]
                 with self.assertRaisesRegex(RuntimeError, 'Unexpected child ownership'):
                     engine_child(parent, engine)
+
+
+class EventPumpTests(unittest.TestCase):
+    def setUp(self):
+        from PySide6.QtWidgets import QApplication
+
+        self.app = QApplication.instance() or QApplication([])
+        self.events = EventPump()
+
+    def test_repeated_waits_reuse_timer_without_late_callback(self):
+        from PySide6.QtCore import QTimer
+
+        timer = self.events.timer
+        fired = []
+        timer.timeout.connect(lambda: fired.append(len(fired)))
+        for i in range(8):
+            self.events.wait_for(lambda prior=i: len(fired) > prior, 'timer', poll_ms=1)
+            self.assertIs(self.events.timer, timer)
+            self.assertFalse(timer.isActive())
+            self.assertEqual(self.events.loop.findChildren(QTimer), [timer])
+        self.assertEqual(fired, list(range(8)))
+
+    def test_interrupted_wait_cancels_its_timer_and_rejects_recursion(self):
+        from PySide6.QtCore import QTimer
+
+        errors = []
+
+        def interrupt():
+            try:
+                self.events.wait_ms(1)
+            except RuntimeError as error:
+                errors.append(str(error))
+            self.events.loop.quit()
+
+        QTimer.singleShot(0, interrupt)
+        with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+            self.events.wait_ms(5000)
+        self.assertFalse(self.events.timer.isActive())
+        self.assertEqual(errors, ['Nested verification wait'])
+        self.events.wait_ms(1)
+
+    def test_unsatisfied_deadline_does_not_enter_event_loop(self):
+        with self.assertRaisesRegex(RuntimeError, 'Timed out during retirement'):
+            self.events.wait_for(lambda: False, 'retirement', timeout=0)
+        self.assertFalse(self.events.timer.isActive())
+
+    def test_ready_observation_after_deadline_is_not_success(self):
+        with (
+            patch('tools.stability_clock.time.monotonic', side_effect=[0, 1.99, 2.01]),
+            patch.object(self.events, 'wait_ms') as wait,
+            self.assertRaisesRegex(RuntimeError, 'Timed out during result'),
+        ):
+            self.events.wait_for(Mock(side_effect=[False, True]), 'result', timeout=2)
+        wait.assert_called_once_with(10)
 
 
 class StabilityClockTests(unittest.TestCase):

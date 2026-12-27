@@ -59,6 +59,7 @@ def resources(*, observed_children=None):
     mem = p.memory_info()
     return {
         'rss': mem.rss, 'peak_rss': getattr(mem, 'peak_wset', None),
+        'private': getattr(mem, 'private', None),
         'threads': p.num_threads(),
         'children': len(p.children() if observed_children is None else observed_children),
         'handles': p.num_handles() if sys.platform == 'win32' else None,
