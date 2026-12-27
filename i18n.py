@@ -324,6 +324,10 @@ TURKISH = {
     'The selected settings will be used when the board is found.': 'Tahta bulunduğunda seçtiğin ayarlarla okunacak.',
     'Waiting for the board to become visible.': 'Tahtanın görünür olması bekleniyor.',
     'Waiting to read again: {}': 'Yeniden okuma bekleniyor: {}',
+    'Position changed. Check the recording and enter the correction again.':
+        'Konum değişti. Kaydı kontrol et ve düzeltmeyi yeniden gir.',
+    'Settings changed during a retry. Check the position and enter the correction again.':
+        'Yeniden okuma sırasında ayarlar değişti. Konumu kontrol et ve düzeltmeyi yeniden gir.',
     'Select the Stockfish executable': 'Stockfish .exe dosyasını seç',
     'Executables (*.exe);;All files (*)': 'Exe (*.exe);;Tüm dosyalar (*)',
     'Piece theme reference image': 'Taş teması için örnek resim',

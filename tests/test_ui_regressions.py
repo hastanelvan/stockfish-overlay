@@ -125,8 +125,8 @@ class UiRegressionTests(unittest.TestCase):
         self.assertTrue(window.overlay.isVisible())
 
     def test_rereads_cannot_bridge_a_reset_without_observed_moves(self):
-        for manual in (True, False):
-            with self.subTest(manual=manual), TemporaryDirectory() as directory:
+        for manual, late_edit in ((True, False), (True, True), (False, False)):
+            with self.subTest(manual=manual, late_edit=late_edit), TemporaryDirectory() as directory:
                 settings = QSettings(str(Path(directory) / 'ui.ini'), QSettings.Format.IniFormat)
                 with patch('auto_app.QSettings', return_value=settings):
                     window = AutoWindow()
@@ -144,19 +144,35 @@ class UiRegressionTests(unittest.TestCase):
                     if manual:
                         # Request the reset during an interruption, then retry on return.
                         window.board_visible = False
+                        if not late_edit:
+                            window.castling.setText('KQkq')
                         window.resync_position()
                         self.assertTrue(window.resync_retry)
                         window.board_visible = True
                     else:
                         # Another board was read, but no moves on it were recorded.
                         window.read_position(render(chess.Board()))
-                    window.castling.setText('KQkq')
+                    if not manual or late_edit:
+                        window.castling.setText('KQkq')
                     with patch.object(window, '_screenshot', return_value=image):
                         if manual:
                             with patch.object(window, 'begin_detection'):
                                 window.tick()
+                            if late_edit:
+                                # Editing after submission must not itself reset
+                                # the clock or authorize play from the old game.
+                                self.assertTrue(window.correction_blocked)
+                                self.assertFalse(window.last_capture_ok)
+                                self.assertEqual(window.tracker.board.fullmove_number, 2)
+                                self.assertIsNone(window.history.last_position)
+                                self.assertEqual(window.history.path.read_text().strip(), '1. Nf3 Nf6')
+                                window.castling.setText('KQkq')
+                                window.resync_position()
                         else:
                             window.read_position(image)
+                    self.assertFalse(window.resync_retry)
+                    self.assertFalse(window.correction_blocked)
+                    self.assertEqual(window.tracker.board.fullmove_number, 1)
                     header = window.tracker.board.fen()
                     window.tracker.board.push_san('d4')
                     window.record_moves(1)

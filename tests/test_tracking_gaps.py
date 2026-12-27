@@ -107,6 +107,29 @@ class TrackingGapTests(unittest.TestCase):
         self.assertTrue(window.tracker.board.has_legal_en_passant())
         self.assertEqual(self.starts.call_count, requests + 1)
 
+    def test_unusable_first_capture_cannot_leave_settings_for_a_different_board(self):
+        window = self.window
+        window.stop_tracking()
+        window.resync_turn.setCurrentIndex(2)
+        window.castling.setText('-')
+        window.start_tracking()
+        window.timer.stop()
+        self.assertIs(window.resync_turn.currentData(), chess.BLACK)
+        # The detector returned a board twice, but it vanished before reading.
+        with patch('auto_app.BoardLocator.confidence', return_value=0.0):
+            self.offer_region()
+        self.assertIsNone(window.tracker)
+        self.assertFalse(window.board_visible)
+        self.assertIsNone(window.resync_turn.currentData())
+        self.assertFalse(window.castling.text())
+        self.board.push_san('e4')
+        self.board.push_san('e5')
+        calls = self.starts.call_count
+        self.relocalize()
+        self.sample(4)
+        self.assertEqual(self.starts.call_count, calls)
+        self.assertEqual(window.state, State.CONFIRM)
+
     def test_rewind_after_missed_timers_cannot_append_a_plausible_return_move(self):
         window = self.window
         for san in ('Nf3', 'Nf6', 'Ng1'):
@@ -195,6 +218,29 @@ class TrackingGapTests(unittest.TestCase):
         self.assertFalse(window.resync_retry)
         self.assertEqual(window.tracker.board.castling_rights, 0)
         self.assertEqual(window.worker.position.castling_rights, 0)
+
+    def test_gap_during_a_correction_cannot_reset_to_an_unseen_position(self):
+        window = self.window
+        original = window.tracker.board.fen()
+        requests = self.starts.call_count
+        window.resync_turn.setCurrentIndex(2)
+        window.castling.setText('-')
+        window.en_passant.setText('-')
+        self.now += 60
+        window.resync_position()
+        self.assertTrue(window.resync_retry)
+        self.board.push_san('e4')
+        self.board.push_san('e5')
+        self.relocalize()
+        self.sample(6)
+        self.assertEqual(window.tracker.board.fen(), original)
+        self.assertFalse(window.resync_retry)
+        self.assertIsNone(window.resync_turn.currentData())
+        self.assertFalse(window.castling.text())
+        self.assertFalse(window.en_passant.text())
+        self.assertFalse(window.last_capture_ok)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertEqual(self.starts.call_count, requests)
 
     def test_delayed_observation_cannot_restore_previous_overlay(self):
         window = self.window

@@ -813,7 +813,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.window.history.text, '1. Nf3 Nf6')
         return board, frames
 
-    def test_reread_cannot_replace_a_tracker_when_a_known_piece_is_obscured(self):
+    def blocked_reread(self, *, turn_index=2):
         board = chess.Board('5kr1/ppp3pp/P2p3n/2P1r1b1/b4P2/PQ5N/3PP1BP/RNBK2R1 w - - 3 29')
         window = self.window
         opening = tile_board(board, 'cburnett', False, 'slate', 213)
@@ -826,19 +826,149 @@ class RecoveryTests(unittest.TestCase):
         self.feed(blocked, 2)
         self.assertFalse(window.last_capture_ok)
         prior = tracker.board.fen()
-        window.resync_turn.setCurrentIndex(2)
+        window.resync_turn.setCurrentIndex(turn_index)
         with patch.object(window, '_screenshot', return_value=blocked):
             window.resync_position()
         self.assertIs(window.tracker, tracker)
         self.assertTrue(window.resync_retry)
         self.assertEqual(tracker.board.fen(), prior)
         self.assertFalse(window.overlay.moves)
+        return tracker, board, image
+
+    def test_reread_cannot_replace_a_tracker_when_a_known_piece_is_obscured(self):
+        tracker, board, image = self.blocked_reread()
+        window = self.window
         with patch.object(window, '_screenshot', return_value=image):
             window.resync_position()
         self.assertIs(window.tracker, tracker)
         self.assertFalse(window.resync_retry)
         self.assertEqual(tracker.board.board_fen(), board.board_fen())
         self.assertEqual(tracker.board.turn, board.turn)
+
+    def test_retry_answers_cannot_cross_an_unseen_move(self):
+        tracker, board, _ = self.blocked_reread()
+        window = self.window
+        window.only_bottom.setChecked(False)
+        prior = tracker.board.fen()
+        history, calls = window.history.text, self.start.call_count
+        board.push_uci('f8e8')
+        next_image = tile_board(board, 'cburnett', False, 'slate', 213)
+        self.feed(next_image, 4)
+        self.assertEqual(self.start.call_count, calls)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertIsNone(window.resync_turn.currentData())
+        self.assertFalse(window.resync_retry)
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.overlay.moves)
+        self.assertEqual(window.tracker.board.fen(), prior)
+        self.assertEqual(window.history.text, history)
+        self.assertIn('position changed', window.status.text().lower())
+        window.language.toggle_button.click()
+        self.assertIn('konum değişti', window.status.text().lower())
+        # A new explicit read can start a new section on the current diagram.
+        window.resync_turn.setCurrentIndex(1)
+        with patch.object(window, '_screenshot', return_value=next_image):
+            window.resync_position()
+        self.feed(next_image, 3)
+        self.assertEqual(self.start.call_count, calls + 1)
+        self.assertEqual(window.worker.position.turn, chess.WHITE)
+        self.assertEqual(window.tracker.board.board_fen(), board.board_fen())
+
+    def test_automatic_retry_on_same_cleared_diagram_keeps_explicit_answer(self):
+        tracker, board, image = self.blocked_reread()
+        window = self.window
+        self.feed(image, 3)
+        self.assertIs(window.tracker, tracker)
+        self.assertFalse(window.resync_retry)
+        self.assertFalse(tracker.turn_assumed)
+        self.assertEqual(tracker.board.turn, chess.BLACK)
+        self.assertEqual(tracker.board.board_fen(), board.board_fen())
+        self.assertTrue(window.last_capture_ok)
+
+    def test_retry_checks_the_only_frame_captured_in_this_tick(self):
+        tracker, board, image = self.blocked_reread()
+        window = self.window
+        window.last_detection = time.monotonic()
+        with patch.object(window, '_screenshot', return_value=image) as capture:
+            window.tick()
+        capture.assert_called_once()
+        self.assertFalse(window.resync_retry)
+        self.assertEqual(tracker.board.board_fen(), board.board_fen())
+
+    def test_stopping_a_blocked_reread_drops_its_answer(self):
+        self.blocked_reread()
+        self.window.stop_tracking()
+        self.assertIsNone(self.window.resync_turn.currentData())
+        self.assertFalse(self.window.resync_retry)
+
+    def test_unsent_turn_edit_cannot_be_applied_by_a_blank_retry(self):
+        tracker, board, _ = self.blocked_reread(turn_index=0)
+        window = self.window
+        window.only_bottom.setChecked(False)
+        prior = tracker.board.fen()
+        calls = self.start.call_count
+        window.resync_turn.setCurrentIndex(2)
+        board.push_uci('f8e8')
+        self.feed(tile_board(board, 'cburnett', False, 'slate', 213), 4)
+        self.assertEqual(self.start.call_count, calls)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.last_capture_ok)
+        self.assertEqual(tracker.board.fen(), prior)
+
+    def test_automatic_retry_after_missing_capture_cannot_consume_a_late_edit(self):
+        board = chess.Board('5kr1/ppp3pp/P2p3n/2P1r1b1/b4P2/PQ5N/3PP1BP/RNBK2R1 w - - 3 29')
+        image = tile_board(board, 'cburnett', False, 'slate', 213)
+        window = self.window
+        window.only_bottom.setChecked(False)
+        window.tracker = tracker = BoardTracker(image, False, turn=board.turn)
+        prior = tracker.board.fen()
+        calls = self.start.call_count
+        with patch.object(window, '_screenshot', side_effect=CalibrationError('Interrupted')):
+            window.resync_position()
+        self.assertTrue(window.resync_retry)
+        window.resync_turn.setCurrentIndex(2)
+        self.feed(image, 4)
+        self.assertEqual(self.start.call_count, calls)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.resync_retry)
+        self.assertIsNone(window.resync_turn.currentData())
+        self.assertEqual(tracker.board.fen(), prior)
+
+    def test_initial_detection_does_not_carry_the_turn_across_an_unreadable_frame(self):
+        window = self.window
+        window.stop_tracking()
+        window.engine.setText(__file__)
+        window.only_bottom.setChecked(False)
+        window.resync_turn.setCurrentIndex(2)
+        window.start_tracking()
+        window.timer.stop()
+        self.assertIs(window.resync_turn.currentData(), chess.BLACK)
+        window.auto_orientation.setChecked(False)
+        board = chess.Board('5kr1/ppp3pp/P2p3n/2P1r1b1/b4P2/PQ5N/3PP1BP/RNBK2R1 w - - 3 29')
+        board.push_uci('f4f5')
+        blocked = tile_board(board, 'cburnett', False, 'slate', 213)
+        cv2.rectangle(blocked, (34, 186), (47, 199), (236, 19, 26), -1)
+        screen = window.selected_display
+        geometry = screen.geometry()
+        window.detect_geometry = (geometry, geometry.width(), geometry.height(), screen.devicePixelRatio())
+        region = BoardRegion(0, 0, 213)
+
+        def offer(image):
+            with patch.object(window, '_screenshot', return_value=image):
+                for _ in range(2):
+                    window.detection_done(region, window.locator_generation)
+
+        calls = self.start.call_count
+        offer(blocked)
+        self.assertIsNone(window.tracker)
+        board.push_uci('f8e8')
+        image = tile_board(board, 'cburnett', False, 'slate', 213)
+        offer(image)
+        self.feed(image, 3)
+        self.assertEqual(self.start.call_count, calls)
+        self.assertIsNone(window.resync_turn.currentData())
+        self.assertEqual(window.state, State.CONFIRM)
 
     def test_fading_last_move_cannot_retry_a_conflicting_correction(self):
         window = self.window

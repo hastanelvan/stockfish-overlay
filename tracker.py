@@ -1049,6 +1049,11 @@ class BoardTracker:
         self.last_candidate = None
         return board.copy()
 
+    def correction_key(self, image):
+        """Identify the target of an interrupted reread, without accepting it."""
+        symbols, _ = self._classify(self.features(image), image)
+        return self.black_bottom, self.auto_orientation, symbols, self._marks(image)
+
     def matches_diagram(self, image):
         """Are pending user corrections still for these same visible pieces?"""
         try:

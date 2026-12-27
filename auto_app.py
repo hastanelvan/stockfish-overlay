@@ -66,7 +66,9 @@ class AutoWindow(QMainWindow):
         self.running = False
         self.resync_retry = False
         self.corrections_pending = False
-        self.correction_blocked = False
+        self.retry_target = None
+        self.retry_answers = None
+        self.correction_blocked = None
         self.board_visible = False
         self.region = None
         self.candidate_region = None
@@ -421,34 +423,82 @@ class AutoWindow(QMainWindow):
         self.castling.clear()
         self.en_passant.clear()
         self.corrections_pending = False
+        self.retry_target = None
+        self.retry_answers = None
 
-    def read_position(self, image):
+    def correction_values(self):
+        return (self.resync_turn.currentData(), self.castling.text().strip() or None,
+                self.en_passant.text().strip().lower() or None)
+
+    def discard_initial_answers(self):
+        # An unsuccessful first capture has no established diagram identity.
+        # Do not consume preselected values or later edits on another board.
+        self.clear_corrections()
+        self.retry_answers = self.correction_values()
+
+    def remember_retry(self, image=None):
+        """Bind an unanswered correction to one diagram. Never retain the capture."""
+        if self.tracker is None:
+            if self.board_visible:
+                self.discard_initial_answers()
+            return
+        if self.corrections_pending or self.retry_target is not None:
+            return
+        if image is not None:
+            try:
+                # Only a veto. A match must still pass the full obstruction
+                # checks before any correction can change the position.
+                self.retry_target = self.tracker.correction_key(image)
+                return
+            except CalibrationError:
+                pass
+        # During a capture gap only the last verified layout can be checked.
+        self.corrections_pending = True
+
+    def block_correction(self, message):
+        self.clear_corrections()
+        self.resync_retry = False
+        self.correction_blocked = message
+        self.recovery_panel.setChecked(True)
+        self.last_capture_ok = False
+        self.invalidate_analysis()
+        self.show_correction_conflict()
+
+    def read_position(self, image, *, automatic=False):
+        if automatic and self.retry_answers is not None and self.correction_values() != self.retry_answers:
+            self.block_correction('Settings changed during a retry. Check the position and enter the correction again.')
+            return
         try:
             self._read_position(image)
         except LastMoveConflict:
             # Retrying against a later unmarked frame could silently accept
             # the very correction that the trusted source just ruled out.
-            self.clear_corrections()
-            self.resync_retry = False
-            self.correction_blocked = True
-            self.recovery_panel.setChecked(True)
-            self.last_capture_ok = False
             if self.tracker:
                 self.tracker.reject_marks()
-            self.invalidate_analysis()
-            self.show_correction_conflict()
+            self.block_correction(
+                'The correction conflicts with trusted last-move marks. Check the recording and read again.')
+        finally:
+            if self.tracker is None:
+                self.discard_initial_answers()
 
     def show_correction_conflict(self):
         self.set_state(State.CONFIRM)
-        self.language.bind(self.status.setText,
-                           'The correction conflicts with trusted last-move marks. Check the recording and read again.')
+        self.language.bind(self.status.setText, self.correction_blocked)
 
     def _read_position(self, image):
-        if self.corrections_pending and (self.tracker is None or not self.tracker.matches_diagram(image)):
+        changed = False
+        if self.retry_target is not None:
+            changed = self.tracker is None or self.tracker.correction_key(image) != self.retry_target
+        elif self.corrections_pending:
+            changed = self.tracker is None or not self.tracker.matches_diagram(image)
+        if changed and self.resync_retry:
+            if self.tracker:
+                self.tracker.interrupt()
+            self.block_correction('Position changed. Check the recording and enter the correction again.')
+            return
+        if changed:
             self.clear_corrections()
-        turn = self.resync_turn.currentData()
-        rights = self.castling.text().strip() or None
-        ep = self.en_passant.text().strip().lower() or None
+        turn, rights, ep = self.correction_values()
         tracker = self.tracker
         if tracker is not None:
             try:
@@ -457,6 +507,9 @@ class AutoWindow(QMainWindow):
                 raise
             except CalibrationError:
                 # The user may have switched to a different piece set.
+                # Never reinterpret answers bound to the previous set.
+                if self.retry_target is not None:
+                    raise
                 tracker = None
         if tracker is None:
             orientation = None if self.auto_orientation.isChecked() else self.black_bottom.isChecked()
@@ -478,6 +531,8 @@ class AutoWindow(QMainWindow):
                                    'Unknown pieces. Choose a separate image of this set in the standard starting position.')
                 return
             self.tracker = candidate
+        self.retry_target = None
+        self.retry_answers = None
         if self.resync_retry or not self.history.matches_position(self.tracker.board):
             # Even a section with no moves can interrupt the preceding game.
             self.history.last_position = None
@@ -496,25 +551,43 @@ class AutoWindow(QMainWindow):
 
     def resync_position(self):
         if self.running:
-            self.correction_blocked = False
+            self.correction_blocked = None
             self.resync_retry = True
-            # Keep the requested turn and rights until a fresh read succeeds.
+            # Snapshot even blank answers before capture. Automatic retries
+            # cannot submit later edits, including after a missing frame.
+            self.retry_answers = self.correction_values()
+            # Requesting a reset ends continuity even when capture fails.
+            # Keep the saved section and the last verified position intact.
+            self.history.last_position = None
             if self.expire_capture_gap():
+                self.remember_retry()
                 return
             self.last_capture_ok = False
             self.invalidate_analysis()
         if not self.running or not self.board_visible:
+            if self.running:
+                self.remember_retry()
             self.language.bind(self.status.setText, 'The selected settings will be used when the board is found.')
             return
+        self.try_reread()
+
+    def try_reread(self, validated_frame=None):
+        """Use the frame that passed the current visibility check, including on automatic retry."""
+        automatic = validated_frame is not None
         try:
-            image = self._screenshot()
-            if self.expire_capture_gap():
-                return
-            if BoardLocator.confidence(image) < .88:
-                raise CalibrationError('Waiting for the board to become visible.')
-            self.read_position(image)
+            if validated_frame is None:
+                image = self._screenshot()
+                if self.expire_capture_gap():
+                    return
+                if BoardLocator.confidence(image) < .88:
+                    raise CalibrationError('Waiting for the board to become visible.')
+                validated_frame = image
+            self.read_position(validated_frame, automatic=automatic)
         except (CalibrationError, ValueError) as exc:
             self.language.bind(self.status.setText, Message('Waiting to read again: {}', exc))
+        finally:
+            if self.resync_retry:
+                self.remember_retry(validated_frame)
 
     def browse_engine(self):
         saved = self.settings.value('engine', '')
@@ -656,6 +729,8 @@ class AutoWindow(QMainWindow):
 
     def suspend_tracking(self):
         """Keep the verified chess state, discard transient visual and engine evidence."""
+        if self.tracker is None and self.board_visible:
+            self.discard_initial_answers()
         self.board_visible = self.last_capture_ok = False
         self.accepted_display = None
         self.revalidating = 2
@@ -733,7 +808,7 @@ class AutoWindow(QMainWindow):
             if self.correction_blocked:
                 self.show_correction_conflict()
             elif self.tracker is None:
-                self.read_position(image)
+                self.read_position(image, automatic=True)
             elif moved:
                 self.language.bind(self.status.setText, 'Board found at its new location. Tracking continues.')
             # An unchanged periodic locator result must not invalidate an in-flight
@@ -784,7 +859,7 @@ class AutoWindow(QMainWindow):
     def _pause_tracking(self):
         """Stop accepting work even when shutdown needs another attempt."""
         self.timer.stop()
-        if self.corrections_pending:
+        if self.running or self.corrections_pending or self.resync_retry:
             self.clear_corrections()
         self.locator = BoardLocator()
         self.locator_generation += 1
@@ -793,7 +868,7 @@ class AutoWindow(QMainWindow):
         self.invalidate_analysis()
         self.last_capture_ok = False
         self.resync_retry = False
-        self.correction_blocked = False
+        self.correction_blocked = None
         self.board_visible = False
         self.accepted_display = None
         self.region = None
@@ -863,7 +938,7 @@ class AutoWindow(QMainWindow):
             if self.resync_retry:
                 if time.monotonic() - getattr(self, 'last_resync_attempt', 0) >= .5:
                     self.last_resync_attempt = time.monotonic()
-                    self.resync_position()
+                    self.try_reread(image)
                 return
             previous_orientation = self.tracker.black_bottom
             seen = self.tracker.observe(image)
