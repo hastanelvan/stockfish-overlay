@@ -46,6 +46,10 @@ from recognition import State, logical_board
 from release_info import bundled_engine, selected_engine
 from tracker import BoardTracker, CalibrationError, OrientationError
 
+# At ten captures per second this allows ordinary scheduling jitter, but
+# twenty missed ticks break the evidence for a continuous move sequence.
+_CAPTURE_GAP = 2.0
+
 
 class AutoWindow(QMainWindow):
     def __init__(self):
@@ -66,6 +70,7 @@ class AutoWindow(QMainWindow):
         self.candidate_region = None
         self.candidate_count = 0
         self.last_detection = 0.
+        self.last_tick = None
         self.detect_geometry = None
         self.accepted_display = None
         self.last_capture_ok = False
@@ -74,6 +79,7 @@ class AutoWindow(QMainWindow):
         self.worker = None
         self.engine_session = EngineSession()
         self.retiring_session = False
+        self.retirement_error = None
         self.generation = 0
         self.last_analyzed_fen = None
         self.pending_analysis = False
@@ -231,7 +237,7 @@ class AutoWindow(QMainWindow):
         self.status.setMinimumHeight(56)
         live_card.addWidget(self.status)
         self.retry_engine = self.language.widget(QPushButton, 'Retry engine')
-        self.retry_engine.clicked.connect(self.search_changed)
+        self.retry_engine.clicked.connect(self.retry_analysis)
         self.retry_engine.hide()
         live_card.addWidget(self.retry_engine)
         self.reference_needed = self.language.widget(QPushButton, 'Choose a piece theme image…')
@@ -326,13 +332,18 @@ class AutoWindow(QMainWindow):
         self.invalidate_analysis()
         self.request_analysis()
 
+    def retry_analysis(self):
+        if self.retiring_session and not self.retire_engine():
+            return
+        self.search_changed()
+
     def invalidate_analysis(self):
         if self.worker and self.worker.isRunning():
             self.worker.requestInterruption()
-        self.retry_engine.hide()
+        self.retry_engine.setVisible(self.running and self.retirement_error is not None)
         self.generation += 1
         self.last_analyzed_fen = None
-        self.pending_analysis = self.running
+        self.pending_analysis = self.running and self.retirement_error is None
         self.overlay.set_move(None)
         self.overlay.hide()
 
@@ -442,6 +453,9 @@ class AutoWindow(QMainWindow):
     def resync_position(self):
         if self.running:
             self.resync_retry = True
+            # Keep the requested turn and rights until a fresh read succeeds.
+            if self.expire_capture_gap():
+                return
             self.last_capture_ok = False
             self.invalidate_analysis()
         if not self.running or not self.board_visible:
@@ -449,6 +463,8 @@ class AutoWindow(QMainWindow):
             return
         try:
             image = self._screenshot()
+            if self.expire_capture_gap():
+                return
             if BoardLocator.confidence(image) < .88:
                 raise CalibrationError('Waiting for the board to become visible.')
             self.read_position(image)
@@ -547,6 +563,8 @@ class AutoWindow(QMainWindow):
                 origin = geometry.topLeft()
                 pix = screen.grabWindow(0, area.left()-origin.x(), area.top()-origin.y(), area.width(), area.height())
             pixels = self._rgb(pix)
+            if self.expire_capture_gap():
+                raise CalibrationError('Recovering board…')
             captured = True
             return pixels
         finally:
@@ -562,6 +580,8 @@ class AutoWindow(QMainWindow):
         except CalibrationError as error:
             self.detection_failed(error, self.locator_generation)
             return
+        if self.expire_capture_gap():
+            return
         geometry = QRect(self.selected_display.geometry())
         self.detect_geometry = (geometry, image.shape[1], image.shape[0], self.selected_display.devicePixelRatio())
         worker = DetectionWorker(image, self.region, self.locator_generation, self, locator=self.locator)
@@ -573,11 +593,22 @@ class AutoWindow(QMainWindow):
         worker.start()
 
     def detection_failed(self, error, generation):
-        if generation == self.locator_generation:
+        if generation == self.locator_generation and not self.expire_capture_gap():
             self.suspend_tracking()
             if error == 'Multiple possible boards. Select one board.':
                 self.set_state(State.AMBIGUOUS)
             self.language.bind(self.status.setText, Message('Board detection error: {}', error))
+
+    def expire_capture_gap(self):
+        """Queued results can arrive before the next timer tick after a long pause."""
+        if not self.running or self.last_tick is None or time.monotonic() - self.last_tick < _CAPTURE_GAP:
+            return False
+        self.last_tick = None
+        self.last_detection = 0.
+        self.locator_generation += 1
+        self.locator = BoardLocator()
+        self.suspend_tracking()
+        return True
 
     def suspend_tracking(self):
         """Keep the verified chess state, discard transient visual and engine evidence."""
@@ -596,7 +627,7 @@ class AutoWindow(QMainWindow):
         self.detect_worker = None
 
     def detection_done(self, region, generation):
-        if generation != self.locator_generation or not self.running:
+        if generation != self.locator_generation or not self.running or self.expire_capture_gap():
             return
         if region is None:
             self.suspend_tracking()
@@ -643,6 +674,8 @@ class AutoWindow(QMainWindow):
         self.board_visible = True
         try:
             image = self._screenshot()
+            if self.expire_capture_gap():
+                return
             if BoardLocator.confidence(image) < .88:
                 self.suspend_tracking()
                 return
@@ -678,6 +711,7 @@ class AutoWindow(QMainWindow):
         self.move_history.clear()
         self.history_error.hide()
         self.running = True
+        self.last_tick = time.monotonic()
         self.last_detection = 0.
         self.start_button.setEnabled(False)
         self.stop_button.setEnabled(True)
@@ -691,10 +725,16 @@ class AutoWindow(QMainWindow):
         self.begin_detection()
 
     def stop_tracking(self):
+        self._pause_tracking()
+        return self.retire_engine()
+
+    def _pause_tracking(self):
+        """Stop accepting work even when shutdown needs another attempt."""
         self.timer.stop()
         self.locator = BoardLocator()
         self.locator_generation += 1
         self.running = False
+        self.last_tick = None
         self.invalidate_analysis()
         self.last_capture_ok = False
         self.resync_retry = False
@@ -717,7 +757,6 @@ class AutoWindow(QMainWindow):
         self.last_analyzed_fen = None
         self.set_state(State.PAUSED)
         self.language.bind(self.status.setText, 'Analysis paused.')
-        return self.retire_engine()
 
     def retire_engine(self):
         """A rapid restart must still release the stopped session after the worker exits."""
@@ -727,9 +766,13 @@ class AutoWindow(QMainWindow):
         try:
             self.engine_session.close()
         except (OSError, RuntimeError, TimeoutError) as error:
-            self.language.bind(self.status.setText, Message('Engine shutdown error: {}', error))
+            self.retirement_error = Message('Engine shutdown error: {}', error)
+            self.pending_analysis = False
+            self.language.bind(self.status.setText, self.retirement_error)
+            self.retry_engine.setVisible(self.running)
             return False
         self.retiring_session = False
+        self.retirement_error = None
         return True
 
     def current_player_is_bottom(self):
@@ -746,6 +789,8 @@ class AutoWindow(QMainWindow):
     def tick(self):
         if self.busy_capture or not self.running:
             return
+        self.expire_capture_gap()
+        self.last_tick = time.monotonic()
         self.busy_capture = True
         try:
             if time.monotonic() - self.last_detection >= .65:
@@ -753,6 +798,8 @@ class AutoWindow(QMainWindow):
             if self.tracker is None or not self.board_visible:
                 return
             image = self._screenshot()
+            if self.expire_capture_gap():
+                return
             if BoardLocator.confidence(image) < .88:
                 self.suspend_tracking()
                 self.language.bind(self.status.setText, 'The board moved or closed. Searching again.')
@@ -785,7 +832,9 @@ class AutoWindow(QMainWindow):
                     self.record_moves(len(seen.moves))
                     self.invalidate_analysis()
                     self.update_position_labels()
-                    self.language.bind(self.status.setText, Message('Move detected: {}. Preparing the top three suggestions.', ', '.join(seen.moves)))
+                    status = self.retirement_error or Message(
+                        'Move detected: {}. Preparing the top three suggestions.', ', '.join(seen.moves))
+                    self.language.bind(self.status.setText, status)
                 elif seen.needs_confirmation:
                     self.set_state(State.CONFIRM)
                     self.language.bind(self.status.setText, seen.message)
@@ -798,12 +847,19 @@ class AutoWindow(QMainWindow):
                     self.set_state(State.AMBIGUOUS)
                     self.overlay.hide()
                     self.language.bind(self.status.setText, seen.message)
+            # Both votes may have been captured before a long delay during
+            # recognition or persistence. Keep such a move with its history,
+            # but never display its position until the source is fresh again.
+            if self.expire_capture_gap():
+                return
             if self.last_capture_ok:
                 self.revalidating = max(0, self.revalidating - 1)
                 if self.revalidating:
                     self.last_capture_ok = False
                     return
                 self.set_state(State.CONFIRM if self.tracker.turn_assumed else State.READY)
+                if not was_ok and self.retirement_error is not None:
+                    self.language.bind(self.status.setText, self.retirement_error)
             if self.pending_analysis and self.last_capture_ok:
                 self.request_analysis()
             elif self.last_capture_ok and self.overlay.moves and self.last_analyzed_fen == self.tracker.board.fen():
@@ -816,6 +872,11 @@ class AutoWindow(QMainWindow):
             self.busy_capture = False
 
     def request_analysis(self):
+        if self.expire_capture_gap():
+            return
+        if self.running and self.retirement_error is not None:
+            self.language.bind(self.status.setText, self.retirement_error)
+            return
         if (self.retiring_session or not self.running or not self.tracker or not self.pending_analysis
                 or not self.board_visible or not self.last_capture_ok):
             return
@@ -855,7 +916,7 @@ class AutoWindow(QMainWindow):
 
     def current_worker(self):
         return (self.sender() is self.worker and self.worker is not None
-                and self.worker.generation == self.generation and self.running)
+                and self.worker.generation == self.generation and self.running and not self.expire_capture_gap())
 
     def variations_ready(self, results):
         if self.current_worker():
@@ -896,10 +957,7 @@ class AutoWindow(QMainWindow):
         if not self.finish_history():
             event.ignore()
             return
-        self.running = False
-        self.invalidate_analysis()
-        self.locator_generation += 1
-        self.timer.stop()
+        self._pause_tracking()
         self.overlay.close()
         if self.picker:
             self.picker.close()

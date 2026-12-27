@@ -755,3 +755,25 @@ checks completed three cycles each (`clock-valid-study1` and
 `clock-valid-track1`). Private driver copies with a 1,453.734-second clock
 offset failed as intended and closed with zero children (`clock-injected1`).
 The operating system clock and power settings were untouched.
+
+## 27 December · Practice continuity and engine retirement
+
+Independent review reproduced a pre-pause vote combining with one
+new frame, stale queued suggestions and an unintended `Ng8` on disk
+after rewinding a recording. During a rapid restart a failed child
+exit wait could strand analysis while the status promised new lines
+(`gap-uci-review-6ab0bd0-0048`). Six regression cases failed before
+the change (`capture-gap-red.log`). Follow-up review
+(`gap-uci-recheck-0057`) and three further failures in
+`capture-gap-red2.log` covered manual rights, late presentation
+and an ignored close.
+
+Two seconds between 100 ms capture ticks now invalidates pending
+engine and locator results, clears votes and requires fresh location
+and position checks. A move verified by two frames before a delayed
+delivery stays with its history. Read again keeps the user's corrections
+through reacquisition. A failed child exit retains its handle and retry
+until release. Stop and close enter the same paused state. The 107
+focused tests passed in 35.169 seconds (`tracking-retest2.log`).
+These were simulated timing and offscreen checks, including the local
+UCI fixtures. Actual suspend and resume remain a native acceptance item.
