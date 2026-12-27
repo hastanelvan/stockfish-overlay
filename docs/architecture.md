@@ -55,6 +55,11 @@ Require independent review and parity of the regression suite before replacing c
   `study.py` keeps a game tree, a remembered sequence of branch indices and the
   current board with its legal stack. Following an existing line does not edit it.
   Playing beyond a recorded resignation or agreement creates a separate game.
+  On a new mainline move or forced finish, refresh an existing `PlyCount`
+  from the game-relative stack. Change an existing `unterminated` value
+  to `normal` when a board result resolves the game. See PGN sections
+  9.8.1 and 9.9.3. Leave absent tags, side variations, and recorded
+  reasons such as time forfeiture alone.
 * `study_files.py` verifies the serialized study or PGN can be parsed again before
   replacement. `storage.py` bounds UTF-8 reads and disables in-place write fallback.
   A versioned study contains standard game text, game and variation selection,

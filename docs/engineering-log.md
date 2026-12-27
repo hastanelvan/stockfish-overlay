@@ -1945,3 +1945,20 @@ The [private receipts](evidence/hold-bd25dde.json) apply to
   `metadata-red-01` captured five failures including both saved formats.
   Defer the complete visual and performance campaign to a corrected build.
   The 24-hour endurance test was skipped at the owner's request.
+
+### 27 December · PGN mainline metadata
+
+* After `1. f3 e5 2. g4`, adding `Qh4#` changed only the result tag.
+  The PGN and study still said three half-moves and unfinished.
+  The same discrepancy occurred on automatic fivefold repetition.
+  See `metadata-red-01` for these and a black-to-move FEN control.
+* Update supplied tags on an edited main line or a forced finish.
+  File reads preserve annotations and other reasons for termination.
+  A pre-existing incorrect count on an untouched, nonterminal import
+  stays unchanged until the main line is extended. The optional tags
+  follow [PGN sections 9.8.1 and 9.9.3](https://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm).
+* `metadata-green-315-01` and `metadata-green-311-01` ran 82 tests
+  each, including Study, offscreen UI and a concurrent tracking
+  change under review. The independent reviewer verified 12 format
+  round trips including variations and a separate continuation after
+  time forfeiture in the private `rc6-pgn-fix-668ab7492e` directory.

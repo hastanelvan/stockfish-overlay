@@ -8,7 +8,16 @@ from collections.abc import Iterator
 import chess
 import chess.pgn
 
-from notation import MAX_DEPTH, MAX_GAMES, MAX_MOVES, MAX_PLIES, export_pgn, new_game, parse_pgn
+from notation import (
+    MAX_DEPTH,
+    MAX_GAMES,
+    MAX_MOVES,
+    MAX_PLIES,
+    export_pgn,
+    new_game,
+    parse_pgn,
+    update_mainline,
+)
 from positions import game_result, legal_move, validate_position
 
 FORMAT = 'stockfish-overlay.study/1'
@@ -175,7 +184,7 @@ class Study:
         self.node.add_variation(move)
         self.next(len(self.node.variations) - 1)
         if self.node.is_mainline():
-            self.game.headers['Result'] = game_result(self.board)
+            update_mainline(self.game, self.board, game_result(self.board))
         self.move_count += extra
         self.dirty = True
         return move

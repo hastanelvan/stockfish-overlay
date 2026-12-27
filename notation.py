@@ -50,6 +50,17 @@ def new_game(board: chess.Board) -> chess.pgn.Game:
     return game
 
 
+def update_mainline(game: chess.pgn.Game, board: chess.Board, result: str) -> None:
+    """Refresh supplied PGN tags after a new mainline move or a forced finish."""
+    headers = game.headers
+    headers['Result'] = result
+    if 'PlyCount' in headers:
+        # A custom FEN can start on Black's turn at any move number.
+        headers['PlyCount'] = str(len(board.move_stack))
+    if result != '*' and headers.get('Termination', '').strip().casefold() == 'unterminated':
+        headers['Termination'] = 'normal'
+
+
 def _tokens(text):
     offset = 0
     while offset < len(text):
@@ -164,7 +175,10 @@ class _Reader:
         outcome = game_outcome(self.board)
         if result not in RESULTS or (outcome and result not in ('*', outcome.result())):
             raise ValueError('PGN result contradicts the recorded game.')
-        self.game.headers['Result'] = outcome.result() if outcome else result
+        if outcome:
+            update_mainline(self.game, self.board, outcome.result())
+        else:
+            self.game.headers['Result'] = result
         return self.game
 
 

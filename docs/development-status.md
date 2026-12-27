@@ -12,6 +12,10 @@ practice, an obstruction check lost during profile replacement and
 stale PGN headers. See the [review log](engineering-log.md#27-december--hold-windows-rc6).
 Verify the corrections on new source before building again.
 
+**PGN correction.** Mainline edits refresh the supplied half-move
+count. A forced conclusion now resolves a stale unfinished label.
+See the [format check](engineering-log.md#27-december--pgn-mainline-metadata).
+
 The [extraction comparison](evidence/feature-extraction.json) at
 `22f885d` found identical features or identical rejection on 666
 images. Median extraction fell from 8.866 to 7.764 ms in the local

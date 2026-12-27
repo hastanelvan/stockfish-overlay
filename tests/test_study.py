@@ -188,6 +188,52 @@ class NotationTests(unittest.TestCase):
 
 
 class NavigationTests(unittest.TestCase):
+    def test_mainline_ply_count_is_relative_to_the_recorded_start(self):
+        study = Study(
+            parse_pgn(
+                '[FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 17"]\n'
+                '[PlyCount "1"] [Termination "unterminated"] 17... e5 *'
+            )
+        )
+        study.end()
+        study.play('Nf3')
+        self.assertEqual(study.board.fullmove_number, 18)
+        self.assertEqual(study.game.headers['PlyCount'], '2')
+        self.assertEqual(study.game.headers['Termination'], 'unterminated')
+        self.assertEqual(study.game.headers['Result'], '*')
+
+    def test_recorded_metadata_survives_a_branch_and_a_separate_continuation(self):
+        study = Study(parse_pgn('[PlyCount "4"] [Termination "time forfeit"] 1.f3 e5 2.g4 Nf6 1-0'))
+        original = dict(study.game.headers)
+        study.seek(3)
+        study.play('Qh4#')
+        self.assertTrue(study.board.is_checkmate())
+        self.assertEqual(dict(study.game.headers), original)
+        study.seek(3)
+        study.next(0)
+        study.play('d4')
+        self.assertEqual(study.index, 1)
+        self.assertEqual(dict(study.games[0].headers), original)
+        self.assertNotIn('PlyCount', study.game.headers)
+        self.assertNotIn('Termination', study.game.headers)
+        self.assertEqual(Study.from_session(study.session()).games[0].headers, study.games[0].headers)
+
+    def test_automatic_draw_corrects_only_the_supplied_completion_tags(self):
+        study = Study(parse_pgn('[PlyCount "0"] [Termination "unterminated"] *'))
+        for move in ('Nf3', 'Nf6', 'Ng1', 'Ng8') * 4:
+            study.play(move)
+        self.assertTrue(study.board.is_fivefold_repetition())
+        headers = Study.from_session(study.session()).game.headers
+        self.assertEqual(
+            (headers['PlyCount'], headers['Termination'], headers['Result']), ('16', 'normal', '1/2-1/2')
+        )
+
+    def test_imported_unfinished_marker_is_consistent_when_mate_is_already_on_the_board(self):
+        study = Study(parse_pgn('[Termination "unterminated"] [Result "*"] 1.f3 e5 2.g4 Qh4# *'))
+        self.assertEqual(study.game.headers['Result'], '0-1')
+        self.assertEqual(study.game.headers['Termination'], 'normal')
+        self.assertNotIn('PlyCount', study.game.headers)
+
     def test_branch_depth_limit_cannot_create_unreadable_session(self):
         rng = Random(421)
         study = Study()
@@ -329,6 +375,28 @@ class NavigationTests(unittest.TestCase):
 class FileTests(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(TemporaryDirectory()))
+
+    def test_checkmate_refreshes_optional_metadata_in_both_saved_formats(self):
+        study = Study(
+            parse_pgn(
+                '[Result "*"] [PlyCount "3"] [Termination "unterminated"] [Annotator "Öğrenci"]\n'
+                '1. f3 e5 2. g4 *'
+            )
+        )
+        study.end()
+        study.play('Qh4#')
+        for suffix in ('.pgn', '.sfo'):
+            with self.subTest(suffix=suffix):
+                target = self.folder / ('finished' + suffix)
+                save_study(study, target)
+                restored = open_study(target)
+                restored.end()
+                self.assertTrue(restored.board.is_checkmate())
+                headers = restored.game.headers
+                self.assertEqual(headers['Annotator'], 'Öğrenci')
+                self.assertEqual(
+                    (headers['PlyCount'], headers['Termination'], headers['Result']), ('4', 'normal', '0-1')
+                )
 
     def test_atomic_sessions_pgn_and_fen_under_unicode_path(self):
         study = Study(parse_pgn(GAMES))
