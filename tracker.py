@@ -22,6 +22,8 @@ REFERENCE_MARK = b'Stockfish Overlay: orientation-checked standard reference v2'
 # In the weighted 24x24 feature distance, gaps smaller than this require
 # additional evidence. A same-color match can use the detailed outline.
 _SMALL_GAP = .012
+_MIN_CONTRAST = 9
+_CORNER_CHANGE = 15
 _MARK_CONFLICT = 'Last-move marks conflict with the recording. Check the position and read again.'
 _PATH_CONFLICT = 'An intermediate position conflicts with the move sequence. Check the recording and read again.'
 
@@ -466,11 +468,24 @@ class BoardTracker:
         return corners, sides
 
     @staticmethod
+    def _flat_interior(tile, background, side, my, mx):
+        """Rule out foreground in a tile before building its floating-point masks."""
+        if tile.dtype != np.uint8 or cv2.norm(background, side, cv2.NORM_INF) > _CORNER_CHANGE:
+            return False
+        # The retained rectangle contains the contrast probe. A quiet
+        # interior cannot reach the mask threshold or enable pale fill.
+        # Reserve one level for rounding half-integral medians to bytes.
+        middle = tile[my:-my, mx:-mx]
+        limit = _MIN_CONTRAST - 1
+        close = cv2.inRange(middle, background - limit, background + limit)
+        return cv2.countNonZero(close) == close.size
+
+    @staticmethod
     def _foreground(tile, background, side):
         h, w = tile.shape[:2]
         # A capture destination tints only the four corners. Recover the base
         # from the edge midpoints when the two colors fit Chessground's overlay.
-        if np.max(np.abs(side-background)) > 15:
+        if np.max(np.abs(side-background)) > _CORNER_CHANGE:
             for tint, opacity in ((np.array([20,85,0]), .3), (np.array([20,30,85]), .2)):
                 if np.max(np.abs(side*(1-opacity) + tint*opacity - background)) < 9:
                     background = side
@@ -483,7 +498,7 @@ class BoardTracker:
         contrast = np.maximum(np.abs(red_channel - background[0]), np.abs(green - background[1]))
         np.maximum(contrast, np.abs(blue - background[2]), out=contrast)
         peak = contrast[h//6:-h//6, w//6:-w//6].max()
-        mask = contrast > max(9, min(22, peak * .16))
+        mask = contrast > max(_MIN_CONTRAST, min(22, peak * .16))
         # Use fractional foreground coverage at antialiased edges. Keep a
         # noise floor and cap the influence of a high-contrast outline.
         alpha = np.clip((contrast / max(18, min(peak, 170)) - .13) / .47, 0, 1)
@@ -548,15 +563,20 @@ class BoardTracker:
         for row in range(8):
             for col in range(8):
                 tile = image[round(row*h/8):round((row+1)*h/8),
-                             round(col*w/8):round((col+1)*w/8), :3].astype(float)
+                             round(col*w/8):round((col+1)*w/8), :3]
                 th, tw = tile.shape[:2]
                 if uniform:
                     background, side = corners[row, col], sides[row, col]
                 else:
                     background, side = BoardTracker._edge_colors(tile)
+                margin_y, margin_x = max(2,round(th*.12)), max(2,round(tw*.12))
+                if BoardTracker._flat_interior(tile, background, side, margin_y, margin_x):
+                    backgrounds.append(background)
+                    features.append(np.zeros((24, 24, 2)))
+                    continue
+                tile = tile.astype(float)
                 mask_full, background, alpha = BoardTracker._foreground(tile, background, side)
                 backgrounds.append(background)
-                margin_y, margin_x = max(2,round(th*.12)), max(2,round(tw*.12))
                 mask_full[:margin_y] = mask_full[-margin_y:] = 0
                 mask_full[:,:margin_x] = mask_full[:,-margin_x:] = 0
                 # If even the union cannot meet the component area threshold,

@@ -284,6 +284,54 @@ the change. These tests use generated images. If a recording omits all
 evidence of a move, the resulting pieces may be indistinguishable. Use the
 original PGN or supply the full position when history matters.
 
+### Skipping foreground work on quiet squares
+
+A profile of 160 extractions attributed 572 of 1,737 ms to the
+foreground mask. The new path tests all retained RGB bytes against
+the measured background before creating floating-point arrays.
+The margin leaves the contrast probe intact. The test reserves one
+level for median rounding. The full path handles possible tint
+corrections and non-byte data. The grid and obstruction checks still
+run on the same bounded image as before.
+
+The [raw pairs and input summary](evidence/feature-extraction.json)
+compare the tracker at `860213b` with the revised extractor on the
+same Windows 11 host. The process used CPython 3.15.2, OpenCV 4.14.0
+with four threads, NumPy 2.5.5 and Qt offscreen. The same input went
+to both versions in randomized order. Each column is a separate
+statistic in milliseconds. The paired column gives the median of the
+differences within each pair. Negative means faster.
+
+| Set | Pairs | Earlier median | Revised median | Paired difference | Earlier p95 | Revised p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Study | 400 | 9.650 | 8.336 | −1.069 | 13.648 | 12.513 |
+| Recolored tiles | 480 | 8.421 | 7.327 | −1.157 | 14.524 | 12.639 |
+| JPEG | 64 | 8.456 | 7.970 | −0.315 | 10.040 | 11.485 |
+| Noise | 32 | 7.912 | 8.936 | +0.289 | 18.134 | 20.423 |
+| All | 976 | 8.866 | 7.764 | −1.067 | 13.862 | 12.873 |
+
+Random noise rarely permits the shortcut. It pays for both the test
+and the masks. JPEG artifacts can also prevent early classification.
+The p95 increased in both small subsets. This is time spent inside
+`BoardTracker.features`. Capture, search, orientation, move tracking
+and Stockfish were outside the measurement.
+
+For the matched trial, render each of the five `LINES` from
+`tools/study_matrix.py` in each of its five `SCENES`. Reverse odd
+zero-based lines. Also render each position in the slate palette
+at 196, 244, 360, 480, 503 and 640 px. Round-trip the first two
+positions in sage as JPEG quality 92 at 260 and 480 px. Add RGB
+noise at 160 and 480 px using a fresh NumPy generator seeded with
+the side length. Warm both paths once on each input. For 16 rounds
+shuffle the inputs and then the order of the two calls on each input
+with a single `random.Random(76588)` instance. Use nearest-rank p95.
+
+Both paths also produced identical feature bytes or identical
+exceptions on 666 different inputs, including boundary values,
+strided and read-only arrays, check marks and fractional grids.
+Both rejected 333 inputs in ordinary mode. All 666 matched in
+reference-sheet mode. This checks equivalence. Recognition accuracy is measured separately.
+
 ### Exposure, orientation and localized changes
 
 A manual reread can be interrupted by a mark on a piece. A board can also

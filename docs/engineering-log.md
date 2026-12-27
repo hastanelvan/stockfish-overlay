@@ -1868,3 +1868,24 @@ native entry and invalid option. It is excluded from release artifacts.
   `palette-full-04`, `palette-redraw-04`, `palette-exposure-04`
   and `palette-sweep-06` through `08` correspond to the tested
   source. The sealed Windows distribution needs separate tests.
+
+### 27 December · Extraction of unoccupied squares
+
+* In `color-profile-whole-01.prof`, foreground work took about
+  one third of extraction time. `flat-invariants-before` sent all
+  64 squares to full masking on a field with one visible mark.
+  Compare `features-variants-01` for three different shortcuts.
+* For byte images only, check the entire retained interior after
+  comparing the side and corner medians. Every accepted shortcut is
+  below the existing contrast floor. The lower and upper limits
+  account for OpenCV rounding and clipping. Keep the old path for
+  possible tint correction and preserve all board checks.
+* See [paired data](evidence/feature-extraction.json),
+  `flat-final-diff-01` and `flat-time-final-01`. The two private
+  driver copies use these names followed by `-driver.py`. Keep
+  raw diagnostics outside the checkout. The fixed suite passed 253
+  cases on 3.15 and 156 on 3.11. The independent reviewer reported
+  matching features from a reversed 503 × 499 image with clipping,
+  fractional medians, halos and edge marks. Six cells took the short
+  path. The reviewer also confirmed the earlier edge calculation and
+  noted that very thin marks can resemble a shifted stroke.

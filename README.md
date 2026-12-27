@@ -167,7 +167,10 @@ source. The study window above never needs access to another application.
 - Clear notifications and floating controls before reading a recording.
   Small translucent marks sometimes survive recognition. In
   [paired synthetic tests](docs/benchmarks.md#exposure-orientation-and-localized-changes)
-  93 of 999 readable transitions remained active with a mark present.
+  69 of 999 readable transitions remained active with a mark present.
+  In a [color-change trial](docs/benchmarks.md#palette-changes-and-local-contrast)
+  the tracker missed 17 of 288 marks. A thin mark may resemble a
+  resampled stroke when a board changes size.
   Check the board and use a complete FEN or PGN if a detail is unclear.
 - A still image can leave an en passant capture uncertain. When prompted,
   open **Correct or reread the position**. Enter the square the pawn crossed
