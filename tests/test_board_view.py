@@ -241,6 +241,42 @@ class BoardViewTests(unittest.TestCase):
                     self.assertFalse(a.label.contains(b.tip))
                     self.assertFalse(a.label.contains(b.start))
 
+    def test_compact_promotion_scores_preserve_the_kings_in_both_orientations(self):
+        view = self.view
+        view.setMinimumSize(230, 230)
+        view.configure(Options(bar_visible=False, label_size=20, indicator_width=18))
+        board = chess.Board('7k/2PPP3/8/8/8/8/8/4K3 w - - 0 1')
+        moves = ('d7d8q', 'd7d8r', 'd7d8b')
+        for scores, pitch, flipped in itertools.product(
+            ((140, 110, 30), (12345, 9876, -30000)), (26, 28, 30, 38, 52), (False, True)
+        ):
+            with self.subTest(pitch=pitch, scores=scores, flipped=flipped):
+                view.resize(8 * pitch + 26, 8 * pitch + 28)
+                view.set_position(board, flipped)
+                view.set_snapshot(example(board, moves, scores))
+                markers = view.markers
+                self.assertEqual([m.text[:2] for m in markers], ['=Q', '=R', '=B'])
+                for square in (chess.H8, chess.E1):
+                    inset = 0.14 * pitch
+                    king = view.layout_info.cell(square).adjusted(inset, inset, -inset, -inset)
+                    for marker in markers:
+                        self.assertFalse(marker.label.intersects(king))
+
+    def test_three_captures_on_one_square_leave_the_pieces_clear_at_default_size(self):
+        board = chess.Board('r1bqk2r/pppp1ppp/2n2n2/8/2BPP3/5N2/PP1b1PPP/RN1QK2R w KQkq - 0 8')
+        snapshot = example(board, ('b1d2', 'e1d2', 'd1d2'), (140, 110, 30))
+        for flipped in (False, True):
+            self.view.resize(8 * 52 + 130, 8 * 52 + 28)
+            self.view.set_position(board, flipped)
+            self.view.set_snapshot(snapshot)
+            markers = self.view.markers
+            self.assertEqual(len(markers), 3)
+            self.assertEqual(self.view.layout_info.pitch, 52)
+            inset = 0.14 * self.view.layout_info.pitch
+            for square in board.piece_map():
+                cell = self.view.layout_info.cell(square).adjusted(inset, inset, -inset, -inset)
+                self.assertFalse(any(marker.label.intersects(cell) for marker in markers))
+
     def test_long_scores_on_small_boards_protect_all_arrows_before_proximity(self):
         view = self.view
         view.setMinimumSize(230, 230)

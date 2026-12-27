@@ -69,7 +69,9 @@ def measure(board, moves, size, pitch, flipped, wide):
     # This central rectangle approximates piece artwork independently of the layout cost.
     inset = 0.14 * pitch
     zones = [geometry.cell(q).adjusted(inset, inset, -inset, -inset) for q in board.piece_map()]
+    kings = [geometry.cell(q).adjusted(inset, inset, -inset, -inset) for q in chess.scan_forward(board.kings)]
     touched = centers = far = cut = endpoints = overlaps = 0
+    king_contacts = 0
     area = 0.0
     for index, marker in enumerate(labels):
         box = marker.label
@@ -79,6 +81,7 @@ def measure(board, moves, size, pitch, flipped, wide):
         far += not box.adjusted(-margin, -margin, margin, margin).contains(marker.tip)
         centers += any(box.contains(zone.center()) for zone in zones)
         touched += any(box.intersects(zone) for zone in zones)
+        king_contacts += any(box.intersects(zone) for zone in kings)
         for zone in zones:
             intersection = zone.intersected(box)
             if not intersection.isEmpty():
@@ -96,6 +99,7 @@ def measure(board, moves, size, pitch, flipped, wide):
         lost=abs(len(rows) - len(labels)),
         touched=touched,
         centers=centers,
+        king_contacts=king_contacts,
         area=round(area, 4),
         far=far,
         endpoints=endpoints,
@@ -105,7 +109,18 @@ def measure(board, moves, size, pitch, flipped, wide):
 
 
 def totals(rows):
-    fields = ('labels', 'lost', 'touched', 'centers', 'area', 'far', 'endpoints', 'overlaps', 'cut')
+    fields = (
+        'labels',
+        'lost',
+        'touched',
+        'centers',
+        'king_contacts',
+        'area',
+        'far',
+        'endpoints',
+        'overlaps',
+        'cut',
+    )
     timings = sorted(row['ms'] for row in rows)
     return dict(
         cases=len(rows),

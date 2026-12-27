@@ -1,0 +1,284 @@
+{
+  "baseline": "67e0e2faf4c4eb4d1a88fb832e485f95a553c721",
+  "setup": "Windows x64 offscreen, Segoe UI, concurrent 2-worker native build and two earlier stability checks",
+  "python": "3.15.2",
+  "qt": "6.12.1",
+  "metric": "6f8ea93b9513da67c845045265eb90ddc1dca33476e18b5ed2a6f3f46181794c",
+  "source_lf_sha256": {
+    "before": "aeb152f84e9808c154529d31ddf7fc67d43567ee681d73b04875e6e1d4104582",
+    "after": "623bcefcf9ceb1d18a09bf8f31f20d45e73eecb756e8f255899b1dea00524d4e"
+  },
+  "seed": 411,
+  "game_sha256": "9e80341d2e579cf880295ec64585200efa4bcffd418c97c27036dbb848fa6398",
+  "order": "ABBA, same process with matching case list, A before and B after",
+  "results": {
+    "standard": {
+      "A": {
+        "geometry": {
+          "cases": 1110,
+          "labels": 3330,
+          "lost": 0,
+          "touched": 85,
+          "centers": 39,
+          "king_contacts": 10,
+          "area": 24.269,
+          "far": 27,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "by_font": {
+          "10": {
+            "cases": 370,
+            "labels": 1110,
+            "lost": 0,
+            "touched": 0,
+            "centers": 0,
+            "king_contacts": 0,
+            "area": 0.0,
+            "far": 0,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          },
+          "13": {
+            "cases": 370,
+            "labels": 1110,
+            "lost": 0,
+            "touched": 2,
+            "centers": 0,
+            "king_contacts": 0,
+            "area": 0.106,
+            "far": 1,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          },
+          "20": {
+            "cases": 370,
+            "labels": 1110,
+            "lost": 0,
+            "touched": 83,
+            "centers": 39,
+            "king_contacts": 10,
+            "area": 24.163,
+            "far": 26,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          }
+        },
+        "runs": [
+          {
+            "median_ms": 0.766,
+            "p95_ms": 1.6913
+          },
+          {
+            "median_ms": 0.7389,
+            "p95_ms": 1.4676
+          }
+        ]
+      },
+      "B": {
+        "geometry": {
+          "cases": 1110,
+          "labels": 3330,
+          "lost": 0,
+          "touched": 52,
+          "centers": 17,
+          "king_contacts": 0,
+          "area": 13.606,
+          "far": 27,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "by_font": {
+          "10": {
+            "cases": 370,
+            "labels": 1110,
+            "lost": 0,
+            "touched": 0,
+            "centers": 0,
+            "king_contacts": 0,
+            "area": 0.0,
+            "far": 0,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          },
+          "13": {
+            "cases": 370,
+            "labels": 1110,
+            "lost": 0,
+            "touched": 0,
+            "centers": 0,
+            "king_contacts": 0,
+            "area": 0.0,
+            "far": 0,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          },
+          "20": {
+            "cases": 370,
+            "labels": 1110,
+            "lost": 0,
+            "touched": 52,
+            "centers": 17,
+            "king_contacts": 0,
+            "area": 13.606,
+            "far": 27,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          }
+        },
+        "runs": [
+          {
+            "median_ms": 0.4907,
+            "p95_ms": 0.8546
+          },
+          {
+            "median_ms": 0.4834,
+            "p95_ms": 0.8468
+          }
+        ]
+      }
+    },
+    "long": {
+      "A": {
+        "geometry": {
+          "cases": 1998,
+          "labels": 5994,
+          "lost": 0,
+          "touched": 535,
+          "centers": 239,
+          "king_contacts": 29,
+          "area": 169.264,
+          "far": 141,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "by_font": {
+          "10": {
+            "cases": 666,
+            "labels": 1998,
+            "lost": 0,
+            "touched": 26,
+            "centers": 2,
+            "king_contacts": 2,
+            "area": 1.119,
+            "far": 2,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          },
+          "13": {
+            "cases": 666,
+            "labels": 1998,
+            "lost": 0,
+            "touched": 80,
+            "centers": 3,
+            "king_contacts": 3,
+            "area": 7.598,
+            "far": 9,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          },
+          "20": {
+            "cases": 666,
+            "labels": 1998,
+            "lost": 0,
+            "touched": 429,
+            "centers": 234,
+            "king_contacts": 24,
+            "area": 160.547,
+            "far": 130,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          }
+        },
+        "runs": [
+          {
+            "median_ms": 0.9355,
+            "p95_ms": 1.5194
+          },
+          {
+            "median_ms": 0.9375,
+            "p95_ms": 1.5134
+          }
+        ]
+      },
+      "B": {
+        "geometry": {
+          "cases": 1998,
+          "labels": 5994,
+          "lost": 0,
+          "touched": 414,
+          "centers": 134,
+          "king_contacts": 0,
+          "area": 141.251,
+          "far": 127,
+          "endpoints": 0,
+          "overlaps": 0,
+          "cut": 0
+        },
+        "by_font": {
+          "10": {
+            "cases": 666,
+            "labels": 1998,
+            "lost": 0,
+            "touched": 15,
+            "centers": 0,
+            "king_contacts": 0,
+            "area": 0.333,
+            "far": 0,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          },
+          "13": {
+            "cases": 666,
+            "labels": 1998,
+            "lost": 0,
+            "touched": 60,
+            "centers": 1,
+            "king_contacts": 0,
+            "area": 6.957,
+            "far": 1,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          },
+          "20": {
+            "cases": 666,
+            "labels": 1998,
+            "lost": 0,
+            "touched": 339,
+            "centers": 133,
+            "king_contacts": 0,
+            "area": 133.962,
+            "far": 126,
+            "endpoints": 0,
+            "overlaps": 0,
+            "cut": 0
+          }
+        },
+        "runs": [
+          {
+            "median_ms": 0.5798,
+            "p95_ms": 0.9129
+          },
+          {
+            "median_ms": 0.5793,
+            "p95_ms": 0.9067
+          }
+        ]
+      }
+    }
+  }
+}
