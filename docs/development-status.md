@@ -12,9 +12,11 @@ On the same branch, `4efe7de` suspends analysis for conflicting recorded
 moves and `e67c23c` adds en passant confirmation on partial diagrams.
 The endurance checks in `68ce01c` and `ebde557` now validate the child
 identity and count in the same observation. Checkpoint `c29b1dc` bounds
-the lifetime of Windows diagnostic and benchmark descendants. These
-changes require a new build and qualification. See the
-[engineering log](engineering-log.md).
+the lifetime of Windows diagnostic and benchmark descendants.
+Checkpoints `f5e2c1e`, `296d73f`, `5467048` and `a105778` add the
+native source recipes, Study interaction fixes, immediate mating reply
+checks and further third-party notices. The [engineering log](engineering-log.md)
+records their scoped tests. These changes need a separate build and qualification.
 
 ## Resume here
 
@@ -52,10 +54,11 @@ counts, hashes, coverage, package diagnostics and the ten embedded workloads.
 1. Monitor `tracking-51330ea` and `study-51330ea` in the private evidence
    directory. Check both final records, continuity, exit codes and cleanup.
    The [patched Qt pilot](engineering-log.md#27-december--private-native-build-trials)
-   passed its isolated package checks. Verify a repeatable source build of
-   the framework, bindings and NumPy. The NumPy wheel contains an older
+   passed its isolated package checks. Compare two complete runs of the
+   source recipes. The NumPy wheel contains an older
    private Microsoft runtime outside the supported toolset combination.
-   Keep verified artifacts unchanged. Qualify any replacement separately.
+   The source-built pilot uses the ordinary runtime names. Verify the
+   full runtime hash, source selection and package before sealing a replacement.
 2. Use a disposable Windows desktop for [native acceptance](windows.md#disposable-windows-acceptance).
    Test display transitions, keyboard accessibility, focus, startup and
    maintenance. Offscreen checks cannot close these gates. Verify a full

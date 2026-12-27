@@ -1040,3 +1040,58 @@ and permission to redistribute it are unverified. The review receipt is
 `53a0c4d87036442a3a65b779722ee496f2956731fe415b7a3a7383b68dd3c02b`.
 Evaluate a clean NumPy source build and measure recognition performance.
 Keep the wheel and original signed files unchanged.
+
+### 27 December · Private native source recipes
+
+Checkpoint `f5e2c1e` fixes the native inputs before extraction, rechecks
+them before recording any result and limits staging to the reviewed
+CMake operations. Independent review prompted reproductions of a changed
+manifest during the build and an unrelated file write in a synthetic
+install script. The corrected guard accepted the expected 1,211 targets
+in 164 real scripts (`qt-real-guards-04`). The first recipe controls
+ran 31 tests. The old `recipe-first-retry` compile failed when PySide
+tried to read a sibling called `shiboken6` during type generation.
+The corrected recipe uses that exact directory. Of the failed trial's
+outputs 24 were unambiguous and matched the earlier Qt pilot. No complete
+build is credited for that run.
+
+NumPy 2.5.5 built with MSVC 14.52, Cython 3.3.2 and its vendored Meson
+1.12.1 using the [internal BLAS and LAPACK fallback](https://numpy.org/doc/stable/building/blas_lapack.html).
+The first independent recipe produced the pilot's same 165 runtime
+files. In `num-pe-compare-01`, all 13 extension modules used the
+ordinary CRT names where required. None imported the private alias.
+The paired runtime pilot checked 68 native images and both offscreen
+launch modes with the earlier application. Retain compiler diagnostics,
+including LAPACK conversions and unsigned negation in random generators.
+See `numerics-clean-01.json`, `num-embedded-01` and `num-normalized-diff-01`.
+These checks cover a pilot, separate from the archived Windows package.
+
+### 27 December · Study, analysis and credits
+
+* Independent review identified two UI defects reproduced with widget-only
+  Qt events. Dragging after an automatic draw left a piece selected.
+  Rewinding with the move list focused left the last move active on Enter,
+  for games beginning with either side. `296d73f` clears the selection,
+  resets activation to the first playable move, announces board orientation,
+  names missing scores and distinguishes the line selector from its count.
+  `terminal-drag-01` and `moves-rewind-before` preserve the failures.
+  An initial command named a nonexistent test module. The corrected
+  `study-interaction-03` ran 57 tests with no failures or skips.
+* `5467048` checks an immediate mating reply against its UCI score. A
+  fabricated line after 1.f3 e5 paired 2.g4 Qh4# with +1.4. The mirror
+  and a truncated false mate after 1.e4 also passed the previous score
+  check. Contradictions can no longer replace an earlier complete sweep.
+  Only a missing or illegal reply with a negative mate-in-one claim needs
+  an extra search of the opponent's legal replies. The ranking fixture
+  uses the proven 1.e4 f6 2.d4 g5 3.Qh5# continuation. The old impossible
+  claim after 1.e4 Nc6 now has its own negative control. The 48 tests in
+  `mate-final-engine-01` passed, including real offline Stockfish.
+* `a105778` includes additional PySide, Khronos and NumPy notices identified
+  by read-only review. NumPy's LAPACK-lite uses routines from
+  [libf2c](https://netlib.org/f2c/). The upstream ZIP SHA-256 is
+  `cc84253b47b5c036aa1d529332a6c218a39ff71c76974296262b03776f822695`.
+  Only the notice was retained. The emitted bytes have SHA-256
+  `44561c447e91203ddc747beeca5cc2794d95ee982c17c578670e4f0408bc3904`.
+  The source trial produced 20 documents (`notice-all-01`). Five notice
+  tests passed after checking LF normalization. No wider distribution
+  permission follows from these checks.
