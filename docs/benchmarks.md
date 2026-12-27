@@ -1,5 +1,63 @@
 # Offline measurements
 
+## Windows x64 review build · 27 December 2026
+
+The [raw measurements](evidence/timings-51330ea.json) identify the source
+and the embedded package. On the i9-13900HX host below, periodic offscreen
+endurance checks continued during sampling. The source workload uses
+CPython 3.15.2. The embedded runtime uses 3.15.3. There was no cache flush,
+desktop capture or visible window. The [qualification record](evidence/candidate-51330ea.json)
+lists the engine and artifact hashes and records the synthetic sweeps.
+
+| Workload at `51330ea` | Samples | Median ms | p95 ms |
+| --- | ---: | ---: | ---: |
+| Locate a 480 px Cburnett board in 1080p | 16 | 55.244 | 56.999 |
+| Recheck prior geometry on identical input | 16 | 2.470 | 2.598 |
+| Extract features from 64 cells | 16 | 9.288 | 9.896 |
+| Initialize tracker and confirm e4 over two frames | 16 | 36.944 | 38.842 |
+| UCI request to result, 100 ms budget | 80 | 102.834 | 103.705 |
+| First Study frame on subsequent launches | 5 | 1,040.208 | 1,215.782 |
+| Initial Study result, three lines, 700 ms budget | 5 | 2,247.355 | 2,546.878 |
+| Close Study and retire Stockfish | 5 | 33.244 | 35.228 |
+
+For the 80 searches, median process CPU time was 15.625 ms in the
+application and 93.75 ms in Stockfish. These counters are coarse on
+Windows. The first fresh Study process produced a frame in 747.922 ms
+and analysis in 1,951.334 ms. The six runs use a fresh data directory,
+one engine thread and 32 MiB of hash. Across six roughly five-second
+settled intervals the application consumed 0.002604 CPU seconds per
+wall second and the engine recorded zero. The final working sets were
+about 74 MiB for the instrumented application and 275 MiB for Stockfish.
+Short samples cannot establish long-term memory behavior.
+
+The earlier benchmark launch allocated a console host and failed its
+ownership check on the first sample. Apply the driver at `aff3f83` when
+reproducing these timings. The follow-up comparison alternated four
+blocks of three launches in the order `6ab0bd0`, `51330ea`, `51330ea`,
+`6ab0bd0`. Median shutdown took 33.761 and 34.013 ms respectively.
+One earlier-build process needed 5,333 ms for its first frame. All twelve
+raw times are retained. This small comparison provides no basis for a
+startup speedup claim.
+
+### External images
+
+The [input and outcome table](evidence/recorded-51330ea.json) contains
+public URLs, byte hashes, independent readings and measured regions.
+No image or learned piece profile is redistributed. All visible main
+diagrams were White below. Replaying the visible moves confirmed 11
+placements. These examples informed fixes, so they are regression cases.
+
+Of 22 images, six contained no board, one showed multiple boards and
+one had transparency. Those eight inputs were rejected. The locator
+found 13 of the remaining 14 single-board regions within three pixels
+of the annotated geometry. It missed a 167 px marked JPEG. No unfamiliar
+design in this set yielded a complete unregistered placement. The two
+explicitly confirmed PGNdbkp and ChessMD opening references each
+reproduced the starting position. Of five later images using those
+designs, two yielded a unique match and two contained the correct match
+among orientation choices. The 190 px example remained unreadable.
+FEN and PGN are the preferred inputs where game state matters.
+
 ## Vision checkpoint · Windows x64 · 2026-12-25
 
 Intel Core i9-13900HX with 32 logical processors, Windows 11 build 26300, standard

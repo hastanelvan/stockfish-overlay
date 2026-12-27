@@ -1,0 +1,507 @@
+{
+  "source": "51330ea0ebd32d5d8c7cc6880427878fa67701fb",
+  "portable_inventory": "8f90c293a9bd6f9a01a6430f7a4d9a393c6526addcce140dae93e363f5d945ea",
+  "images_distributed": false,
+  "protocol": "Static samples read independently before measurement. A confirmed opening was used only for later images of the same design. Orientation choices count separately from unique readings. The visible piece placement does not certify hidden game state.",
+  "rows": [
+    {
+      "item": "showcase.webp",
+      "public_image": "https://encroissant.org/showcase.webp",
+      "sha256": "7d044dd1c61230e13c3fcc051cbf37d62db345fa00ad71ef64091974d2303485",
+      "dimensions": [
+        3124,
+        1828
+      ],
+      "type": "marked",
+      "approximate_region": [
+        202,
+        242,
+        1480
+      ],
+      "visible_pieces": "rnbq4/pppp3k/4rN1p/4P3/3Q4/5N2/PPP3PP/2KR3n",
+      "bottom": "white",
+      "replayed_plies": 27,
+      "region": [
+        202,
+        242,
+        1480
+      ],
+      "unregistered": "Image unclear. Waiting for the pieces to settle."
+    },
+    {
+      "item": "coverage.png",
+      "public_image": "https://encroissant.org/assets/coverage.ITCYf0Qj.png",
+      "sha256": "dc87465c84be6f46dd35c9231e64efb3138b979f53f18d4526d552422dc6e18c",
+      "dimensions": [
+        1857,
+        921
+      ],
+      "type": "clear",
+      "approximate_region": [
+        61,
+        56,
+        792
+      ],
+      "visible_pieces": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+      "bottom": "white",
+      "replayed_plies": 5,
+      "region": [
+        61,
+        56,
+        793
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set."
+    },
+    {
+      "item": "repertoire.png",
+      "public_image": "https://encroissant.org/assets/coverage-panel-2.B_8hN0Zj.png",
+      "sha256": "71d5363f056a0dac7c4fa94886f5fb6750cf4b1f54af1454f2ec508543692a21",
+      "dimensions": [
+        894,
+        275
+      ],
+      "type": "absent",
+      "approximate_region": null,
+      "visible_pieces": null,
+      "bottom": null,
+      "region": null,
+      "unregistered": "No board found. Crop the image to a single board."
+    },
+    {
+      "item": "panel.png",
+      "public_image": "https://encroissant.org/assets/coverage-panel.C6imQBUb.png",
+      "sha256": "7a07f657cad4e98a2700c42a67c5dc6ce5cae4c1ea26b9889b364181f92390d5",
+      "dimensions": [
+        897,
+        335
+      ],
+      "type": "absent",
+      "approximate_region": null,
+      "visible_pieces": null,
+      "bottom": null,
+      "region": null,
+      "unregistered": "No board found. Crop the image to a single board."
+    },
+    {
+      "item": "training.png",
+      "public_image": "https://encroissant.org/assets/training-panel.DQasXRDF.png",
+      "sha256": "c08480d74021dcd695f0124d6884015db6b21568018be4b35e19ba63d47c3630",
+      "dimensions": [
+        891,
+        478
+      ],
+      "type": "absent",
+      "approximate_region": null,
+      "visible_pieces": null,
+      "bottom": null,
+      "region": null,
+      "unregistered": "No board found. Crop the image to a single board."
+    },
+    {
+      "item": "chessx1.jpg",
+      "public_image": "https://chessx.sourceforge.io/images/pic01.jpg",
+      "sha256": "bf63cf23feacc9ff6415d51bda7abde77a7baab0a1fd555e42559c4f691330cf",
+      "dimensions": [
+        480,
+        280
+      ],
+      "type": "marked",
+      "approximate_region": [
+        146,
+        48,
+        167
+      ],
+      "visible_pieces": "r1b1qrk1/1pp3pp/2Np4/p4p2/2P5/1Pb3P1/P2QPPBP/2R2RK1",
+      "bottom": "white",
+      "region": null,
+      "unregistered": "No board found. Crop the image to a single board."
+    },
+    {
+      "item": "chessx2.jpg",
+      "public_image": "https://chessx.sourceforge.io/images/pic02.jpg",
+      "sha256": "f3bce157be72c496841333b58371f585d5a33684b9d6bc11df1b4220a963c322",
+      "dimensions": [
+        480,
+        279
+      ],
+      "type": "marked",
+      "approximate_region": [
+        105,
+        36,
+        222
+      ],
+      "visible_pieces": "rnbqk2r/ppp1ppbp/6p1/8/Q2PP3/2P5/P4PPP/R1B1KBNR",
+      "bottom": "white",
+      "region": [
+        106,
+        36,
+        221
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set."
+    },
+    {
+      "item": "chessx3.jpg",
+      "public_image": "https://chessx.sourceforge.io/images/pic03.jpg",
+      "sha256": "6a89d532e06d73fdac44495b0be99c0989eed20384a05621deb8c7be3884c414",
+      "dimensions": [
+        560,
+        250
+      ],
+      "type": "absent",
+      "approximate_region": null,
+      "visible_pieces": null,
+      "bottom": null,
+      "region": null,
+      "unregistered": "No board found. Crop the image to a single board."
+    },
+    {
+      "item": "chessx4.jpg",
+      "public_image": "https://chessx.sourceforge.io/images/pic04.jpg",
+      "sha256": "2108aed9407811de407bcf0eefc170b2547058c4470b2ea86215b29b0d011d34",
+      "dimensions": [
+        618,
+        250
+      ],
+      "type": "absent",
+      "approximate_region": null,
+      "visible_pieces": null,
+      "bottom": null,
+      "region": null,
+      "unregistered": "No board found. Crop the image to a single board."
+    },
+    {
+      "item": "chessx5.jpg",
+      "public_image": "https://chessx.sourceforge.io/images/pic05.jpg",
+      "sha256": "1160b523abc8a06400282de853d9c3c7e69d96475c2fac20d9d4c8dbb62104fa",
+      "dimensions": [
+        388,
+        245
+      ],
+      "type": "absent",
+      "approximate_region": null,
+      "visible_pieces": null,
+      "bottom": null,
+      "region": null,
+      "unregistered": "No board found. Crop the image to a single board."
+    },
+    {
+      "item": "viewer.png",
+      "public_image": "https://raw.githubusercontent.com/azimonti/chess-pgn-viewer/90eea486e92dc2c91e556b8e6f6ba14c0c5cdb37/screenshots/app_desktop_1_0.png",
+      "sha256": "9b5af31851dcf9bfd64b94db68ce138e3bc0ee3b76135d6097d9bdaed4806ac1",
+      "dimensions": [
+        2688,
+        1662
+      ],
+      "type": "clear",
+      "approximate_region": [
+        168,
+        294,
+        1032
+      ],
+      "visible_pieces": "6k1/pb1p2p1/1p1pp3/6r1/2PP2q1/P3PppR/1P3P1K/R3Q3",
+      "bottom": "white",
+      "replayed_plies": 52,
+      "region": null,
+      "unregistered": "Choose an opaque image without transparency."
+    },
+    {
+      "item": "jfx.png",
+      "public_image": "https://raw.githubusercontent.com/asdfjkl/jfxchess/200e53355e1c03243298c3fcf02a908d3217ebdf/jfxchess.png",
+      "sha256": "00ef9e895b8cbe6ff4f5b9a28bd04dfbf9a8ef88237d0cb8fe59d397da8a1bb6",
+      "dimensions": [
+        1031,
+        705
+      ],
+      "type": "clear",
+      "approximate_region": [
+        142,
+        136,
+        320
+      ],
+      "visible_pieces": "r1b1r3/pp1k3p/n2p4/8/Q7/b2P4/P1PK2P1/1R3B2",
+      "bottom": "white",
+      "replayed_plies": 45,
+      "region": [
+        142,
+        136,
+        320
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set."
+    },
+    {
+      "item": "db440pixels.png",
+      "public_image": "https://raw.githubusercontent.com/kenpchess/PGNdbkp_master/a537458874a79dac6d4356cd8a46c268fb2ceff4/PGNdbkp_440pixels.png",
+      "sha256": "82a5a28cc59f6407f8f606470a06e62bcc475e8d0d270b26be6c227e60406e09",
+      "dimensions": [
+        432,
+        439
+      ],
+      "type": "clear",
+      "approximate_region": [
+        67,
+        222,
+        188
+      ],
+      "visible_pieces": "r1bqk2r/p3bppp/1pnppn2/2p5/2B1PP2/2NP1N2/PPP3PP/R1BQ1RK1",
+      "bottom": "white",
+      "replayed_plies": 14,
+      "region": [
+        66,
+        222,
+        190
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set.",
+      "reference": "db20250903.png",
+      "registered": "rejected",
+      "choices": 0,
+      "turn_prompt": null
+    },
+    {
+      "item": "db20250815.png",
+      "public_image": "https://raw.githubusercontent.com/kenpchess/PGNdbkp_master/a537458874a79dac6d4356cd8a46c268fb2ceff4/PGNdbkp_20250815.png",
+      "sha256": "fd45fa6481828ee261831cd8e1dcdb42d2099eb39aa23e8532b53e45c9883997",
+      "dimensions": [
+        1108,
+        1116
+      ],
+      "type": "clear",
+      "approximate_region": [
+        169,
+        584,
+        480
+      ],
+      "visible_pieces": "rnbq1rk1/1p2ppbp/p1p2np1/3p4/2PP4/2N1PN2/PP2BPPP/R1BQ1RK1",
+      "bottom": "white",
+      "replayed_plies": 14,
+      "region": [
+        169,
+        584,
+        480
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set.",
+      "reference": "db20250903.png",
+      "registered": "unique match",
+      "choices": 1,
+      "turn_prompt": true
+    },
+    {
+      "item": "db20250903.png",
+      "public_image": "https://raw.githubusercontent.com/kenpchess/PGNdbkp_master/a537458874a79dac6d4356cd8a46c268fb2ceff4/PGNdbkp_20250903.png",
+      "sha256": "5fc0f51f848f6701738bddb87482579f4658cd6ce6ac801a3d0c1a3571699dcf",
+      "dimensions": [
+        1108,
+        1116
+      ],
+      "type": "start",
+      "approximate_region": [
+        169,
+        584,
+        480
+      ],
+      "visible_pieces": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "bottom": "white",
+      "region": [
+        169,
+        584,
+        480
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set."
+    },
+    {
+      "item": "db20250923.png",
+      "public_image": "https://raw.githubusercontent.com/kenpchess/PGNdbkp_master/a537458874a79dac6d4356cd8a46c268fb2ceff4/PGNdbkp_20250923.png",
+      "sha256": "5d8dcd6befc23bd6c67a60df337d497bdb2d54428b7ef650d4c265130e784122",
+      "dimensions": [
+        1108,
+        1116
+      ],
+      "type": "clear",
+      "approximate_region": [
+        169,
+        584,
+        480
+      ],
+      "visible_pieces": "rn1qk2r/pb2bppp/1pp1pn2/8/2PPN3/1P3NP1/P1QB1P1P/R3KB1R",
+      "bottom": "white",
+      "replayed_plies": 20,
+      "region": [
+        169,
+        584,
+        480
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set.",
+      "reference": "db20250903.png",
+      "registered": "match among choices",
+      "choices": 2,
+      "turn_prompt": true
+    },
+    {
+      "item": "md21b.png",
+      "public_image": "https://raw.githubusercontent.com/ChessMD/ChessMD/6b4b994e6c4020d8dec40f7c5f452baefaa03e1c/screenshots/Figure_2.1b.png",
+      "sha256": "fb263b5af68738285ab74b39f10e4e8f765a64fb065a0575b47f0971aa5ea1c5",
+      "dimensions": [
+        1918,
+        1079
+      ],
+      "type": "clear",
+      "approximate_region": [
+        1188,
+        140,
+        647
+      ],
+      "visible_pieces": "r2R2k1/pp4bp/2n1p1p1/4p3/4P3/4BP2/PP4PP/4K1NR",
+      "bottom": "white",
+      "replayed_plies": 29,
+      "region": [
+        1188,
+        140,
+        647
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set.",
+      "reference": "md223a.png",
+      "registered": "match among choices",
+      "choices": 2,
+      "turn_prompt": false
+    },
+    {
+      "item": "md21c.png",
+      "public_image": "https://raw.githubusercontent.com/ChessMD/ChessMD/6b4b994e6c4020d8dec40f7c5f452baefaa03e1c/screenshots/Figure_2.1c.png",
+      "sha256": "caf6ee4247d5df30a1b522a8784ba36cf5f5fd3ccb05da6fbfda80f1fe5087ac",
+      "dimensions": [
+        1919,
+        1079
+      ],
+      "type": "clear",
+      "approximate_region": [
+        179,
+        133,
+        648
+      ],
+      "visible_pieces": "rnbqk1nr/ppp1ppbp/3p2p1/8/2PPP3/2N5/PP3PPP/R1BQKBNR",
+      "bottom": "white",
+      "replayed_plies": 7,
+      "region": [
+        179,
+        133,
+        648
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set.",
+      "reference": "md223a.png",
+      "registered": "unique match",
+      "choices": 1,
+      "turn_prompt": true
+    },
+    {
+      "item": "md223a.png",
+      "public_image": "https://raw.githubusercontent.com/ChessMD/ChessMD/6b4b994e6c4020d8dec40f7c5f452baefaa03e1c/screenshots/Figure_2.2.3a.png",
+      "sha256": "9fb280c3084772700818557496031fad6ca31f422f84568298f3ac0ca877834e",
+      "dimensions": [
+        1919,
+        1079
+      ],
+      "type": "start",
+      "approximate_region": [
+        1188,
+        140,
+        647
+      ],
+      "visible_pieces": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "bottom": "white",
+      "region": [
+        1188,
+        140,
+        647
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set."
+    },
+    {
+      "item": "x1.png",
+      "public_image": "https://raw.githubusercontent.com/Isarhamster/chessx/901bf93863cb9f289760c837abcd919036e53e74/data/project-samples/chessx-sample1-remastered.png",
+      "sha256": "59cce245d3aee33cb6cf1cdc3fc9f8ebacfbc6519d45859ed8f1bf1537da8951",
+      "dimensions": [
+        1920,
+        1048
+      ],
+      "type": "marked",
+      "approximate_region": [
+        26,
+        182,
+        736
+      ],
+      "visible_pieces": "6k1/5p2/6p1/PQ3P1p/8/4q1P1/6KP/8",
+      "bottom": "white",
+      "replayed_plies": 91,
+      "region": [
+        26,
+        182,
+        736
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set."
+    },
+    {
+      "item": "x2.png",
+      "public_image": "https://raw.githubusercontent.com/Isarhamster/chessx/901bf93863cb9f289760c837abcd919036e53e74/data/project-samples/chessx-sample2-remastered.png",
+      "sha256": "fec8e6e0fc216406ff06b2ced2d25a16ea86677ba5d7eac036631767e7359319",
+      "dimensions": [
+        1920,
+        1050
+      ],
+      "type": "marked",
+      "approximate_region": [
+        26,
+        184,
+        736
+      ],
+      "visible_pieces": "r2q1rk1/pppb2bp/3p1n2/3PppB1/2P5/2N3PP/PP1QBP2/2KR3R",
+      "bottom": "white",
+      "replayed_plies": 29,
+      "region": [
+        26,
+        184,
+        736
+      ],
+      "unregistered": "Some pieces are unclear. Check for obstructions and the piece set."
+    },
+    {
+      "item": "x3.png",
+      "public_image": "https://raw.githubusercontent.com/Isarhamster/chessx/901bf93863cb9f289760c837abcd919036e53e74/data/project-samples/chessx-sample3-remastered.png",
+      "sha256": "c2ec741e0d966b45f79a1edff3603aa02d43b2862cad1eca1e4be6e2079b8010",
+      "dimensions": [
+        1920,
+        1048
+      ],
+      "type": "multiple",
+      "approximate_region": [
+        26,
+        182,
+        528
+      ],
+      "visible_pieces": "1R6/4bpk1/6p1/3KP2p/r2B1P2/7P/5P2/8",
+      "bottom": "white",
+      "region": null,
+      "unregistered": "Multiple possible boards. Select one board."
+    }
+  ],
+  "annotation_sha256": [
+    "f33e4aefb954ee639de5adf604283fd929d287928e99bbd36e47fecf0220e089",
+    "3987742eb80a4454fa9cdd5a2711c3dd0896ec43870a4b48f82db8356d66c69f"
+  ],
+  "summary": {
+    "total": 22,
+    "with_moves": 11,
+    "types": {
+      "marked": 5,
+      "clear": 8,
+      "absent": 6,
+      "start": 2,
+      "multiple": 1
+    },
+    "located": 13,
+    "unregistered_matches": 0,
+    "after_registration": {
+      "rejected": 1,
+      "unique match": 2,
+      "match among choices": 2
+    }
+  }
+}

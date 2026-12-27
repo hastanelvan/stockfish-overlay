@@ -2,10 +2,11 @@
 
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
-Local branch `feature/v0.2.0-quality`. The last sealed inputs were
-`6ab0bd0282c2bfa1c7c96d4645b235f59129ffb5`. The label `1.0.0-rc.1`
-identifies a private build under review. Public release remains on hold.
-Use the full revision recorded by each artifact when comparing results.
+Local branch `feature/v0.2.0-quality`. The sealed application source is
+`51330ea0ebd32d5d8c7cc6880427878fa67701fb`. Commit `aff3f83` updates
+the benchmark driver only and adds its regression tests. The label
+`1.0.0-rc.1` identifies a private build under review. Public release
+remains on hold. Use the full revision recorded by each artifact.
 
 ## Resume here
 
@@ -24,23 +25,26 @@ Use the full revision recorded by each artifact when comparing results.
   and the [Windows build and verification procedure](windows.md).
   No remote action is authorized by this checkpoint.
 
-## Evidence before the next build
+## Verified evidence at the sealed revision
+
+The [qualification record](evidence/candidate-51330ea.json) contains per-run
+counts, hashes, coverage, package diagnostics and the ten embedded workloads.
 
 | Area | Result and remaining check |
 | --- | --- |
 | Owner recovery | Verified the backup. The beta had 51 passes. The owner snapshot had 65 passes and one symlink privilege skip. |
-| Rules, history and UCI | The [timer trials](evidence/uci-watch-windows.json) record the original timeout and two deadline corrections. At `6ab0bd0` each of five Python versions had 339 passes and one privilege skip. Combined statement and branch coverage was 93.09% across 28 application modules. |
-| Recognition and display | `bfe4114` fixes stale results, a false rewind and retained sessions after a long gap. `c6ee0f1` and `8399a64` improve pale pieces and registration after small shifts. A new competing-board check rejects adjacent diagrams, different pitches and wide-screen insets. Verify the packaged code against the same 22 external images and controlled fixtures. |
-| Source setup | [Five fresh installations and five reuse attempts](evidence/source-setup.json) passed with the new pins and isolated paths. A forced failure restored the previous environment. The isolation suite had 44 passes and one Windows symlink privilege skip. |
-| Private delivery | Two `6ab0bd0` builds matched byte for byte for portable, source and MSI. Rebuild after any application change. |
-| Endurance | [Four interrupted runs and one timeout](evidence/interrupted-runs.json). No 24-hour pass. The updated drivers detect and reject long event-loop gaps. |
+| Rules, history and UCI | The [timer trials](evidence/uci-watch-windows.json) record two deadline corrections. On Python 3.11–3.15 each run had 376 passes and one privilege skip. Combined coverage was 93.22% over 28 modules. The two later benchmark tests passed separately on each interpreter. |
+| Recognition and display | 288 correct moves, seven rejected negatives, 162 ambiguous board pairs, 480 custom-piece interruptions, 240 additional occlusion cases, 496 promotions. The [public stills](evidence/recorded-51330ea.json) exposed substantial limits with unregistered designs. |
+| Source setup | [Five fresh installations and five reuse attempts](evidence/source-setup.json) passed with the current pins and isolated paths. A forced failure restored the previous environment. The isolation suite had 44 passes and one Windows symlink privilege skip. |
+| Private delivery | Two builds matched byte for byte for portable, source and MSI. Reviewed all 335 MSI members. No installation attempted. Windows SDK validation had zero errors and 341 warnings. |
+| Endurance | [Earlier interruptions and timeout](evidence/interrupted-runs.json). Tracking and Study runs on `51330ea` began at 01:41 and 01:43 UTC on 27 December. Each requests 81,000 seconds and rejects event gaps over 15 seconds. No 24-hour pass. |
 
 ## Next actions and release gates
 
-1. Freeze the revised source and rerun the
-   five-version test runs, branch coverage, fixture checks, measurements
-   and artifact reconciliation on the resulting clean revision. Require
-   continuous observations, final records, process exit and cleanup.
+1. Monitor `tracking-51330ea` and `study-51330ea` in the private evidence
+   directory. Check both final records, continuity, exit codes and cleanup.
+   Evaluate a separate rebuild of patched Qt and bindings. Keep the verified
+   artifacts unchanged. Repeat affected acceptance checks for any replacement.
 2. Use a disposable Windows desktop for [native acceptance](windows.md#disposable-windows-acceptance).
    Test display transitions, keyboard accessibility, focus, startup and
    maintenance. Offscreen checks cannot close these gates. Verify a full
