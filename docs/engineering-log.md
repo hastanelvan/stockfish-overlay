@@ -1360,3 +1360,20 @@ per-user locations. Compared with the first candidate, 298 common
 components retained their identifiers. Of these, 207 changed content.
 Six files were added and 37 retired. Rehearse the actual upgrade and
 rollback in a disposable guest.
+
+### Local thread limit in Windows batch launchers
+
+The second candidate's source benchmark reported 830,595,072 private
+bytes before recognition, against an 88,268,800-byte resident set.
+A NumPy-only import reproduced the extra commitment. The
+[paired trials](benchmarks.md#thread-limits-for-windows-source-setup)
+isolate the impact of one OpenBLAS thread. These were separate
+`blas-scope-02`, `blas-scope-03` and `blas-paired-01` measurements.
+
+The initial launcher test failed in exactly the three invocations that
+should supply the default. The corrected scripts passed the 20 child
+and parent checks in a disposable project. The installer and recovery
+suite passed 29 tests with one symlink privilege skip. Independent
+review confirmed `setlocal`, the four user overrides, the environment
+check and unchanged exit-code behavior. The classic manual launcher
+does not load NumPy and keeps its existing behavior.

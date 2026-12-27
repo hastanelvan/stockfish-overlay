@@ -234,6 +234,38 @@ class WindowsInstallerTests(unittest.TestCase):
         for script in ('run.bat', 'run_auto.bat', 'run_study.bat'):
             self.assertIn('install.bat', self.batch(script, 1))
 
+    def test_numeric_thread_default_is_local_and_respects_existing_limits(self):
+        variables = ('OPENBLAS_NUM_THREADS', 'OPENBLAS_DEFAULT_NUM_THREADS',
+                     'GOTO_NUM_THREADS', 'OMP_NUM_THREADS')
+        # Exercise the real cmd launchers with inert Python entry points.
+        subprocess.run([sys._base_executable, '-I', '-m', 'venv', '--without-pip',
+                        self.folder / '.venv'], check=True, timeout=60)
+        self.env['OVERLAY_PYTHON'] = sys._base_executable
+        for script, module in [('install.bat', 'install.py'), ('run_auto.bat', 'auto_app.py'),
+                               ('run_study.bat', 'study_app.py'), ('run.bat', 'app.py')]:
+            (self.folder / module).write_text(
+                'import os\n'
+                f'print("child", *(os.getenv(k, "-") for k in {variables!r}))\n'
+            )
+            wrapper = self.folder / 'check_scope.bat'
+            wrapper.write_text(
+                f'@echo off\npushd "%~dp0" || exit /b 1\ncall {script}\n'
+                'if errorlevel 1 exit /b 1\npopd\n'
+                'echo parent [%OPENBLAS_NUM_THREADS%]\n'
+            )
+            for override in (None, *variables):
+                with self.subTest(script=script, override=override):
+                    for key in variables:
+                        self.env.pop(key, None)
+                    if override:
+                        self.env[override] = '3'
+                    expected = [self.env.get(key, '-') for key in variables]
+                    if script != 'run.bat' and not override:
+                        expected[0] = '1'
+                    output = self.batch(wrapper.name, 0)
+                    self.assertIn('child ' + ' '.join(expected), output.splitlines())
+                    self.assertIn('parent [' + self.env.get(variables[0], '') + ']', output.splitlines())
+
     def test_path_without_launcher_and_exit_codes(self):
         # Supply tiny import fixtures so installation works with an empty offline index.
         for module in ('numpy.py', 'cv2.py', 'chess/__init__.py', 'chess/engine.py', 'chess/pgn.py',

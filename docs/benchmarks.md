@@ -504,6 +504,52 @@ none. Both coordinate margins identify the cursor. This checked two
 orientations and five device pixel ratios from 1 to 2. Native focus
 routing and screen readers still need a desktop test.
 
+## Thread limits for Windows source setup
+
+The [wheel measurements](evidence/source-numpy-threads.json) use the
+source at `f40ec69`, a fresh process for each observation group and
+the pinned NumPy wheels. Windows private memory was unexpectedly high
+even before processing the Practice fixtures. Isolating
+NumPy import reproduced the difference. In the first comparison each
+Python version from 3.11 through 3.15 ran four times in ABBA order.
+A had no thread options. B set `OPENBLAS_NUM_THREADS=1` before launch.
+
+| Process medians across ten launches per setting | A | B |
+| --- | ---: | ---: |
+| Private memory immediately after import | 766.02 MiB | 26.62 MiB |
+| Threads immediately after import | 24 | 1 |
+| Private memory after recognition | 801.79 MiB | 61.83 MiB |
+| Resident working set after recognition | 91.08 MiB | 89.04 MiB |
+| Threads after recognition | 29 | 6 |
+
+These are per-process measurements on the 32-logical-processor host.
+Private committed memory differs from resident memory. For each process
+one warmup preceded six samples. Every sample located the same board in
+1080p and confirmed the same e4 transition. The initial 60 samples per
+setting had median location times of 43.018 and 42.559 ms but p95 of
+50.202 and 61.807 ms. A second trial with 192 samples per setting
+also had a higher p95 with B. Some whole process runs were slower than
+their neighbors.
+
+For [closer timing comparisons](evidence/numpy-windows-pairs.json),
+two warmed processes alternated each measurement without overlap, with
+112 pairs per interpreter. The median paired change in combined time
+was +0.843 ms on 3.11 and −0.141 ms on 3.15. Location p95 increased
+from 96.998 to 103.217 ms and from 47.212 to 50.861 ms respectively.
+These are noisy shared-host samples. Keep the slower tail visible and
+monitor it on representative hardware. The benefit is lower private
+memory and fewer threads. No speedup is claimed.
+
+`install.bat`, `run_auto.bat` and `run_study.bat` apply this default
+inside their existing local scope. Explicit settings for
+[OpenBLAS](https://www.openmathlib.org/OpenBLAS/docs/runtime_variables/)
+or OpenMP take precedence. Direct Python invocations and the
+standalone build are unaffected. To compare with the source benchmark
+below, use two fresh PowerShell processes. Leave the first unchanged
+and set `$env:OPENBLAS_NUM_THREADS='1'` only in the second. Give each
+run a fresh output directory and check for pre-existing limits.
+Stockfish's search threads are controlled separately.
+
 ## Native NumPy and piece scoring
 
 The [first run](evidence/numpy-paired-load.json) and

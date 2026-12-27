@@ -1,6 +1,10 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 if /i "%~1"=="--check-venv" goto check_venv
+rem Keep the NumPy wheel's worker pool local and respect existing thread limits.
+if not defined OPENBLAS_NUM_THREADS if not defined OPENBLAS_DEFAULT_NUM_THREADS (
+    if not defined GOTO_NUM_THREADS if not defined OMP_NUM_THREADS set "OPENBLAS_NUM_THREADS=1"
+)
 pushd "%~dp0" || exit /b 1
 call :check_venv
 if errorlevel 1 (
