@@ -163,6 +163,37 @@ class NoticeTests(unittest.TestCase):
         self.assertFalse(qt_notice('tests/qt_attribution.json'))
         self.assertFalse(qt_notice('src/3rdparty/codec.c'))
 
+    def test_pyside_requires_upstream_license_references(self):
+        files = {
+            'LICENSES/GPL-3.0-only.txt': 'gpl',
+            'LICENSES/LGPL-3.0-only.txt': 'lgpl',
+            'sources/pyside6/COPYING': 'historical text',
+            'sources/pyside6/PySide6/licensecomment.txt': 'upstream terms',
+        }
+        self.assertTrue(all(map(qt_notice, files)))
+        check_references(files, pyside=True)
+        for name in files:
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'Missing Qt'):
+                check_references(files | {name: '  '}, pyside=True)
+
+    def test_embedded_notices_are_exact_and_do_not_copy_implementation_code(self):
+        from tools.windows_notices import QT_EMBEDDED, embedded_texts, libf2c_notice
+
+        sample = 'Copyright\nTerms\n'
+        selection = {'src.c': (2, 3, hashlib.sha256(sample.encode()).hexdigest())}
+        source = {'src.c': 'before\n' + sample + 'after\n'}
+        self.assertEqual(embedded_texts(source, selection), {'src.c (lines 2-3)': sample})
+        for broken in ({}, {'src.c': sample}, {'src.c': 'before\nCopyright\nchanged\nafter'}):
+            with self.assertRaisesRegex(ValueError, 'embedded notice'):
+                embedded_texts(broken, selection)
+        self.assertTrue(all(map(qt_notice, QT_EMBEDDED)))
+        notice = libf2c_notice()
+        self.assertIn('AT&T, Lucent Technologies and Bellcore', notice)
+        self.assertEqual(
+            hashlib.sha256(notice.encode()).hexdigest(),
+            '44561c447e91203ddc747beeca5cc2794d95ee982c17c578670e4f0408bc3904',
+        )
+
     def test_numpy_notices_match_the_sdist_declarations(self):
         from tools.windows_notices import numpy_licenses
 

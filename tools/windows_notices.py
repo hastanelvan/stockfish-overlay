@@ -5,6 +5,7 @@ Read text in memory. Never execute a build script or materialize a vendor-suppli
 
 from __future__ import annotations
 
+import hashlib
 import json
 import posixpath
 import re
@@ -12,7 +13,7 @@ import tarfile
 from collections.abc import Callable
 from pathlib import Path
 
-from tools.package_inputs import MIB, Destination, Input, clean_name, manifest
+from tools.package_inputs import MIB, ROOT, Destination, Input, clean_name, manifest, reparse
 from tools.windows_runtime import text_file
 from tools.windows_vision import SOURCE
 
@@ -106,7 +107,71 @@ def combine(item: Input, materials: dict[str, str]):
     )
 
 
+# Line numbers are inclusive and 1-based. The archive lock and independent
+# LF-text hashes keep an upstream edit from silently truncating a notice.
+NUMPY_EMBEDDED = {
+    'numpy/_core/src/multiarray/stringdtype/utf8_utils.c': (
+        154,
+        173,
+        '700eaf80cd09ac871f25482ade0a52432fd6e210714cf366b5d880d2e5652144',
+    ),
+    'numpy/_core/src/npymath/npy_math_complex.c.src': (
+        1,
+        33,
+        'd4be9e7e378f92dc053ae48d33fa534f2dfdf9d16749aedaef91cfcdb23f44fd',
+    ),
+    'numpy/_core/src/npymath/npy_math_private.h': (
+        1,
+        11,
+        '60e28c40580838d2683f27d597c01e10eff377dde3cbf7f924b69a95481ba6aa',
+    ),
+    'numpy/_core/src/npymath/npy_math_internal.h.src': (
+        44,
+        55,
+        'f036f0539ff83c7b1f34e5bc375cf13c38825133e5b50e53d9df413ccaabc5e7',
+    ),
+    'numpy/random/bit_generator.pyx': (
+        12,
+        33,
+        'a11ee42261d1f21442889f8596f716b62e3d63d4e6e29416f3829a4a14b4cccd',
+    ),
+}
+PYSIDE_TEXTS = {'sources/pyside6/COPYING', 'sources/pyside6/PySide6/licensecomment.txt'}
+KHRONOS = 'e20c2db28d16f7330ef5b0bc605660e9afd3a8c7833781842480a56d556fdd6e'
+QT_EMBEDDED = {
+    'src/gui/opengl/qopengles2ext.h': (27, 48, KHRONOS),
+    'src/gui/opengl/qopenglext.h': (14, 35, KHRONOS),
+}
+LIBF2C_SHA256 = '44561c447e91203ddc747beeca5cc2794d95ee982c17c578670e4f0408bc3904'
+
+
+def embedded_texts(files, sections):
+    result = {}
+    for name, (first, last, expected) in sections.items():
+        lines = files.get(name, '').splitlines()
+        text = '\n'.join(lines[first - 1 : last]) + '\n'
+        if len(lines) < last or hashlib.sha256(text.encode()).hexdigest() != expected:
+            raise ValueError(f'Missing or changed embedded notice in {name}.')
+        result[f'{name} (lines {first}-{last})'] = text
+    return result
+
+
+def libf2c_notice():
+    # Netlib distributes this documentation separately from the source
+    # fragments used in NumPy's LAPACK-lite backend. Preserve its exact text.
+    path = ROOT / 'windows/libf2c.txt'
+    if reparse(path):
+        raise ValueError('Unexpected link for libf2c notice.')
+    # Restore the Netlib archive's final blank line after Git normalization.
+    text = path.read_text(encoding='utf-8') + '\n'
+    if hashlib.sha256(text.encode()).hexdigest() != LIBF2C_SHA256:
+        raise ValueError('Unexpected libf2c notice.')
+    return text
+
+
 def qt_notice(path: str) -> bool:
+    if path in PYSIDE_TEXTS or path in QT_EMBEDDED:
+        return True
     if path.startswith('LICENSES/'):
         return path.endswith('.txt')
     return (
@@ -116,9 +181,11 @@ def qt_notice(path: str) -> bool:
     )
 
 
-def check_references(files: dict[str, str]):
+def check_references(files: dict[str, str], *, pyside: bool = False):
     """All files named by the selected Qt attribution metadata must be present."""
     needed = {'LICENSES/LGPL-3.0-only.txt', 'LICENSES/GPL-3.0-only.txt'}
+    if pyside:
+        needed.update(PYSIDE_TEXTS)
     for name, text in files.items():
         if name.endswith('/qt_attribution.json'):
             records = json.loads(text, strict=False)
@@ -126,7 +193,7 @@ def check_references(files: dict[str, str]):
                 if referenced := entry.get('LicenseFile'):
                     full = posixpath.join(posixpath.dirname(name), referenced)
                     needed.add(clean_name(posixpath.normpath(full)))
-    if missing := needed.difference(files):
+    if missing := {key for key in needed if not files.get(key, '').strip()}:
         raise ValueError(f'Missing Qt license texts: {sorted(missing)}')
 
 
@@ -160,10 +227,13 @@ def numeric_notices(output: Destination, cache: Path, inputs: dict[str, Input]):
         cache,
         lambda path: (
             path in ('LICENSE.txt', 'PKG-INFO')
+            or path in NUMPY_EMBEDDED
             or (path.startswith('numpy/') and LICENSE_NAME.fullmatch(posixpath.basename(path)) is not None)
         ),
     )
-    text_file(output, 'licenses/numpy.txt', combine(numpy, numpy_licenses(files)))
+    materials = numpy_licenses(files) | embedded_texts(files, NUMPY_EMBEDDED)
+    text_file(output, 'licenses/numpy.txt', combine(numpy, materials))
+    text_file(output, 'licenses/libf2c.txt', libf2c_notice())
     cython = inputs['cython-3.3.2.tar.gz']
     expected = {'COPYING.txt', 'LICENSE.txt'}
     files = collect(cython, cache, expected.__contains__)
@@ -211,6 +281,7 @@ def python_notices(output: Destination, cache: Path, inputs: dict[str, Input]):
 def notices(output: Destination, cache: Path):
     inputs = manifest()
     python_notices(output, cache, inputs)
+    numeric_notices(output, cache, inputs)
     cv = inputs[SOURCE + '.tar.gz']
     files = collect(cv, cache, OPENCV.__contains__)
     if set(files) != OPENCV:
@@ -219,8 +290,10 @@ def notices(output: Destination, cache: Path):
     for module in sorted(QT_MODULES):
         item = inputs[f'{module}-everywhere-src-6.12.1.tar.xz']
         files = collect(item, cache, qt_notice)
-        check_references(files)
+        check_references(files, pyside=module == 'pyside-setup')
         if module == 'qtbase':
+            header_notices = embedded_texts(files, QT_EMBEDDED)
+            files = {k: v for k, v in files.items() if k not in QT_EMBEDDED} | header_notices
             for license_name in ('GPL-3.0-only.txt', 'LGPL-3.0-only.txt'):
                 text_file(output, 'licenses/qt/' + license_name, files['LICENSES/' + license_name])
         text_file(output, 'licenses/qt/' + module + '.txt', combine(item, files))
