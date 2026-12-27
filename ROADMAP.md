@@ -12,7 +12,7 @@ equivalent reference imports, correction retries and mainline metadata.
 Repeat the [Windows SHA-256 checks](docs/evidence/digest-comparison.json)
 and verify [seven exclusions](docs/evidence/native-and-profile-review.json)
 after extraction. Compare the packaged recognizer against the
-[color changes](docs/evidence/palette-changes.json) and
+[color changes and angled marks](docs/evidence/piece-copies.json) and
 the [paired recordings](docs/evidence/sequence-check-c925eae.json),
 verify the embedded engine and inspect visual output. Physical Windows desktop,
 installer lifecycle, security and redistribution checks remain open.

@@ -1999,3 +1999,26 @@ exit code and a digest receipt. `paired-practice-check-01` compared all
 inputs and parsed the recorded moves. Seven test cases passed on
 each of Python 3.11 and 3.15 including checks for duplicate inputs
 and stale presentation despite a correct final board.
+
+## 27 December · visible differences between matching pieces
+
+`91a5287` rejects local damage on comparable built-in pieces during
+initialization, tracking and rereads. Preserve the last verified
+samples, orientation and moves. The [recordings and timing](benchmarks.md#matching-pieces-in-the-same-frame)
+include the separate angled-mark workload from `b8159cb`.
+
+The new check initially refused a marked knight before three older
+recovery scenarios could start. Require that refusal. Select the
+other knight's square only in the initial recovery frame, preserving
+the FEN, damaged pixels and all subsequent inputs. The independent
+reviewer also reproduced a false refusal on small rank labels. After
+requiring contrast outside the corners, all 28 label controls matched
+the previous revision. Unmatched artwork and faint marks remain risks.
+`peer-broad-315-03` logged the upstream python-chess deprecation of
+`asyncio.iscoroutinefunction`. Recheck before adding Python 3.16.
+
+Private logs include the original failures in `copies-red-02`,
+`peer-broad-315-01` and `peer-label-red-01`. The [evidence index](evidence/piece-copies.json)
+separates the stages. The first timing trial used one two-entry
+cache for both revisions. The comparison uses `peer-perf-02` with
+independent caches. No engine was timed.

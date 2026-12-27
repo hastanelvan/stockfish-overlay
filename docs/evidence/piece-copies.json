@@ -1,0 +1,476 @@
+{
+  "scope": "Matched synthetic diagrams. Direct crops. Ordinary and redraw checks are complete. Exit 2 marks incomplete coverage. Angled shapes were added after choosing the within-frame check. Counts do not imply camera or desktop reliability.",
+  "revisions": {
+    "before": {
+      "commit": "b19b1581ac68a20cb8c7d82a50ed9945d7c6e0e9",
+      "zip": "f78648c16fd26a4fa18257ee1d4aec0c7e5859ff5cde28b97bf744af747c8643",
+      "files": {
+        "tracker.py": "5728ee520074f06d778fd00e4948385048075199a94a71f4d13a0a77d6c91b34",
+        "board_visibility.py": "c00cdb855c7c9ab023b08e600ffe0b3401d68b801b56d77d71423234ff3bee26",
+        "tools/recording_matrix.py": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+        "board_locator.py": "89006aabcc009ede6298bbd699105f9e6d0fa1fd827bcb53db255d9e4272d1f8",
+        "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839",
+        "positions.py": "8486187223f7a076dd3025912b0187bfb3320f3075636cb6091c4039a530f872",
+        "tests/test_tracker.py": "0f2e21fb2e573050895ea10aedf80591344de5af918f7b9b27f148226c973c41",
+        "tools/vision_matrix.py": "4ddf1b9531b2a8197e2657d44f4cf68c998305eb21f39f7901783aef4ea941fe",
+        "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4"
+      }
+    },
+    "updated": {
+      "commit": "91a528795d5459435584e55bc3e7f2a8af29c99b",
+      "zip": "b3fbbd109828921e0f436391c007f01b5910bd2b69980767d6ea607c75e717ba",
+      "files": {
+        "tracker.py": "cb74195cd15e3f628eb302ab3153e822809e19ed1ee7724c91de2030317e4460",
+        "board_visibility.py": "30fc17d9077c04a6470fcaf977bd78ff4da827d42f6fa75c1031c2ed112e2712",
+        "tools/recording_matrix.py": "39972fa9a2645430272c96433eeece2a2819573b3cb4998bc99ef2e67a143d0b",
+        "board_locator.py": "89006aabcc009ede6298bbd699105f9e6d0fa1fd827bcb53db255d9e4272d1f8",
+        "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839",
+        "positions.py": "8486187223f7a076dd3025912b0187bfb3320f3075636cb6091c4039a530f872",
+        "tests/test_tracker.py": "0f2e21fb2e573050895ea10aedf80591344de5af918f7b9b27f148226c973c41",
+        "tools/vision_matrix.py": "4ddf1b9531b2a8197e2657d44f4cf68c998305eb21f39f7901783aef4ea941fe",
+        "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4"
+      }
+    },
+    "oblique_driver": {
+      "commit": "b8159cb56b01ebf16f440bce98a5a340832cc25d",
+      "zip": "ea488b0434f7970174f0a1b9c280ed27d12d9d4b79b0b17b563469fb59ad6419",
+      "files": {
+        "tracker.py": "cb74195cd15e3f628eb302ab3153e822809e19ed1ee7724c91de2030317e4460",
+        "board_visibility.py": "30fc17d9077c04a6470fcaf977bd78ff4da827d42f6fa75c1031c2ed112e2712",
+        "tools/recording_matrix.py": "284ccb2acc4709f8b781aef228fe027f246f4976534d992531352632891a6dd3",
+        "board_locator.py": "89006aabcc009ede6298bbd699105f9e6d0fa1fd827bcb53db255d9e4272d1f8",
+        "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839",
+        "positions.py": "8486187223f7a076dd3025912b0187bfb3320f3075636cb6091c4039a530f872",
+        "tests/test_tracker.py": "0f2e21fb2e573050895ea10aedf80591344de5af918f7b9b27f148226c973c41",
+        "tools/vision_matrix.py": "4ddf1b9531b2a8197e2657d44f4cf68c998305eb21f39f7901783aef4ea941fe",
+        "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4"
+      }
+    }
+  },
+  "test_runs": {
+    "311": [
+      {
+        "workload": "peer-broad-311-03",
+        "passed": 283,
+        "skipped": 0,
+        "engine_deprecation_warning": false,
+        "log_sha256": "dbc26d69abdde9cc9b995c1f59539fca3ef1dc586b5b91272b49785949c897ea"
+      },
+      {
+        "workload": "tool-oblique-311-01",
+        "passed": 9,
+        "skipped": 0,
+        "engine_deprecation_warning": false,
+        "log_sha256": "792be19bdb7410abcb26b6afd07fe13e536be2d9350e105d628804e6f800448a"
+      }
+    ],
+    "315": [
+      {
+        "workload": "peer-broad-315-03",
+        "passed": 283,
+        "skipped": 0,
+        "engine_deprecation_warning": true,
+        "log_sha256": "662279c3c7253f0664f2b5077c94ef4bb115830ae5922841663b26e69d2b2961"
+      },
+      {
+        "workload": "tool-oblique-315-01",
+        "passed": 9,
+        "skipped": 0,
+        "engine_deprecation_warning": false,
+        "log_sha256": "674774d8621f2991c3ef4ac773dd44eac10285049588285fe222e3c65f29bb1a"
+      }
+    ]
+  },
+  "workloads": {
+    "palette": {
+      "prior": {
+        "trial": "copies-palette-prior-01",
+        "sha256": "95e7753f01d71a5b9c74a2a8f467e3df5f456c9cb391896aeb69569169e4625d",
+        "exit": 2,
+        "summary": {
+          "highlight": {
+            "clean": {
+              "ok": 96
+            },
+            "covered": {
+              "suspended": 94,
+              "missed patch": 2
+            },
+            "covered_when_clean_ok": {
+              "suspended": 94,
+              "missed patch": 2
+            }
+          },
+          "theme": {
+            "clean": {
+              "ok": 96
+            },
+            "covered": {
+              "suspended": 95,
+              "missed patch": 1
+            },
+            "covered_when_clean_ok": {
+              "suspended": 95,
+              "missed patch": 1
+            }
+          },
+          "theme-resize": {
+            "clean": {
+              "ok": 96
+            },
+            "covered": {
+              "suspended": 82,
+              "missed patch": 14
+            },
+            "covered_when_clean_ok": {
+              "suspended": 82,
+              "missed patch": 14
+            }
+          }
+        }
+      },
+      "current": {
+        "trial": "copies-palette-02",
+        "sha256": "31313725630659ad8d6cf12ec32ad6fa1843802e70eec16b436ee55313b63bc3",
+        "exit": 2,
+        "summary": {
+          "highlight": {
+            "clean": {
+              "ok": 96
+            },
+            "covered": {
+              "suspended": 95,
+              "missed patch": 1
+            },
+            "covered_when_clean_ok": {
+              "suspended": 95,
+              "missed patch": 1
+            }
+          },
+          "theme": {
+            "clean": {
+              "ok": 96
+            },
+            "covered": {
+              "suspended": 95,
+              "missed patch": 1
+            },
+            "covered_when_clean_ok": {
+              "suspended": 95,
+              "missed patch": 1
+            }
+          },
+          "theme-resize": {
+            "clean": {
+              "ok": 96
+            },
+            "covered": {
+              "suspended": 84,
+              "missed patch": 12
+            },
+            "covered_when_clean_ok": {
+              "suspended": 84,
+              "missed patch": 12
+            }
+          }
+        }
+      },
+      "matched": {
+        "unique": 288,
+        "comparable": 288,
+        "also_suspended": 3,
+        "still_missed": 14
+      }
+    },
+    "exposure": {
+      "prior": {
+        "trial": "copies-exposure-prior-01",
+        "sha256": "28f9cc535b86ef1453a371c2a7687a6addd7ebe433ca4ffc326448b493276003",
+        "exit": 2,
+        "summary": {
+          "uniform": {
+            "clean": {
+              "ok": 340,
+              "unclear next": 44
+            },
+            "covered": {
+              "suspended": 358,
+              "missed patch": 26
+            },
+            "covered_when_clean_ok": {
+              "suspended": 314,
+              "missed patch": 26
+            }
+          },
+          "paired": {
+            "clean": {
+              "unclear next": 36,
+              "ok": 338,
+              "unclear start": 10
+            },
+            "covered": {
+              "suspended": 354,
+              "unclear start": 10,
+              "missed patch": 20
+            },
+            "covered_when_clean_ok": {
+              "suspended": 318,
+              "missed patch": 20
+            }
+          },
+          "channels": {
+            "clean": {
+              "ok": 321,
+              "unclear next": 50,
+              "unclear start": 13
+            },
+            "covered": {
+              "suspended": 348,
+              "unclear start": 13,
+              "missed patch": 23
+            },
+            "covered_when_clean_ok": {
+              "suspended": 298,
+              "missed patch": 23
+            }
+          }
+        }
+      },
+      "current": {
+        "trial": "copies-exposure-02",
+        "sha256": "9f77eb534a8c23f8d218422355934e415e6077238e7df634baf6d7d6959b3751",
+        "exit": 2,
+        "summary": {
+          "uniform": {
+            "clean": {
+              "ok": 340,
+              "unclear next": 44
+            },
+            "covered": {
+              "suspended": 368,
+              "missed patch": 16
+            },
+            "covered_when_clean_ok": {
+              "suspended": 324,
+              "missed patch": 16
+            }
+          },
+          "paired": {
+            "clean": {
+              "unclear next": 36,
+              "ok": 338,
+              "unclear start": 10
+            },
+            "covered": {
+              "suspended": 363,
+              "unclear start": 10,
+              "missed patch": 11
+            },
+            "covered_when_clean_ok": {
+              "suspended": 327,
+              "missed patch": 11
+            }
+          },
+          "channels": {
+            "clean": {
+              "ok": 321,
+              "unclear next": 50,
+              "unclear start": 13
+            },
+            "covered": {
+              "suspended": 356,
+              "unclear start": 13,
+              "missed patch": 15
+            },
+            "covered_when_clean_ok": {
+              "suspended": 306,
+              "missed patch": 15
+            }
+          }
+        }
+      },
+      "matched": {
+        "unique": 1152,
+        "comparable": 999,
+        "also_suspended": 27,
+        "still_missed": 42
+      }
+    },
+    "ordinary": {
+      "trial": "copies-ordinary-02",
+      "sha256": "a279ca1dcba372b48b2eb77ba57699d06bad74e5c1aabc7955d1f1debd34b9c8",
+      "exit": 0,
+      "summary": {
+        "sequences": 8,
+        "correct_plies": 1024,
+        "outcomes": {
+          "complete": 8
+        }
+      }
+    },
+    "redraw": {
+      "trial": "copies-redraw-02",
+      "sha256": "882431509be81ae698b5ad511a01dea9afb6804b58c5cba4d5d06da97ef99f1b",
+      "exit": 0,
+      "summary": {
+        "ok": 768
+      }
+    },
+    "interruptions": {
+      "trial": "copies-interruptions-02",
+      "sha256": "dbaf796d7a2304aeb7853d1f15f4146f98886439f1772ac9763cb62a85a105bc",
+      "exit": 2,
+      "summary": {
+        "targets": 54,
+        "clean": {
+          "declined": 27,
+          "correct": 27
+        },
+        "covered": {
+          "declined": 3374,
+          "correct": 82
+        },
+        "same": {
+          "suspended": 65,
+          "prior unclear": 17
+        },
+        "move": {
+          "suspended": 65,
+          "prior unclear": 17
+        },
+        "resize": {
+          "suspended": 82
+        },
+        "reverse": {
+          "suspended": 82
+        }
+      }
+    },
+    "oblique": {
+      "current": {
+        "trial": "copies-oblique-02",
+        "sha256": "3a1f4c3501900572fb441d73d565cd18e209cb359e15a32082831674ccf46b62",
+        "exit": 2,
+        "summary": {
+          "static": {
+            "clean": {
+              "ok": 96
+            },
+            "covered": {
+              "suspended": 96
+            },
+            "covered_when_clean_ok": {
+              "suspended": 96
+            }
+          },
+          "tile": {
+            "clean": {
+              "ok": 95,
+              "unclear start": 1
+            },
+            "covered": {
+              "suspended": 89,
+              "missed patch": 6,
+              "unclear start": 1
+            },
+            "covered_when_clean_ok": {
+              "suspended": 89,
+              "missed patch": 6
+            }
+          },
+          "study": {
+            "clean": {
+              "ok": 96
+            },
+            "covered": {
+              "suspended": 93,
+              "missed patch": 3
+            },
+            "covered_when_clean_ok": {
+              "suspended": 93,
+              "missed patch": 3
+            }
+          }
+        }
+      },
+      "paired_probe_old_sha256": "aa3c188647a4d0dc17839e0ac44fd97a21366508362170284a2569983a4b9d2c",
+      "paired_probe_current_sha256": "ec51b87db4efce97d340a6b6348384beab0c9282aad503c97a12fdb0a38c918e",
+      "matched": {
+        "unique": 288,
+        "comparable": 287,
+        "also_suspended": 1,
+        "still_missed": 9
+      }
+    }
+  },
+  "performance": {
+    "work": "Startup and two clean observations per position, reversed AB and BA order. Images prepared outside timers. Four warmups per version. No engine. Independent template caches. Other host activity uncontrolled.",
+    "environment": "Windows x64, Intel Core i9-13900HX, offscreen Qt, CPython 3.15, four lower-rate project workloads active",
+    "python": "3.15.2 (tags/v3.15.2:5e58eaa, Oct 25 2026, 17:27:03) [MSC v.1951 64 bit (AMD64)]",
+    "numpy": "2.5.5",
+    "opencv": "4.14.0",
+    "vision_threads": 4,
+    "qt": "6.12.1",
+    "chess": "1.11.2",
+    "columns": [
+      "startup",
+      "vote1",
+      "vote2",
+      "total"
+    ],
+    "pairs": 574,
+    "positions": 287,
+    "cache": {
+      "old": {
+        "hits": 1156,
+        "misses": 2,
+        "maxsize": 2,
+        "currsize": 2
+      },
+      "new": {
+        "hits": 1156,
+        "misses": 2,
+        "maxsize": 2,
+        "currsize": 2
+      }
+    },
+    "ms": {
+      "old": {
+        "p50": [
+          13.1974,
+          12.1947,
+          15.4582,
+          40.0629
+        ],
+        "p95": [
+          15.8697,
+          14.7665,
+          19.4673,
+          48.1745
+        ]
+      },
+      "new": {
+        "p50": [
+          13.3511,
+          12.323,
+          15.4344,
+          40.7268
+        ],
+        "p95": [
+          15.714,
+          14.8599,
+          19.4551,
+          48.843
+        ]
+      }
+    },
+    "median_paired_total_change_ms": 0.282,
+    "raw_sha256": "190a7e1b47b6cae04d954dbfe9eca4d88774ea6615bac1804fa0ec8ed559f671",
+    "preliminary_shared_cache_sha256": "eaa27c17cd3be33e9e45327666870b7f1aa36576206df5bebfc07bc67e58a1e2"
+  },
+  "limitations": [
+    "Interruption cases classify tiles independently before tracking. A rejected prior is outside matched detection coverage.",
+    "The copy check cannot establish the state of a unique piece or a mark shared by multiple drawings.",
+    "The earlier and revised test runs overlap. Do not add the unit test counts."
+  ]
+}

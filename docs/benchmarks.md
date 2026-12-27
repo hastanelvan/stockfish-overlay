@@ -485,6 +485,47 @@ patch checks. The two full experiments differed in sign and showed wide
 variation. The added inspection has a measurable cost. These trials
 support no overall speedup claim.
 
+#### Matching pieces in the same frame
+
+[Paired measurements](evidence/piece-copies.json) compare `b19b158` and
+`91a5287` on Windows x64. A small mark on a rook or pawn could survive a
+redraw and two observations. The built-in set uses the same drawing for
+each instance of a piece and color. Compare the 22 × 22 interiors only
+on matching backgrounds. A strong, concentrated difference outside the
+label corners suspends the read without deciding which copy changed.
+A lone piece, differently tinted squares or matching damage on both
+copies can defeat this check. User-trained pieces still use the usual
+temporal and stroke checks.
+
+| Direct crops | Clean controls accepted | Previous misses | Revised misses |
+| --- | ---: | ---: | ---: |
+| Palette or highlight change | 288 / 288 | 17 | 14 |
+| Exposure and size change | 999 / 1,152 | 69 | 42 |
+| Angled marks on fixed, redrawn and Study boards | 287 / 288 | 10 | 9 |
+
+Only controls with the correct move, resulting state, orientation and
+stack count toward detection. All three paired workloads exited 2.
+No formerly detected mark was lost. All 1,024 ordinary plies and 768
+clean redraws passed. The compact interruption workload still returned
+2 with 27 out of 54 clean targets declined. All 82 patches accepted by
+the independent symbol check suspended on resize and reversal. With the
+same geometry, 65 suspended and 17 had an unreadable starting frame.
+
+The angled marks use 12 other seeded games. Freeze the input before
+classification and alternate a diagonal stripe and an ellipse at 35%,
+55% or 80% opacity. The `--oblique` driver at `b8159cb` produced the
+same 288 input hashes, patch specifications and outcomes as the separate
+probe. These are controlled offscreen tests using the reference artwork.
+
+On the 287 clean angled-test controls, alternate old/new and new/old
+for two pairs per position. Time construction and both observations,
+excluding image generation and engine work. Keep separate template
+caches, with 1,156 hits and two misses each. Combined median time rose
+from 40.063 to 40.727 ms and p95 from 48.175 to 48.843 ms. The first
+trial shared a cache and showed order effects. The second isolates
+the caches but still shares the host. Treat this as a local cost
+estimate. It does not measure screen-to-result latency.
+
 ### Offscreen study board
 
 The [first run](evidence/studio-holdout1.json) rejected all 50 positive images.
@@ -1041,6 +1082,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/recording_matrix.py --interruptions --output "$out/small-marks.json"
 & $py -B tools/recording_matrix.py --exposure --output "$out/exposure.json"
 & $py -B tools/recording_matrix.py --palette --output "$out/palette.json"
+& $py -B tools/recording_matrix.py --oblique --output "$out/oblique.json"
 & $py -B tools/registration_matrix.py --output "$out/registration.json"
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"
 & $py -B tools/visibility_matrix.py --badges --output "$out/badges.json"

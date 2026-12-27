@@ -29,12 +29,13 @@ images. Median extraction fell from 8.866 to 7.764 ms in the local
 paired workload. Check packaged behavior before drawing conclusions
 about end-to-end latency.
 
-**Latest recognition checks.** See the [color and redraw trial](evidence/palette-changes.json).
-All 1,024 moves and 768 clean redraws passed. The tests covered 249
-cases on Python 3.15 and 73 on 3.11. Recorded interruptions remained
-incomplete. The tracker missed 17 of 288 matched marks during color
-changes and 69 of 999 during small exposure changes. Recheck the
-packaged runtime separately.
+**Recognition at `91a5287`.** The [copy comparison](benchmarks.md#matching-pieces-in-the-same-frame)
+retained 1,024 ordinary moves and 768 clean redraws. Python 3.11
+and 3.15 each passed 283 focused tests. The paired recordings still
+missed 14 of 288 matched marks on palette changes, 42 of 999 on
+exposure changes and 9 of 287 angled marks. The reproducible
+`--oblique` driver at `b8159cb` passed nine outcome tests on each
+interpreter. Include it in the next packaged rehearsal.
 
 **Preparing the next standalone build.** The [offline comparison](evidence/digest-comparison.json)
 covers the four OpenSSL exclusions and Windows SHA-256. Both Python
