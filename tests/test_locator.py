@@ -1,3 +1,4 @@
+import random
 import unittest
 
 import chess
@@ -18,6 +19,145 @@ def inset_boards():
 
 
 class LocatorTests(unittest.TestCase):
+    def test_tight_color_mask_preserves_full_frame_component_geometry(self):
+        def check(mask):
+            copy = mask.copy()
+            expected = cv2.connectedComponentsWithStats(mask, connectivity=4)[2][1:]
+            actual = BoardLocator._components(mask)
+            self.assertEqual(actual.dtype, np.int32)
+            self.assertEqual(actual.shape, expected.shape)
+            self.assertEqual(sorted(map(tuple, actual)), sorted(map(tuple, expected)))
+            np.testing.assert_array_equal(mask, copy)
+
+        blank = np.zeros((185, 353), dtype=np.uint8)
+        check(blank)
+        check(np.full_like(blank, 255))
+        for x, y in ((0, 0), (331, 163), (87, 113), (0, 163), (331, 0)):
+            sample = blank.copy()
+            sample[y, x] = 255
+            check(sample)
+            sample[y : y + 11, x : x + 11] = 255
+            check(sample)
+            sample[y + 11 : y + 22, x + 11 : x + 22] = 255
+            check(sample)
+        sample = blank.copy()
+        sample[0, -1] = sample[-1, 0] = 255
+        check(sample)
+        rng = np.random.default_rng(4622)
+        for n in range(12):
+            sample = blank.copy()
+            sample[29:-73, 7:-23] = rng.integers(0, 2, (83, 323), dtype=np.uint8) * 255
+            check(sample[:, :: 1 + n % 2])
+
+    def test_tied_group_cutoff_and_grid_votes_ignore_component_order(self):
+        # Nineteen equally frequent sizes compete for twelve search slots.
+        # Neither OpenCV label order nor set insertion order is geometric evidence.
+        rng = random.Random(3)
+        points = [(rng.randrange(1341), rng.randrange(709), s) for s in range(20, 39) for _ in range(13)]
+        variants = set()
+        for _ in range(8):
+            rng.shuffle(points)
+            groups = list(BoardLocator._groups(set(points)))
+            self.assertEqual(len(groups), 19)
+            variants.add(tuple((size, tuple(tiles)) for tiles, size in groups))
+        self.assertEqual(len(variants), 1)
+
+    def test_competing_board_cannot_be_excluded_by_size_vote_limits(self):
+        image = np.zeros((1200, 1400, 3), np.uint8)
+        previous = BoardRegion(20, 10, 352)
+        for left, pitch in ((20, 44), (500, 52)):
+            grid = (np.indices((8, 8)).sum(axis=0) % 2) * 140 + 70
+            tiles = np.repeat(np.repeat(grid, pitch, axis=0), pitch, axis=1)
+            image[10 : 10 + 8 * pitch, left : left + 8 * pitch] = tiles[:, :, None]
+        # Twelve unrelated sizes can crowd the second board out of both
+        # fitting passes, even with fewer than 1200 total rectangles.
+        top = 436
+        for pitch in range(18, 42, 2):
+            for _ in range(2):
+                for index in range(32):
+                    left = 6 + index * (pitch + 3)
+                    image[top : top + pitch, left : left + pitch] = 145
+                top += pitch + 2
+        for prior in (previous, None):
+            if prior is None:
+                image[16:60, 1020:1064] = 145
+            with self.subTest(previous=prior):
+                locator = BoardLocator()
+                self.assertIsNone(locator.find(image, prior))
+                self.assertTrue(locator.ambiguous)
+                self.assertIsNone(locator.find(image))
+                self.assertTrue(locator.ambiguous)
+
+    def test_densely_repeated_non_chess_grid_stops_before_fitting_every_origin(self):
+        image = np.zeros((1000, 1420, 3), np.uint8)
+        for row in range(34):
+            for column in range(34):
+                x, y = 120 + column * 24, 80 + row * 24
+                image[y : y + 23, x : x + 23] = 150
+
+        class CountingLocator(BoardLocator):
+            checks = 0
+
+            def confidence(self, *args, **kwargs):
+                self.checks += 1
+                return super().confidence(*args, **kwargs)
+
+        locator = CountingLocator()
+        self.assertIsNone(locator.find(image))
+        self.assertTrue(locator.ambiguous)
+        self.assertEqual(locator.checks, 0)
+
+    def test_origin_budget_counts_all_size_groups_and_rejects_partial_results(self):
+        class VoteCounter(BoardLocator):
+            calls = 0
+
+            def confidence(self, *args, **kwargs):
+                self.calls += 1
+                return 0.0
+
+        prior = BoardRegion(0, 0, 160, 1.0)
+        first = {(126 + 18 * i, 126 + 18 * j, 18) for i in range(8) for j in range(8)}
+        for rows, columns, limit_exceeded in ((12, 18, False), (9, 23, True)):
+            # 145 origins from the 8x8 grid plus either 367 or 368.
+            second = {(420 + 21 * i, 147 + 21 * j, 21) for i in range(columns) for j in range(rows)}
+            locator = VoteCounter()
+            board = locator._fit(None, 1.0, (600, 1100), first | second, [prior])
+            self.assertIs(board, None if limit_exceeded else prior)
+            self.assertEqual(locator.ambiguous, limit_exceeded)
+            self.assertEqual(locator.calls, 368 if limit_exceeded else 512)
+
+    def test_overlapping_pitch_groups_validate_each_native_box_once(self):
+        screen = np.full((1080, 1920, 3), 40, np.uint8)
+        board = chess.Board()
+        board.push_san('e4')
+        screen[239:716, 231:708] = cv2.resize(render_svg(board), (477, 477), interpolation=cv2.INTER_AREA)
+        observations = []
+
+        class MeasuredLocator(BoardLocator):
+            def confidence(self, image, region, minimum=128, *, margin=0.12):
+                if minimum == 152:
+                    observations.append((region, margin))
+                return super().confidence(image, region, minimum, margin=margin)
+
+        self.assertEqual(MeasuredLocator().find(screen), BoardRegion(231, 239, 477, 1.0))
+        self.assertTrue(observations)
+        self.assertEqual(len(observations), len(set(observations)))
+
+    def test_half_scale_voting_can_lose_all_support_on_either_axis(self):
+        # Distinct tile bands share a median pitch. At half size, edge
+        # correction moves all support for one proposed grid out of its bin.
+        image = np.zeros((480, 2880, 3), np.uint8)
+        boxes = {(32 + 25 * i, 32 + 25 * j, 20) for i in range(2) for j in range(6)}
+        boxes.update((320 + 25 * i, 20 + 25 * j, 22) for i in range(4) for j in range(4))
+        boxes.add((470, 170, 21))
+        for x, y, size in boxes:
+            image[2 * y : 2 * (y + size), 2 * x : 2 * (x + size)] = 145
+        for sample in (image, image[:, :2400].transpose(1, 0, 2)):
+            with self.subTest(shape=sample.shape), np.errstate(invalid='raise'):
+                locator = BoardLocator()
+                self.assertIsNone(locator.find(sample))
+                self.assertTrue(locator.ambiguous)
+
     def test_close_pitches_do_not_average_two_independent_boards(self):
         start = render_svg(chess.Board())
         board = chess.Board()

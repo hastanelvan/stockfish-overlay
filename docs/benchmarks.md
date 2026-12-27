@@ -482,6 +482,66 @@ A separate comparison checked all 1,267,200 scores and the brightness
 vectors byte for byte on 25 template banks and 66 boards or generated
 feature arrays. Repeating this check after the guard preserved every value.
 
+## Full-frame board search
+
+[The reviewed search](evidence/locator-paired-reviewed.json) uses a
+tight bounding rectangle for each foreground mask. It keeps every
+matching square, including squares on another board. It restores
+coordinates before size checks and preserves four-neighbour connectivity.
+A search that would exceed 1,200 rectangles, 12 supported size groups
+or 512 supported origins per fit reports uncertainty. An unsupported
+coordinate after rescaling also suspends detection. The tracker retains
+the last verified position while validation is pending.
+
+The [initial comparison under compiler load](evidence/locator-paired-load.json)
+and [repeat without the compiler](evidence/locator-paired.json) measured
+an earlier implementation. Cluttered two-board tests subsequently exposed
+a false acceptance due to dropping tied sizes. The
+[guarded version](evidence/locator-paired-guards.json) covered those cases
+and rejected unsupported fits. Overlapping pitch bands now have to be
+checked. The 477-pixel case rose from 74.74 to 80.42 ms. Instrumentation
+found 321 native candidate checks for 96 distinct boxes. The final change
+eliminates only exact duplicate sampling within each fit, preserving the
+origin limit and all decisions. These comparisons have separate receipts.
+
+The comparison below alternated four new processes per arm in ABBA BAAB
+order. Each process did one untimed search per case then 12 timed rounds.
+Each search started with an empty cache. The programs used the same
+source-built numerical and GUI pilot and the same synthetic image bytes.
+The sole difference was `board_locator.py`, with the earlier file drawn
+from `a92012e`. Each receipt
+records the normalized module hashes, runtime inventory, processor, OS,
+versions, raw run hashes and per-process medians. All 960 timed decisions
+matched the warm-up decisions and the opposite arm, including a blank
+frame and a pair of boards. The two existing offscreen endurance runs
+were active. There was no concurrent project compilation. Values are
+wall times in milliseconds, grouped over 48 observations per arm and case.
+The results measure search only, excluding capture and engine computation.
+
+| Case | Earlier median | Revised median | Earlier p95 | Revised p95 |
+| --- | ---: | ---: | ---: | ---: |
+| standard | 60.42 | 42.86 | 63.09 | 45.34 |
+| center | 55.80 | 39.04 | 58.58 | 43.10 |
+| large | 78.25 | 58.36 | 82.76 | 60.63 |
+| odd | 79.15 | 61.37 | 84.29 | 63.88 |
+| corner | 77.21 | 48.66 | 80.51 | 51.76 |
+| busy | 76.24 | 67.99 | 80.13 | 71.40 |
+| noisy | 68.88 | 71.44 | 72.64 | 77.79 |
+| full | 15.01 | 15.00 | 15.68 | 16.03 |
+| empty | 12.91 | 13.00 | 13.67 | 13.79 |
+| two | 74.29 | 55.08 | 78.23 | 58.51 |
+
+The largest proportional drop was at the corner. A 480-pixel board
+on random noise cost an extra 2.56 ms at the median and 5.15 ms at
+p95. Masks spanning most of the frame still pay for bounding each
+colour. There was little change for the full board or empty frame.
+
+Use `tools/locator_benchmark.py` below for the deterministic input
+generator, geometry checks and a single-process measurement. To
+compare revisions, keep the environment fixed, vary only the locator
+module, repeat the process order above and verify matching image hashes.
+Fresh full applications also need their own integration checks.
+
 ## Reproduction
 
 Use a new local output folder and the environment in [testing](testing.md).
@@ -489,6 +549,7 @@ The optional resource sampler uses psutil if present. Set `STOCKFISH_TEST_ENGINE
 to a verified local engine for UCI measurements. Paths must be new.
 
 ```powershell
+& $py -B tools/locator_benchmark.py --samples 12 --output "$out/locator.json"
 & $py -B tools/vision_matrix.py --output "$out/vision.json"
 & $py -B tools/registration_matrix.py --output "$out/registration.json"
 & $py -B tools/visibility_matrix.py --output "$out/interruptions.json"

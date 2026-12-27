@@ -157,17 +157,36 @@ class BoardLocator:
         return list(dict.fromkeys([*strong, *popular[:16]]))[:16]
 
     @staticmethod
+    def _components(mask):
+        """Label all foreground pixels, excluding the empty outer margins."""
+        x, y, width, height = cv2.boundingRect(mask)
+        if not width or not height:
+            return np.empty((0, 5), dtype=np.int32)
+        # The bounding rectangle contains every occurrence of this colour,
+        # including other candidate boards. Diagonally adjacent tiles must
+        # remain separate. Drop the background before translating coordinates.
+        crop = mask[y : y + height, x : x + width]
+        stats = cv2.connectedComponentsWithStats(crop, connectivity=4)[2][1:]
+        stats[:, cv2.CC_STAT_LEFT] += x
+        stats[:, cv2.CC_STAT_TOP] += y
+        return stats
+
+    @staticmethod
     def _groups(rectangles):
+        # Group order and grid votes must not depend on parallel component
+        # labels or set insertion order. Keep every supported group here.
+        rectangles = sorted(rectangles, key=lambda r: (r[2], r[0], r[1]))
         sizes = Counter(s for _, _, s in rectangles)
         checked = set()
-        for width, _ in sizes.most_common(12):
+        for width, _ in sizes.most_common():
             tiles = [r for r in rectangles if abs(r[2] - width) <= 1]
             if len(tiles) < 10:
                 continue
-            size = float(np.median([r[2] for r in tiles]))
-            if size not in checked:
-                checked.add(size)
-                yield tiles, size
+            # Equal median pitches need not represent the same set of tiles.
+            band = tiles[0][2], tiles[-1][2]
+            if band not in checked:
+                checked.add(band)
+                yield tiles, float(np.median([r[2] for r in tiles]))
 
     def _scan(self, image, previous):
         # Verify the entire selected source. A perfect checker score at the old
@@ -189,7 +208,7 @@ class BoardLocator:
         for code in self._palette(small, codes, counts):
             color = np.median(pixels[codes == code], axis=0)
             mask = cv2.inRange(small, np.floor(color - 17) + 1, np.ceil(color + 17) - 1)
-            n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=4)
+            stats = self._components(mask)
             tw, th, area = stats[:, 2], stats[:, 3], stats[:, 4]
             plausible = (
                 (tw >= max(4, int(18 * scale)))
@@ -197,7 +216,6 @@ class BoardLocator:
                 & (np.abs(tw - th) <= 2)
                 & (area > tw * th * 0.35)
             )
-            plausible[0] = False
             for x, y, tw, th, _ in stats[plausible]:
                 rectangles.add((int(x), int(y), int(round((tw + th) / 2))))
         if len(rectangles) > 1200:
@@ -224,7 +242,15 @@ class BoardLocator:
 
     def _fit(self, image, scale, shape, rectangles, proposals):
         h, w = shape
-        for tiles, size in self._groups(rectangles):
+        # Reject incomplete searches, even if a previous board is still
+        # visible. A competing diagram could be in the unexamined groups.
+        groups = list(self._groups(rectangles))
+        if len(groups) > 12:
+            self.ambiguous = True
+            return None
+        remaining_origins = 512
+        scored = set()
+        for tiles, size in groups:
             size = self._pitch(tiles, size)
             votes = Counter()
             for x, y, _ in tiles:
@@ -237,6 +263,12 @@ class BoardLocator:
                         if top < -1 or top + 8 * size > h + 1:
                             continue
                         votes[(round(left / 3), round(top / 3))] += 1
+            # Dense non-chess grids can produce over a thousand origins for
+            # one pitch. Bound the cost of fitting them at native resolution.
+            remaining_origins -= sum(count >= 10 for count in votes.values())
+            if remaining_origins < 0:
+                self.ambiguous = True
+                return None
             # Fractional grid pitch can split votes for the true origin between
             # adjacent bins. Verify every origin with enough support.
             for (vx, vy), count in votes.most_common():
@@ -247,8 +279,14 @@ class BoardLocator:
                 correction = 0.5 if scale < 1 else 0.0
                 lefts = [x + (s - size) * correction - round((x - vx * 3) / size) * size for x, _, s in tiles]
                 tops = [y + (s - size) * correction - round((y - vy * 3) / size) * size for _, y, s in tiles]
-                left = round(float(np.median([v for v in lefts if abs(v - vx * 3) < 3.1])))
-                top = round(float(np.median([v for v in tops if abs(v - vy * 3) < 3.1])))
+                aligned_x = [v for v in lefts if abs(v - vx * 3) < 3.1]
+                aligned_y = [v for v in tops if abs(v - vy * 3) < 3.1]
+                if not aligned_x or not aligned_y:
+                    # Edge correction invalidated a supported grid vote.
+                    self.ambiguous = True
+                    return None
+                left = round(float(np.median(aligned_x)))
+                top = round(float(np.median(aligned_y)))
                 side = min(w, h, round(8 * size))
                 region = BoardRegion(max(0, min(left, w - side)), max(0, min(top, h - side)), side)
                 # Inspect the original pixels. For a small inset on a large
@@ -256,6 +294,11 @@ class BoardLocator:
                 # the initial probes inwards, then require strict validation
                 # at the fitted position before accepting any proposal.
                 candidate = BoardRegion(round(region.x / scale), round(region.y / scale), round(side / scale))
+                # Overlapping pitch bands often propose the exact same native
+                # box. Pixels and sampling rules are fixed within this pass.
+                if candidate in scored:
+                    continue
+                scored.add(candidate)
                 score = self.confidence(image, candidate, minimum=152)
                 if score < 0.88 and side < 136 and scale < 1:
                     # At fewer than 17 search pixels per square, the
