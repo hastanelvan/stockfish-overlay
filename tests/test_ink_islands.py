@@ -1,14 +1,18 @@
 """Small patches inside singleton pieces after redraws and exposure changes."""
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import chess
 import cv2
+from PySide6.QtGui import QImage
 from test_board_alignment import custom
 
 from board_visibility import GridVisibility
+from study_import import recognize_file
 from tools.vision_matrix import tile_board
-from tracker import BoardTracker, ObscuredFrame
+from tracker import BoardTracker, CalibrationError, ObscuredFrame
 
 
 def blended(image, center, radius, rgb, opacity):
@@ -75,6 +79,67 @@ class SingletonInkTests(unittest.TestCase):
                 self.assertIsNone(tracker.observe(clean))
                 self.assertFalse(tracker.last_position_matches)
                 self.assertEqual(tracker.observe(clean).moves, [board.peek().uci()])
+                self.assertEqual(tracker.black_bottom, flipped)
+                self.assertEqual(tracker.board.board_fen(), board.board_fen())
+
+    def test_compression_cannot_turn_a_mark_into_an_import_choice(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'kayıt 98.jpg'
+            profile = Path(folder) / 'profile.npz'
+
+            def write_frame(pixels, margin):
+                canvas = cv2.copyMakeBorder(pixels, *margin, cv2.BORDER_CONSTANT, value=(53, 54, 62))
+                height, width = canvas.shape[:2]
+                image = QImage(canvas.data, width, height, canvas.strides[0], QImage.Format.Format_RGB888)
+                self.assertTrue(image.save(str(path), 'JPEG', 98))
+
+            for fixture in (queen, knight):
+                board, _, clean, covered, flipped = fixture()
+                for margin in ((0, 0, 0, 0), (41, 136, 83, 155)):
+                    with self.subTest(piece=fixture.__name__, margins=margin):
+                        write_frame(clean, margin)
+                        options = recognize_file(path, profile)
+                        self.assertIn(
+                            (board.board_fen(), flipped),
+                            [(option.board.board_fen(), option.flipped) for option in options],
+                        )
+                        write_frame(covered, margin)
+                        with self.assertRaises(CalibrationError):
+                            recognize_file(path, profile)
+                        self.assertFalse(profile.exists())
+
+    def test_compressed_patch_cannot_confirm_a_rotated_move(self):
+        def jpeg(frame):
+            ok, data = cv2.imencode(
+                '.jpg', cv2.cvtColor(frame, cv2.COLOR_RGB2BGR), (cv2.IMWRITE_JPEG_QUALITY, 98)
+            )
+            self.assertTrue(ok)
+            return cv2.cvtColor(cv2.imdecode(data, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+
+        for fixture in (queen, knight):
+            with self.subTest(piece=fixture.__name__):
+                board, prior, clean, covered, flipped = fixture()
+                initial = board.root()
+                tracker = BoardTracker(
+                    prior,
+                    not flipped,
+                    turn=initial.turn,
+                    castling=initial.castling_xfen(),
+                    trust_highlights=False,
+                    remember_theme=False,
+                )
+                tracker.set_orientation(not flipped, automatic=True)
+                original = tracker.board.fen()
+                patch = jpeg(covered)
+                image = jpeg(clean)
+                for _ in range(3):
+                    reply = tracker.observe(patch)
+                    self.assertFalse(reply and reply.moves)
+                    self.assertEqual(tracker.board.fen(), original)
+                    self.assertFalse(tracker.last_position_matches)
+                    self.assertEqual(tracker.black_bottom, not flipped)
+                self.assertIsNone(tracker.observe(image))
+                self.assertEqual(tracker.observe(image).moves, [board.peek().uci()])
                 self.assertEqual(tracker.black_bottom, flipped)
                 self.assertEqual(tracker.board.board_fen(), board.board_fen())
 

@@ -449,12 +449,18 @@ class ProfileTests(unittest.TestCase):
             peer[np.all(peer == peer[2, 2], axis=2)] = (210, 218, 171)
             with self.assertRaises(ObscuredFrame):
                 BoardTracker(covered, flipped, turn=board.turn, **kwargs)
-            # High-quality JPEG can hide the flat paint. Keep all later
-            # frames unmodified to exercise recovery from that cold start.
-            ok, encoded = cv2.imencode('.jpg', cv2.cvtColor(covered, cv2.COLOR_RGB2BGR),
-                                       (cv2.IMWRITE_JPEG_QUALITY, 98))
-            self.assertTrue(ok)
-            covered = cv2.cvtColor(cv2.imdecode(encoded, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+
+            def compressed(quality):
+                ok, encoded = cv2.imencode('.jpg', cv2.cvtColor(covered, cv2.COLOR_RGB2BGR),
+                                           (cv2.IMWRITE_JPEG_QUALITY, quality))
+                self.assertTrue(ok)
+                return cv2.cvtColor(cv2.imdecode(encoded, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+
+            # These two encodings of the same mark fall on opposite
+            # sides of the noise check. Preserve all later frames.
+            with self.assertRaises(ObscuredFrame):
+                BoardTracker(compressed(98), flipped, turn=board.turn, **kwargs)
+            covered = compressed(96)
         view = BoardTracker(covered, flipped, turn=board.turn, **kwargs)
         self.assertTrue(view.last_position_matches)
         self.assertEqual(view.board.board_fen(), board.board_fen())

@@ -445,25 +445,44 @@ class GridVisibility(Enum):
 
 
 def _solid_detail(rgb, labels, span, index, box, value):
-    """Require a single paint color with four exactly flat 3x3 neighborhoods."""
+    """Require a uniform core or, on a noisy board, a tightly bounded color range."""
     left, top, width, height = box
     region = np.s_[top : top + height, left : left + width]
     centers = labels[region] == index
+    if span is None:
+        # Each neighborhood passed the relaxed check. A gradient can
+        # also pass locally, so limit the variation over the whole island.
+        return np.ptp(rgb[region][centers], axis=0).max() <= 5
     if not np.all(rgb[region][centers] == value):
         return False
     return np.count_nonzero(np.all(span[region][centers] == 0, axis=1)) >= 4
 
 
 def _inspect_ink(rgb, pitch, backgrounds, features):
-    """Reject a solid island of new ink inside an occupied square.
-
-    An icon can follow the piece outline and still cover its details. Compare
-    its flat interior with other squares. Ignore the cell's background and
-    known marks removed during foreground extraction.
-    """
+    """Check exact paint first. A noisy image can break up the smaller fills."""
     kernel = np.ones((3, 3), np.uint8)
     span = cv2.absdiff(cv2.dilate(rgb, kernel), cv2.erode(rgb, kernel))
     flat = cv2.inRange(span, (0, 0, 0), (3, 3, 3))
+    grade = _inspect_fills(rgb, pitch, backgrounds, features, flat, span)
+    if grade is not GridVisibility.CLEAR:
+        return grade
+
+    # A JPEG can leave gaps inside a flat mark. Sample one pixel per 4x4
+    # block to estimate how much of the board has low-amplitude noise.
+    # On a clean redraw this is usually confined to the antialiased edges.
+    sample = span[::4, ::4]
+    exact = cv2.inRange(sample, (0, 0, 0), (0, 0, 0))
+    noisy = cv2.countNonZero(flat[::4, ::4]) - cv2.countNonZero(exact)
+    if 32 * noisy > sample.shape[0] * sample.shape[1]:
+        relaxed = cv2.inRange(span, (0, 0, 0), (5, 5, 5))
+        extra = _inspect_fills(rgb, pitch, backgrounds, features, relaxed, span=None)
+        if extra is GridVisibility.EXTRA_INK:
+            return GridVisibility.EXTRA_INK
+    return GridVisibility.CLEAR
+
+
+def _inspect_fills(rgb, pitch, backgrounds, features, flat, span):
+    """Only large, strict fills can block an unrecognized or custom design."""
     _, labels, stats, _ = cv2.connectedComponentsWithStats(flat, connectivity=4)
     height, width = rgb.shape[:2]
     x, y, w, h, size = stats.T
@@ -492,10 +511,10 @@ def _inspect_ink(rgb, pitch, backgrounds, features):
             continue
         if not large[index]:
             # Labels and grid seams can carry their own paint. Count only
-            # exact, interior marks and check them against the larger fills
+            # interior marks and check them against the larger fills
             # once all cells have been visited. Bound the color search.
             cx, cy = (left + dx / 2) * 8 / width - col, (top + dy / 2) * 8 / height - row
-            if min(cx, cy, 1 - cx, 1 - cy) < 0.12:
+            if min(cx, cy, 1 - cx, 1 - cy) < (0.20 if span is None else 0.12):
                 continue
             if _solid_detail(rgb, labels, span, index, (left, top, dx, dy), value):
                 details[color] = row, col
@@ -509,7 +528,7 @@ def _inspect_ink(rgb, pitch, backgrounds, features):
         seen[color] = row, col
     # In a sparse endgame the lone king can provide the only example of
     # one army's ink. Two colors alone are consistent with that explanation.
-    if len(seen) > 2:
+    if span is not None and len(seen) > 2:
         for color, cell in seen.items():
             same = _matching_ink(rgb, color, exclude=cell)
             if cv2.countNonZero(cv2.bitwise_and(same, flat)) < 0.01 * pitch**2:
