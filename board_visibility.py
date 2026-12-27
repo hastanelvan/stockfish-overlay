@@ -152,6 +152,41 @@ def _has_foreign_ink(rgb, pitch, backgrounds, features):
     return False
 
 
+def unique_crown_ink(image):
+    """Look for a connected stroke absent elsewhere on a proposed opening.
+
+    Only a reference needs this check. Single kings and queens have no
+    same-colour repeat to expose a badge in an otherwise familiar palette.
+    """
+    # Bound the histogram and the number of pixels even for a full DPI crop.
+    rgb = image[:, :, :3]
+    if max(rgb.shape[:2]) > 512:
+        rgb = cv2.resize(rgb, (512, 512), interpolation=cv2.INTER_AREA)
+    h, w = rgb.shape[:2]
+    r, g, b = (rgb.astype(np.uint8, copy=False) // 8).astype(np.int32).transpose(2, 0, 1)
+    codes = (r * 32 + g) * 32 + b
+    counts = np.bincount(codes.ravel(), minlength=32**3)
+    for row in (0, 7):
+        for col in (3, 4):
+            cell = codes[
+                round(row * h / 8) : round((row + 1) * h / 8), round(col * w / 8) : round((col + 1) * w / 8)
+            ]
+            other = (counts > np.bincount(cell.ravel(), minlength=32**3)).reshape(32, 32, 32)
+            # Allow adjacent colour bins independently in each channel.
+            for axis in range(3):
+                view = other.swapaxes(0, axis)
+                original = view.copy()
+                view[:-1] |= original[1:]
+                view[1:] |= original[:-1]
+            dy, dx = (round(side * 0.28) for side in cell.shape)
+            center = cell[dy:-dy, dx:-dx]
+            unknown = (~other.ravel()[center]).astype(np.uint8)
+            _, _, stats, _ = cv2.connectedComponentsWithStats(unknown)
+            if np.any(stats[1:, 4] >= 0.01 * cell.size):
+                return True
+    return False
+
+
 def unobscured(image, backgrounds, features):
     """Require a plausible grid and no unsupported overlay. Input is at most 512 px."""
     parity = np.indices((8, 8)).sum(axis=0).ravel() % 2

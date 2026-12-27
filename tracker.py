@@ -11,7 +11,7 @@ import chess
 import cv2
 import numpy as np
 
-from board_visibility import EMPTY_LIMIT, unobscured
+from board_visibility import EMPTY_LIMIT, unique_crown_ink, unobscured
 from i18n import Message
 from positions import game_outcome, possible_pawn_origins, valid_castling, valid_diagram
 
@@ -52,7 +52,8 @@ class BoardTracker:
     """
 
     def __init__(self, image: np.ndarray, black_bottom: bool | None = False, *, turn=None,
-                 castling=None, templates=None, profile_path=None, trust_highlights=True, remember_theme=True):
+                 castling=None, templates=None, profile_path=None, trust_highlights=True, remember_theme=True,
+                 _reference=False):
         self.auto_orientation = black_bottom is None
         self.trust_highlights = trust_highlights
         self.black_bottom = bool(black_bottom)
@@ -73,6 +74,7 @@ class BoardTracker:
             banks = (saved, *banks)
         matches = []
         known_start = False
+        damaged_reference = False
         last_error = None
         orientations = (False, True) if self.auto_orientation else (self.black_bottom,)
         for bank in banks:
@@ -104,6 +106,11 @@ class BoardTracker:
                 similar = sum(costs[p.symbol()][i] < .025 for i in range(64)
                               if (p := start.piece_at(self.square_at(i))))
                 known_start |= similar >= 20
+            # Preserve the known-set refusal on an explicit reference import.
+            # A damaged singleton can make a nearly readable opening fail, even
+            # when the other pieces already contradict their proposed labels.
+            if _reference and not matches and self._reference_conflict(features, orientations):
+                damaged_reference = True
         learned = False
         if matches:
             matches.sort(key=lambda m: (-m[0], m[1]))
@@ -116,9 +123,12 @@ class BoardTracker:
                     raise CalibrationError('Piece theme not recognized.')
             self._set_templates(bank)
         else:
-            learned_banks = [] if known_start or templates is not None else [
+            may_learn = not known_start
+            if _reference:
+                may_learn = not damaged_reference and not unique_crown_ink(image)
+            learned_banks = [] if not may_learn or templates is not None else [
                 (direction, candidate) for direction in orientations
-                if (candidate := self._learn_start(features, direction)) is not None]
+                if (candidate := self._learn_start(features, direction, explicit=_reference)) is not None]
             if len(learned_banks) != 1:
                 if isinstance(last_error, _SquareError) and (self.auto_orientation or len(banks) > 1):
                     # The last rejected candidate may use the wrong side or theme.
@@ -215,29 +225,20 @@ class BoardTracker:
     @classmethod
     def propose_reference(cls, image, black_bottom=None, *, profile_path=None):
         """Return the templates and any orientation that needs independent confirmation."""
-        # An independently recognized opening is stronger evidence than
-        # comparing brightness across unlike pieces. Conversely a recognizable
-        # midgame must never be relabelled as a new set of opening pieces.
+        # Keep placement, ambiguity and prior-theme checks in the same read
+        # even when a caller explicitly offers to supply a new piece set.
         try:
-            known = cls(image, black_bottom, profile_path=profile_path,
-                        trust_highlights=False, remember_theme=False)
-        except CalibrationError:
-            known = None
-        inferred = None
-        if known is None:
-            features = cls.features(image)
-            orientations = (True, False) if black_bottom is None else (black_bottom,)
-            banks = [(found, side) for side in orientations
-                     if (found := cls._learn_start(features, side, explicit=True)) is not None]
-            bank, inferred = banks[0] if len(banks) == 1 else (None, None)
-        else:
-            bank = known.templates if known.board.board_fen() == chess.STARTING_BOARD_FEN else None
-            if known.learned_start:
-                inferred = known.black_bottom
-        if bank is None:
+            sample = cls(image, black_bottom, profile_path=profile_path, trust_highlights=False,
+                         remember_theme=False, _reference=True)
+        except CalibrationError as exc:
+            raise CalibrationError(
+                'The reference pieces do not match the selected orientation and starting position.'
+            ) from exc
+        if sample.board.board_fen() != chess.STARTING_BOARD_FEN:
             raise CalibrationError('The reference pieces do not match the selected orientation and starting position.')
         # Brightness alone cannot identify which army the user calls White.
-        return bank, inferred if black_bottom is None else None
+        confirm = sample.black_bottom if sample.learned_start and black_bottom is None else None
+        return sample.templates, confirm
 
     @classmethod
     def _learn_start(cls, features, black_bottom, *, explicit=False):
@@ -258,7 +259,34 @@ class BoardTracker:
         for symbol, samples in bank.items():
             rivals = [f for other, items in bank.items() if other != symbol for f in items]
             for n, feature in enumerate(samples):
-                if not explicit:
+                unusual = False
+                if len(samples) == 1:
+                    # Kings and queens have no second same-color example.
+                    mask = feature[:, :, 0] > .5
+                    y, x = np.nonzero(mask)
+                    if not len(x) or len(x) >= .94 * (1 + np.ptp(x)) * (1 + np.ptp(y)):
+                        return None
+                    # Same-palette or repeated badges evade a global colour
+                    # check. A locally extended outline still disagrees with
+                    # the other army's corresponding piece.
+                    opposite_piece = bank[symbol.swapcase()][0]
+                    difference = feature[:, :, 0] - opposite_piece[:, :, 0]
+                    if cv2.blur(difference**2, (3, 3)).max() > .20:
+                        return None
+                    light = symbol.isupper()
+                    pawns = bank['P' if light else 'p']
+                    tone = cls.brightness(feature)
+                    delta = abs(tone - np.median([cls.brightness(p) for p in pawns]))
+                    unusual = delta > .25
+                    if unusual:
+                        # A decorated crown can have more dark ink than a pawn.
+                        # Require independent color and silhouette evidence.
+                        opposing = bank['p' if light else 'P']
+                        opposite = np.median([cls.brightness(p) for p in opposing])
+                        twin = cls.brightness(opposite_piece)
+                        if delta >= abs(tone - opposite) or (tone - twin if light else twin - tone) <= .15:
+                            return None
+                if not explicit or unusual:
                     # A full back rank can have exchanged pairs of rooks
                     # and knights. A novel set needs independent agreement
                     # between the corresponding white and black silhouettes.
@@ -271,15 +299,7 @@ class BoardTracker:
                                 for f in items)
                     if same + .0015 >= other:
                         return None
-                if len(samples) == 1:
-                    # Kings and queens have no second example to corroborate
-                    # them. Do not learn a notification as a unique piece.
-                    mask = feature[:, :, 0] > .5
-                    y, x = np.nonzero(mask)
-                    if not len(x) or len(x) >= .94 * (1 + np.ptp(x)) * (1 + np.ptp(y)):
-                        return None
-                    pawns = bank['P' if symbol.isupper() else 'p']
-                    if abs(cls.brightness(feature) - np.median([cls.brightness(p) for p in pawns])) > .25:
+                    if unusual and (same > .04 or other - same < _SMALL_GAP):
                         return None
                 other_type = min(cls.distance(feature, rival) for rival in rivals)
                 if other_type < .0015:
@@ -397,6 +417,24 @@ class BoardTracker:
         # Use fractional foreground coverage at antialiased edges. Keep a
         # noise floor and cap the influence of a high-contrast outline.
         alpha = np.clip((contrast / max(18, min(peak, 170)) - .13) / .47, 0, 1)
+        # A white piece on a nearly white square can have invisible fill.
+        # Follow the exterior from the border. Restore only bright
+        # pixels enclosed by a dark outline, preserving interior dark marks.
+        pale = background.min()
+        if pale >= 220 and peak >= 60:
+            levels = np.minimum(np.minimum(red_channel, green), blue)
+            # Even an antialiased stroke must be darker than the noise
+            # floor, without requiring the fully opaque outline color.
+            dark = (levels < .90 * pale).astype(np.uint8)
+            # Never use the grid itself as a closed outline. Leave a path
+            # around the outer edge even when a cell has a dark border.
+            rim = max(1, round(min(h, w) * .04))
+            dark[:rim] = dark[-rim:] = 0
+            dark[:, :rim] = dark[:, -rim:] = 0
+            cv2.floodFill(dark, None, (0, 0), 2)
+            inside = (dark == 0) & (levels >= 200)
+            mask |= inside
+            alpha[inside] = 1.
         # A red check halo extends past both sides of the king. Remove red
         # background pixels only on tiles with this symmetric color signature.
         red = ((red_channel - green > max(18, background[0]-background[1]+12))
@@ -433,7 +471,10 @@ class BoardTracker:
         uniform = h % 8 == 0 and w % 8 == 0
         if uniform:
             grid = image[:, :, :3].reshape(8, h // 8, 8, w // 8, 3).swapaxes(1, 2)
-            corners, sides = BoardTracker._edge_colors(grid)
+            # Cubic enlargement mixes neighbouring cells at the boundary.
+            # Estimate the same colours just inside the interpolated rim.
+            sample = grid if image is original else grid[:, :, 2:-2, 2:-2]
+            corners, sides = BoardTracker._edge_colors(sample)
         for row in range(8):
             for col in range(8):
                 tile = image[round(row*h/8):round((row+1)*h/8),
@@ -541,6 +582,54 @@ class BoardTracker:
         residual = np.maximum(0, np.maximum(low - mask, mask - high))
         return cv2.blur(residual**2, (2, 2)).max() > .08
 
+    def _piece(self, features, costs, i):
+        ranked = sorted((values[i], symbol) for symbol, values in costs.items())
+        best, symbol = ranked[0]
+        runner_up = ranked[1][0]
+        own_color = symbol.isupper()
+        opposite = min(error for error, other in ranked if other.isupper() != own_color)
+        # A round badge may preserve the silhouette and nearest symbol
+        # while replacing the piece's ink. Light artwork picks up more
+        # background color at its antialiased edges than dark artwork.
+        ink = self._brightness[i]
+        deviation = min(abs(ink - v) for kind, v in zip(
+            self._template_symbols, self._template_brightness, strict=True
+        ) if kind == symbol)
+        if opposite - best < _SMALL_GAP or deviation > (.18 if own_color else .09):
+            raise _SquareError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
+        # A legal promotion does not resolve which piece was drawn.
+        # Require separation even when both candidates are poor matches.
+        if (best > (.04 if own_color else .03) or runner_up - best < .0015
+                or best > .68 * runner_up or self._detail_obscured(features[i], symbol, runner_up - best)):
+            raise _SquareError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
+        return symbol, best
+
+    def _reference_conflict(self, features, orientations):
+        # Only used for reference images. The 28 repeated pieces in an
+        # opening already suffice to identify a familiar set. Count matches
+        # independently of the assumed placement and the requested side.
+        costs = self.costs(features)
+        recognized = {}
+        for i in (*range(16), *range(48, 64)):
+            if features[i][:, :, 0].mean() <= .06:
+                continue
+            try:
+                recognized[i], _ = self._piece(features, costs, i)
+            except _SquareError:
+                continue
+        if len(recognized) >= 28:
+            return True
+        if len(recognized) < 16:
+            return False
+        # When at least half the army is independently recognizable,
+        # one allowed orientation must agree with every recognized piece.
+        opening = chess.Board()
+        return not any(
+            all(opening.piece_at(self._image_square(i, side)).symbol() == symbol
+                for i, symbol in recognized.items())
+            for side in orientations
+        )
+
     def _classify(self, features):
         occupancy = self.occupancy(features)
         costs = self.costs(features)
@@ -552,25 +641,7 @@ class BoardTracker:
                     raise _SquareError(Message('{}: unclear piece or marker.', chess.square_name(self.square_at(i))))
                 symbols.append(None)
                 continue
-            ranked = sorted((values[i], symbol) for symbol, values in costs.items())
-            best, symbol = ranked[0]
-            runner_up = ranked[1][0]
-            own_color = symbol.isupper()
-            opposite = min(error for error, other in ranked if other.isupper() != own_color)
-            # A round badge may preserve the silhouette and nearest symbol
-            # while replacing the piece's ink. Light artwork picks up more
-            # background color at its antialiased edges than dark artwork.
-            ink = self._brightness[i]
-            deviation = min(abs(ink - v) for kind, v in zip(
-                self._template_symbols, self._template_brightness, strict=True
-            ) if kind == symbol)
-            if opposite - best < _SMALL_GAP or deviation > (.18 if own_color else .09):
-                raise _SquareError(Message('{}: unclear piece color. Retrying.', chess.square_name(self.square_at(i))))
-            # A legal promotion does not resolve which piece was drawn.
-            # Require separation even when both candidates are poor matches.
-            if (best > (.04 if own_color else .03) or runner_up - best < .0015
-                    or best > .68 * runner_up or self._detail_obscured(features[i], symbol, runner_up - best)):
-                raise _SquareError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
+            symbol, best = self._piece(features, costs, i)
             symbols.append(symbol)
             errors.append(best)
         return tuple(symbols), errors

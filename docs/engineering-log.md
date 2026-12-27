@@ -777,3 +777,32 @@ until release. Stop and close enter the same paused state. The 107
 focused tests passed in 35.169 seconds (`tracking-retest2.log`).
 These were simulated timing and offscreen checks, including the local
 UCI fixtures. Actual suspend and resume remain a native acceptance item.
+
+## 27 December · Reference safety on light and resampled boards
+
+Thirty initial subcases failed in `calibrate-public-red1.log`. Light
+interiors disappeared on pale squares, and a decorated queen could differ
+in brightness from its own pawns. In both orientations the new extractor
+uses enclosed pixels with a dark outline, omits grid borders and samples
+inside resampled square edges. Atypical kings and queens need matching
+outline and army evidence. Two independently labeled opening screenshots
+rejected at `6ab0bd0` calibrated with explicit confirmation (`learn2-05`).
+
+Independent review found a grid flood and a new fallback path that let
+a marked queen replace a good profile or an exchanged back rank be
+certified as the opening. The initial repair missed a gray piece set
+and same-palette badges (`vision-calibration-6ab0-73aa7969`,
+`vision-review-bfe4-22aedcea`). The reference read now preserves
+recognition evidence across the entire decision, checks known partial
+sets for contradictory placements, and looks for local outline changes
+and unexpected ink on unique pieces. An unfamiliar piece with artwork
+indistinguishable from an obstruction still needs a clear reference and
+human confirmation. FEN remains the reliable fallback.
+
+The 137 focused tests passed in 23.026 seconds (`crown-green5.log`).
+An intermediate sweep rejected 288 marked references (`crown-sweep1`).
+In another sweep 40 of 160 generated interruption cases initially failed
+before the first move because empty squares on a 271-pixel board looked
+occupied. After correcting the edge sampling, all 160 cases recovered
+(`crown-vis1.json`, `crown-vis2.json`). These diagnostic workloads use
+synthetic inputs. Recheck the final packaged code separately.
