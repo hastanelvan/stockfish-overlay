@@ -142,15 +142,21 @@ class EngineSession:
         self.timeout = timeout
         self.closing = False
 
-    def get(self, path):
+    def get(self, path, *, cancelled: Event | None = None):
+        """Reuse the session or start a verified engine unless the request was withdrawn."""
         if self.closing or self.engine is None or self.path != path or self.engine.returncode.done():
             self.close()
+            if cancelled is not None and cancelled.is_set():
+                return None
             # No shell, no PATH search for a relative selection. Lists support test peers.
             if isinstance(path, list):
                 command = path
             else:
                 binary = path if isinstance(path, EngineBinary) else EngineBinary(Path(path))
                 command = binary.command()
+            # Reading and hashing an executable can outlast the position.
+            if cancelled is not None and cancelled.is_set():
+                return None
             self.engine = chess.engine.SimpleEngine.popen(
                 UciProtocol, command, timeout=self.timeout,
                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -314,15 +320,19 @@ class Analyzer(QThread):
             raise ValueError('Invalid search limits.')
         if self.cancelled.is_set():
             return
-        engine = session.get(self.executable)
+        engine = session.get(self.executable, cancelled=self.cancelled)
         if self.cancelled.is_set():
             return
         count = min(self.multipv, board.legal_moves.count())
         options, self.effective_strength_text = strength_options(engine, self.elo)
+        if self.cancelled.is_set():
+            return
         options.update(resource_options(engine, self.threads, self.hash_mb))
         alternatives = self.human_like or options.get("UCI_LimitStrength")
         lines = min(board.legal_moves.count(), 4) if alternatives else count
         limit = chess.engine.Limit(time=self.seconds, depth=self.depth)
+        if self.cancelled.is_set():
+            return
         with engine.analysis(board, limit, multipv=lines, options=options) as search:
             selected, iteration = self._collect(engine, search, board, lines)
         if self.cancelled.is_set():

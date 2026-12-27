@@ -93,7 +93,10 @@ class PositionSafetyTests(unittest.TestCase):
         engine = MagicMock()
         session = window.engine_session
 
-        def open_engine(_):
+        tokens = []
+
+        def open_engine(_, *, cancelled):
+            tokens.append(cancelled)
             entered.set()
             if not release.wait(5):
                 raise TimeoutError()
@@ -106,6 +109,7 @@ class PositionSafetyTests(unittest.TestCase):
             self.assertIsNotNone(worker)
             try:
                 self.assertTrue(entered.wait(3))
+                self.assertEqual(tokens, [worker.cancelled])
                 window.stop_tracking()
                 window.start_tracking()
                 self.assertTrue(window.running)

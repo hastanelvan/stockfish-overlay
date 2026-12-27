@@ -259,5 +259,8 @@ class UciLifecycleTests(unittest.TestCase):
                     self.assertIsNotNone(child.returncode.result(timeout=3))
                 finally:
                     if worker.isRunning():
-                        session.engine.close()
+                        worker.requestInterruption()
+                        child = session.engine
+                        if child is not None:
+                            child.close()
                         self.assertTrue(worker.wait(12000))

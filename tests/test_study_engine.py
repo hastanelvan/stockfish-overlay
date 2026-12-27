@@ -278,6 +278,61 @@ class EngineControlTests(unittest.TestCase):
             worker._analyse(session)
         session.get.assert_not_called()
 
+    def test_pause_during_binary_verification_does_not_spawn(self):
+        control = self.control
+        with patch.object(Analyzer, 'start'):
+            control.request(self.board, self.binary, self.opt)
+            control._delay.stop()
+            control._drive()
+        worker = control.worker
+
+        def verify():
+            control.request(self.board, self.binary, self.opt, paused=True)
+            return 'verified.exe'
+
+        with (
+            patch.object(EngineBinary, 'command', side_effect=verify) as check,
+            patch.object(chess.engine.SimpleEngine, 'popen') as spawn,
+        ):
+            worker.run()
+            check.assert_called_once()
+            spawn.assert_not_called()
+        worker.finished.emit()
+        self.assertTrue(worker.cancelled.is_set())
+        self.assertIsNone(control.session.engine)
+        self.assertEqual(control.phase, Phase.PAUSED)
+        self.assertTrue(control.idle)
+
+    def test_cancellation_during_options_does_not_start_a_search(self):
+        for setting in ('strength', 'resource'):
+            with self.subTest(setting=setting):
+                session = EngineSession()
+                session.engine = peer = MagicMock()
+                session.path = self.binary
+                peer.returncode.done.return_value = False
+                peer.options = {
+                    key: chess.engine.Option(key, 'spin', 1, 1, maximum, None)
+                    for key, maximum in (('Threads', 16), ('Hash', 512))
+                }
+                worker = Analyzer(self.board, self.binary, 0.1, session, threads=1, hash_mb=32)
+                signals = []
+                worker.snapshot.connect(signals.append)
+                worker.failure.connect(signals.append)
+
+                def options(*args, worker=worker, setting=setting):
+                    worker.requestInterruption()
+                    return ({}, 'Full strength') if setting == 'strength' else {}
+
+                with patch(f'engine.{setting}_options', side_effect=options) as read:
+                    worker.run()
+                    read.assert_called_once()
+                peer.analysis.assert_not_called()
+                self.assertTrue(worker.cancelled.is_set())
+                self.assertEqual(signals, [])
+                self.assertIs(session.engine, peer)
+                session.close()
+                peer.quit.assert_called_once()
+
     def test_unavailable_retires_engine_and_late_error_preserves_mate(self):
         control = self.control
         control.binary = self.binary
