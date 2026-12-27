@@ -59,9 +59,17 @@ the replacement after writing. Keep the previous copy if a save fails.
 Imported files still pass through native and Python parsers. Only open
 files from a trusted source.
 
-## Dependency review on 25 December 2026
+## Dependency review on 27 December 2026
 
-The [expanded OSV review](docs/evidence/osv-pip-review.json) includes
+The [latest check](docs/evidence/osv-exact-2026-12-27.json) used the
+[OSV batch endpoint](https://google.github.io/osv.dev/post-v1-querybatch/)
+with 16 public PyPI name and version pairs. The original matches were
+unchanged. The two additional build tools, Cython 3.3.2 and
+shiboken6-generator 6.12.1, returned no IDs. The 12 IDs per affected
+pip version represent two aliases per advisory. The check only covers
+known matches for the submitted versions.
+
+The [25 December OSV review](docs/evidence/osv-pip-review.json) includes
 14 Python package and version pairs. The tested Python 3.11.9 and 3.12.10
 environments initially included pip 24.0 and 25.0.1. Each matched the
 same six advisories about [tar handling](https://github.com/advisories/GHSA-4xh5-x5gv-qwph),
@@ -95,7 +103,7 @@ range of [Qt's font loading advisory CVE-2026-124650](https://www.qt.io/blog/sec
 Study does not import user fonts. The Windows offscreen fallback loads
 specific system font files only. These precautions do not fix Qt.
 
-The Windows rc.2 through rc.4 recipe builds Qt and the Python bindings from pinned
+The Windows rc.2 through rc.5 recipe builds Qt and the Python bindings from pinned
 sources. It checks the [official 6.12 diff](https://download.qt.io/official_releases/qt/6.12/CVE-2026-124650-qtbase-6.12.diff.mirrorlist),
 applies its five production changes, verifies a reverse check and compares
 each changed source digest before and after compilation. The upstream test

@@ -1,9 +1,23 @@
 # Changes
 
-## Unreleased · 1.0.0-rc.4
+## Unreleased · 1.0.0-rc.5
 
 Local Windows review candidate. No public v1 release has been made.
 See the [acceptance record](docs/development-status.md) for open gates.
+
+* Clear results if an idle engine exits after completing a search.
+  Dismiss any obsolete move detail and offer a retry in Study and
+  automatic practice. Ignore notifications from a replaced engine.
+* Reject animated PNG files when opening a still or calibrating pieces.
+  Selecting a frame by accident could produce a different position.
+* Pause on a sequence that conflicts with an earlier diagram, including
+  after an interruption or a flip. A repeated last-move highlight alone
+  cannot rule out a hidden loss of castling rights. Preserve the verified
+  move stack until there is enough evidence to continue.
+
+## Fourth private candidate · 1.0.0-rc.4
+
+Withheld after review of engine exit, animated images and recorded moves.
 
 * Stop an abandoned engine request after checking the executable or
   reading options. This avoids unnecessary engine launches and searches.

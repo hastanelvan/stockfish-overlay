@@ -47,7 +47,7 @@ Maintain access to the matching sources alongside any public binary.
 
 ## Qt and Qt for Python
 
-The Windows rc.2 through rc.4 recipe builds Qt Base, SVG and Image Formats 6.12.1
+The Windows rc.2 through rc.5 recipe builds Qt Base, SVG and Image Formats 6.12.1
 plus PySide6 and Shiboken6 6.12.1 from source. These libraries are by
 The Qt Company and other contributors. This product uses Qt and Qt for
 Python under the **GNU Lesser General Public License version 3** for

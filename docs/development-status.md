@@ -3,14 +3,21 @@
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.**
+**Private rc.5 is in qualification.** The last functional change in
+`c925eae` suspended every conflicting stream in the
+[256 paired recordings](evidence/sequence-check-c925eae.json) and
+preserved every positive control. See the [test limits](benchmarks.md#intermediate-diagrams-and-hidden-moves).
+Two projected launchers matched. Independent review confirmed the new
+runtime pin. The 71 focused Windows tests and Ruff lint passed. Verify
+the final packaged inputs independently of these source checks.
+
 **Private rc.4 is held.** The [sealed results](evidence/hold-aef8c8e.json)
 for `aef8c8e` cover 528 passes and one privilege skip on each of
 3.11–3.15, two byte-identical builds and file-only MSI validation.
 [Independent review](engineering-log.md#27-december--hold-the-fourth-private-build)
 found a stale idle engine result, an animated PNG accepted as a still,
 and a missed intermediate position that could corrupt turn and rights.
-The first two fixes are `df843c8` and `13af064`. Check the remaining
-tracking defect before qualifying a new source revision.
+The three corrections are `df843c8`, `13af064` and `c925eae` respectively.
 
 The [post-seal corrections](engineering-log.md#27-december--submitted-corrections-and-engine-cancellation)
 in `f88c29f` and `5a5743d` guard cancellation and keep retried

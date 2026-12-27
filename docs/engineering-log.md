@@ -1683,3 +1683,35 @@ test was skipped at the owner's request.
   exposed 32 incorrect states and 16 successful compatible controls.
   The observation must be able to veto an inconsistent path without
   granting another vote to a move.
+
+## 27 December · record contradictory diagrams and prepare rc.5
+
+* `c925eae` retains at most eight distinct consecutive observations.
+  They can rule out an inconsistent sequence. Interruptions clear the
+  stability count. Recognizable piece lifts and promotion previews stay
+  provisional. A repeated bishop or knight mark can hide a cycle. The
+  reviewer confirmed that six repeats stayed blocked in both views.
+  An exact trusted pawn move can establish a return because the same
+  pawn cannot have moved back. A subsequent move needs fresh readings.
+* Reproduction logs include `path-before-01` and `path-cycle-before-03`.
+  The first correction rejected seven existing tests including rewind
+  and promotion. Those failures were retained in `path-groups-01`.
+  Focused retests passed 185 on 3.15 and 60 on 3.11. The
+  [same-input trial](evidence/sequence-check-c925eae.json) includes both
+  exit codes and ordered input digests. The old tracker returned 1 and
+  the corrected tracker returned 0. The first evidence check expected
+  the new driver in the old archive. The corrected check verified both
+  runs against the common driver from the newer archive.
+* Two copies of the verified 208-file export differed from `c925eae` by
+  just the release digit. Both yielded the same 162,304-byte executable.
+  Independent inspection compared all bytes against rc.4. Only 52 bytes
+  changed in the timestamp fields, reproducibility hash and version
+  resources. The reviewer rehashed all 303 payload files and checked the
+  projected fingerprint over 266 runtime entries. The Windows Installer
+  version advances to `0.99.5` to keep rc.4 distinct. The 71 focused
+  Windows tests and lint passed. See `launcher-rc5-offline-01`,
+  `rc5-pe-01`, `rc5-pin-01`, `rc5-windows-01` and `rc5-ruff-01`.
+* The [27 December query](evidence/osv-exact-2026-12-27.json) matched
+  the earlier six advisory pairs for each of the two old pip versions.
+  The other 14 version pairs had no IDs. This scope excludes native
+  checks. See [security](../SECURITY.md) for outstanding risks.

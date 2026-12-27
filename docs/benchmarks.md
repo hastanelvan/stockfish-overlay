@@ -257,6 +257,33 @@ deltas were zero at the available process clock resolution. Do not
 infer a reduction in CPU usage or claim a change in physical screen
 capture latency.
 
+### Intermediate diagrams and hidden moves
+
+In a recording, `e3 a6 e4` and `e4 a6` end with the same pieces on
+the same squares. The player to move is different. A recording of a rook
+leaving and returning can also rule out castling. A single unconfirmed
+diagram can contradict a proposed move sequence even when it cannot
+confirm a move by itself.
+
+The [paired source trial](evidence/sequence-check-c925eae.json) ran
+`tools/recording_matrix.py --sequences` from `c925eae` against clean Git
+exports of `aef8c8e` and `c925eae`. The harness checks both colors, all
+eight pawn files, both views and both highlight settings. Each group
+uses the same final image with four different preceding streams. Ordered
+input hashes matched across revisions.
+
+| Stream | Held rc.4 | Corrected source |
+| --- | --- | --- |
+| Direct move or lifted piece | 128 correct | 128 unchanged |
+| Conflicting diagram after one or two plies | 128 accepted with wrong turn | 128 suspended, verified history retained |
+
+An additional 48 reproductions included rook returns in both orientations,
+with continuous reading, an interruption, a change of view or no initial
+mark. All 16 controls agreed. The other 32 required confirmation after
+the change. These tests use generated images. If a recording omits all
+evidence of a move, the resulting pieces may be indistinguishable. Use the
+original PGN or supply the full position when history matters.
+
 ### Exposure, orientation and localized changes
 
 A manual reread can be interrupted by a mark on a piece. A board can also

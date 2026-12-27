@@ -1,0 +1,117 @@
+{
+  "utc_date": "2026-12-27",
+  "ecosystem": "PyPI",
+  "provider": "OSV querybatch",
+  "scope": "Exact source install, bootstrap, testing and selected build-time versions. No native binary or transitive clearance. Advisory aliases as in osv-pip-review.json.",
+  "query_sha256": "a1f05fde7c834740194938e7e27c703c2272360bf38cd0084f443df9c2d77a30",
+  "response_sha256": "3b5b7b9d914ecd16737410b728ca4e9cecf6f38530a9982a2e6420a1d35cd696",
+  "previous_record_sha256": "dadb50bb55ad5425c3a439ac8ac94a85f37e171c56775a71063715bcb6d7e27c",
+  "packages": [
+    {
+      "name": "pip",
+      "version": "24.0",
+      "ids": [
+        "GHSA-4xh5-x5gv-qwph",
+        "GHSA-58qw-9mgm-455v",
+        "GHSA-6vgw-5pg2-w6jp",
+        "GHSA-jp4c-xjxw-mgf9",
+        "GHSA-qwm4-qh6w-59xr",
+        "GHSA-wf93-45jw-7689",
+        "PYSEC-2026-1795",
+        "PYSEC-2026-1796",
+        "PYSEC-2026-196",
+        "PYSEC-2026-2875",
+        "PYSEC-2026-2876",
+        "PYSEC-2026-3721"
+      ]
+    },
+    {
+      "name": "pip",
+      "version": "25.0.1",
+      "ids": [
+        "GHSA-4xh5-x5gv-qwph",
+        "GHSA-58qw-9mgm-455v",
+        "GHSA-6vgw-5pg2-w6jp",
+        "GHSA-jp4c-xjxw-mgf9",
+        "GHSA-qwm4-qh6w-59xr",
+        "GHSA-wf93-45jw-7689",
+        "PYSEC-2026-1795",
+        "PYSEC-2026-1796",
+        "PYSEC-2026-196",
+        "PYSEC-2026-2875",
+        "PYSEC-2026-2876",
+        "PYSEC-2026-3721"
+      ]
+    },
+    {
+      "name": "pip",
+      "version": "26.2.2",
+      "ids": []
+    },
+    {
+      "name": "pip",
+      "version": "26.3.1",
+      "ids": []
+    },
+    {
+      "name": "setuptools",
+      "version": "84.2.1",
+      "ids": []
+    },
+    {
+      "name": "numpy",
+      "version": "2.4.6",
+      "ids": []
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.5",
+      "ids": []
+    },
+    {
+      "name": "chess",
+      "version": "1.11.2",
+      "ids": []
+    },
+    {
+      "name": "opencv-python-headless",
+      "version": "4.14.0.94",
+      "ids": []
+    },
+    {
+      "name": "PySide6-Essentials",
+      "version": "6.12.1",
+      "ids": []
+    },
+    {
+      "name": "shiboken6",
+      "version": "6.12.1",
+      "ids": []
+    },
+    {
+      "name": "coverage",
+      "version": "7.18.0",
+      "ids": []
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "ids": []
+    },
+    {
+      "name": "ruff",
+      "version": "0.17.8",
+      "ids": []
+    },
+    {
+      "name": "Cython",
+      "version": "3.3.2",
+      "ids": []
+    },
+    {
+      "name": "shiboken6-generator",
+      "version": "6.12.1",
+      "ids": []
+    }
+  ]
+}
