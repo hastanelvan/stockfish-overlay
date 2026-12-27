@@ -4,13 +4,17 @@
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.** The third
 private candidate is `86493cf06492cdf177859dd738d3536db266ccd1`. See the
-[qualification log](engineering-log.md#27-december--windows-rc3-qualification)
-and the [packaged preview](evidence/study-86493cf.json). The source
+[qualification log](engineering-log.md#27-december--windows-rc3-qualification),
+[verified artifact digests](evidence/candidate-86493cf.json),
+[timings](evidence/timings-86493cf.json) and
+[packaged preview](evidence/study-86493cf.json). The source
 matrix passed 505 tests on each Python version with one privilege skip.
 The two ZIP files and MSI reproduced exactly. An independent reviewer
 demonstrated a wrong player after an obstructed manual reread. Block this
-candidate. Address it along with orientation recovery and cancellation,
-then verify a new build. Raw rc.3 data use `86493cf` in the names.
+candidate. The 28-module line and branch coverage run measured 93.80%.
+Raw rc.3 data use `86493cf` in the names. Commit `f88c29f` closes the
+cancellation gaps after program verification and option lookup. Address
+the failed read and orientation cases before sealing a new candidate.
 
 The second private candidate is `f40ec6988dddb8f32a43e97597b9b554093728b8`.
 After that seal, `4663304` improved marker placement and keyboard focus,
