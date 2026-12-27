@@ -107,13 +107,13 @@ function Test-StockfishOverlayPayload {
 }
 ```
 
-For example, to inspect an extracted **rc.2** built from `f40ec69`,
+For example, to inspect an extracted **rc.3** built from `86493cf`,
 first compare the pin below with your trusted copy of the build record.
 For another build use its own pin. Change the folder to the one containing
 `Stockfish Overlay.exe` and `SHA256SUMS`.
 
 ```powershell
-$pin = 'b44a03d39866322a51118ed84064bf77eb8bfaf81ba9b0a9dae5d8f9bfbb7198'
+$pin = '809f5a5df9d11c0b4ebde8191e3a78b5e981c60ccf6bdd9d6b35077887688d7c'
 Test-StockfishOverlayPayload -Folder 'C:\Review\Overlay' -ExpectedInventory $pin
 ```
 

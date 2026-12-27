@@ -17,9 +17,10 @@ training and environments that explicitly allow engine assistance.
 
 ![The English study window shows the Italian Game after 4...Nf6, with a vertical evaluation bar, numbered arrows, three lines and the move history.](docs/study.png)
 
-*Stockfish 19 at depth 16 in the included Italian Game. This image comes from
-the actual Qt widgets rendered offscreen. The [analysis record](docs/evidence/study-preview.json)
-includes the position, search limits, scores and continuations. A new search can differ.*
+*Stockfish 19 at depth 16 in the included Italian Game. The packaged rc.3
+widgets rendered these views offscreen. The [analysis record](docs/evidence/study-86493cf.json)
+includes the position, search limits, scores, continuations and image
+hashes. A new search can differ.*
 
 [Turkish light theme with Black at the bottom](docs/study-tr.png) ·
 [Line inspector](docs/line.png) · [Windows guide in English and Turkish](windows/README.txt)
@@ -129,7 +130,11 @@ Cburnett pieces have built-in references. For another set, choose
 starting position** with those pieces. Check which army is at the bottom.
 Custom references require lighter White pieces. A wrong reference can
 mislabel later images. Relearn the set from a known opening or enter FEN
-when the position is uncertain.
+when the position is uncertain. In a [small test of public images](docs/evidence/recorded-51330ea.json)
+repeated with rc.3, none of the unfamiliar designs produced a complete
+position without calibration. After registering two designs, two of five
+later images gave one correct orientation, two needed a choice and one
+was refused. These examples do not predict accuracy on another piece set.
 
 ## Optional practice tools
 

@@ -1478,3 +1478,58 @@ The third private candidate keeps the reviewed Windows runtime recipes
 and the existing application architecture. Its installer version is
 0.99.3. Retain rc.2 as a potential upgrade input in a clean guest. Do
 not apply its verification pin to the new package.
+
+### 27 December · Windows rc.3 qualification
+
+The first `c788336` staging attempt stopped before execution. The new
+version resource changed the launcher, as the runtime check detected.
+The earlier 266-file runtime inventory differed in that one file. Two
+separate compilations matched, including one from the sealed Git
+archive. Only 52 bytes changed from rc.2. Four were in VERSIONINFO,
+four in the COFF timestamp, twelve in debug timestamps and 32 in the
+reproducible build identifier. The code section was identical. An
+independent reviewer reproduced the pin from the old inventory and the
+new launcher alone. Failure and comparison records include
+`c788336-01.log` and `rc3-pe-02.log` through `rc3-pe-03.log`.
+
+Commit `86493cf06492cdf177859dd738d3536db266ccd1` binds the reviewed
+runtime version to its full fingerprint. The new guard failed before
+the change. An initial focused command also named a nonexistent test
+module. The corrected eight Windows modules passed 71 tests in
+`rc3-version-focused-02.log`. The archived tree on each supported Python
+version passed 505 tests with one symlink privilege skip. The previous
+`c788336` run passed 504 with the same skip per interpreter.
+
+Two local builds on the same host matched byte for byte for portable
+ZIP, source companion and per-user MSI. The second used the freshly
+extracted source and separate previously built native inputs. All 12
+native recipe and input files, all 20 upstream archives and all 192
+packaged native component files matched the previous verification.
+MSI tables and cabinet checks confirmed 304 stable targets across the
+two versions. The SDK reported 104 checks, zero errors, six ICE84 and
+304 ICE91 warnings. Both PowerShell versions accepted the 304-file
+tree and rejected all eight negative controls. No system installation.
+
+The [updated preview](evidence/study-86493cf.json) uses the embedded
+runtime. The three linked views were checked visually along with a
+compact board, short window, settings, orientation, confirmation and
+unfamiliar-piece prompts. Automated checks covered 55 offscreen PNGs at
+five scales. All 22 annotated stills matched the earlier results. The
+embedded engine supplied 252 lines in 90 searches. Replaying all 2,947
+SAN plies and checking rank order and legality succeeded.
+
+The packaged compact and interruption tests each returned 2 for
+incomplete coverage. Of 3,456 mixed occlusions, 78 retained the correct
+symbols with a mark present. The development environment retained 82.
+All four differences involved a translucent white mark on e6 on one
+236 px diagram. In `rc3-crosspixels-02`, swapping the raw inputs
+confirmed that both environments produced identical pixels for those
+four samples and five controls. The difference followed the classifier
+environment. No incorrect piece label occurred on that corpus.
+
+**Hold rc.3.** Independent review confirmed that a pending correction
+after an obstructed manual read can apply the wrong player to a later
+position. The sequence was f4–f5 followed by Kf8–e8. Other findings
+involve recovery during simultaneous resize and reversal, brightness
+changes under a patch and cancellation during binary verification or
+option reads. Keep the evidence for this revision separate from any fix.

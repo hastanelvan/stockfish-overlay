@@ -3,15 +3,22 @@
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.** The third
-candidate is being prepared from the reviewed recognition changes at
-`ab38472` and the scoring optimization at `b3d6dd8`. The second
-private candidate is `f40ec6988dddb8f32a43e97597b9b554093728b8`.
-Since that seal, `4663304`
-improved marker placement and keyboard focus, `f04f4b2` limited default
-source-launch threads, `4a1e1e4` corrected trusted castling evidence and
-`ab38472` improved recognition and recovery. The sealed candidate predates
-those changes. Use its [qualification record](evidence/candidate-f40ec69.json)
-and [raw timings](evidence/timings-f40ec69.json) for that build only.
+private candidate is `86493cf06492cdf177859dd738d3536db266ccd1`. See the
+[qualification log](engineering-log.md#27-december--windows-rc3-qualification)
+and the [packaged preview](evidence/study-86493cf.json). The source
+matrix passed 505 tests on each Python version with one privilege skip.
+The two ZIP files and MSI reproduced exactly. An independent reviewer
+demonstrated a wrong player after an obstructed manual reread. Block this
+candidate. Address it along with orientation recovery and cancellation,
+then verify a new build. Raw rc.3 data use `86493cf` in the names.
+
+The second private candidate is `f40ec6988dddb8f32a43e97597b9b554093728b8`.
+After that seal, `4663304` improved marker placement and keyboard focus,
+`f04f4b2` limited default source-launch threads, `4a1e1e4` corrected
+trusted castling evidence, `ab38472` improved recognition and recovery,
+and `b3d6dd8` reused prepared references. Use the earlier
+[qualification record](evidence/candidate-f40ec69.json) and
+[raw timings](evidence/timings-f40ec69.json) for rc.2 only.
 
 **24-hour endurance test · SKIPPED at the owner's request.** At the
 08:36 UTC check no 86,400-second test was active. Preserve the four
