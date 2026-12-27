@@ -106,6 +106,24 @@ class JobTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(self.log.read_text().strip(), 'complete')
 
+    def test_detached_endurance_deadline_requires_low_priority_and_offscreen(self):
+        flags = subprocess.DETACHED_PROCESS | subprocess.BELOW_NORMAL_PRIORITY_CLASS
+        with self.assertRaises(ValueError):
+            self.exercise('pass', flags=flags, timeout=86400)
+        self.env['QT_QPA_PLATFORM'] = 'offscreen'
+        for mode, seconds in (
+            (flags, 86701),
+            (subprocess.DETACHED_PROCESS, 86400),
+            (flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, 20),
+        ):
+            self.log = self.home / f'blocked-{mode}.log'
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                self.exercise('pass', flags=mode, timeout=seconds)
+        self.log = self.home / 'endurance.log'
+        result = self.exercise('print("short probe")', flags=flags, timeout=86700)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(self.log.read_text().strip(), 'short probe')
+
     def test_streams_environment_and_original_exit_status(self):
         program = """
 import os,sys

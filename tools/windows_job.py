@@ -251,6 +251,11 @@ def run(command, *, cwd, env, stdin, stdout, stderr, creationflags, timeout):
         subprocess.CREATE_NO_WINDOW: 3600,
         subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS: 10800,
     }
+    # Leave the ordinary build and diagnostic deadlines unchanged. One
+    # offscreen endurance process can exercise 24 hours plus startup and
+    # shutdown. Keep even this long-running job detached and low priority.
+    if env and env.get('QT_QPA_PLATFORM') == 'offscreen':
+        budgets[subprocess.DETACHED_PROCESS | subprocess.BELOW_NORMAL_PRIORITY_CLASS] = 86400 + 300
     if (
         not command
         or stdin != subprocess.DEVNULL
