@@ -1095,3 +1095,50 @@ These checks cover a pilot, separate from the archived Windows package.
   The source trial produced 20 documents (`notice-all-01`). Five notice
   tests passed after checking LF normalization. No wider distribution
   permission follows from these checks.
+
+### 27 December · Candidate labels and build identity
+
+* At `67e0e2f` a compact three-promotion display covered the king.
+  Two additional tests had seven failing assertions across cases
+  (`label-specific-baseline01`). Reviewed both twelve-case offscreen grids
+  in `label-rc2-before.png` and `label-rc2-corrected.png`. After `7c6222a`
+  42 focused UI tests passed. The [paired measurements](benchmarks.md#protecting-kings-and-reducing-layout-cost)
+  reproduce zero contacts with kings in both sweeps. The first comparison
+  script mixed lists and tuples. Correcting that comparison in `labels-abba-02`
+  verified identical inputs before counting differences. `4d46212` adds
+  the deterministic randomized layout workload. Its 10,800 labels had
+  zero contacts with the center region of a king, 99 centers covered on
+  other pieces, and 135 distant labels (`labels-cli-random-check`).
+* A synthetic input-lock change after extraction replaced the SHA-256
+  recorded for OpenCV (`vision-build-synthetic-drift-01`). `a92012e`
+  retains both the source and CMake identities, checks the lock before
+  building and again before the receipt, and bounds both child process
+  trees. The first bounded CMake configuration left a Microsoft debug
+  symbol server running in the private job (`ocv10-identify`). Release
+  mode probes eliminated it. `ocv11` produced the same reviewed 6,505,984
+  byte extension and receipt SHA-256
+  `81c530ea762ecf949bfc093984aacbb33a8e0bafc6874c995cbe08d42c6de2ab`.
+  The 73 checks in `rt-ocv-three` passed, including compiler timeout,
+  manifest drift, receipt and source comparison cases.
+
+### 27 December · Native runtime and scoring comparison
+
+* The independent `numerics-clean-01` and `numerics-clean-02` builds
+  reproduced the same receipt covering 165 files with internal BLAS and
+  LAPACK. The [paired NumPy and scoring measurements](benchmarks.md#native-numpy-and-piece-scoring)
+  explain the trade-offs. The profiler in `numpy-profile-01` showed a
+  faster two-channel multiply and repeated template reductions. Neither
+  numerical version changes the selected engine or the UCI budget.
+* At `a6e1bdb`, template weighting retains double precision until the
+  float32 output and shares norms and column ranges across observations.
+  Read-only review found uninitialized data for unexpected three-channel
+  features and rounding changes on strided input in the first prototype.
+  Both reproduced in `scores-extra-red`. Shape checks and preserving the
+  stacking order resolved them. The reviewer matched all 11 layouts
+  against `a92012e`. Passing a missing frame after a piece-set change
+  previously returned the old bank's cached scores
+  (`costs-invalid-switch-01`). The tracker now rejects the missing frame.
+  `scores-rc2-target` passed all 84 tests. The input seed in
+  `score-control-rc2` was 441212. After all corrections
+  `score-checked-rc2c` reproduced the score and brightness digest
+  `de7dfd30157d757287d283b2e5aff1e13902131e96ccb5cc2b5704be39028762`.

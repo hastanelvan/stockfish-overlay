@@ -15,8 +15,12 @@ identity and count in the same observation. Checkpoint `c29b1dc` bounds
 the lifetime of Windows diagnostic and benchmark descendants.
 Checkpoints `f5e2c1e`, `296d73f`, `5467048` and `a105778` add the
 native source recipes, Study interaction fixes, immediate mating reply
-checks and further third-party notices. The [engineering log](engineering-log.md)
-records their scoped tests. These changes need a separate build and qualification.
+checks and further third-party notices. `7c6222a` and `4d46212` keep
+candidate labels clear of kings and add seeded layout checks. `a92012e`
+binds native OpenCV receipts to their original inputs. `a6e1bdb` rejects
+missing frames before looking up cached scores and reduces recognition
+cost. The [engineering log](engineering-log.md) records the scoped tests.
+These changes need a separate build and qualification.
 
 ## Resume here
 
@@ -54,11 +58,12 @@ counts, hashes, coverage, package diagnostics and the ten embedded workloads.
 1. Monitor `tracking-51330ea` and `study-51330ea` in the private evidence
    directory. Check both final records, continuity, exit codes and cleanup.
    The [patched Qt pilot](engineering-log.md#27-december--private-native-build-trials)
-   passed its isolated package checks. Compare two complete runs of the
-   source recipes. The NumPy wheel contains an older
-   private Microsoft runtime outside the supported toolset combination.
-   The source-built pilot uses the ordinary runtime names. Verify the
-   full runtime hash, source selection and package before sealing a replacement.
+   passed its isolated package checks. Two NumPy source builds reproduced
+   165 files and removed the need for the wheel's older private Microsoft
+   runtime. The staging preview matched the 266 non-project files and
+   checked 68 native modules. Compare both patched Qt builds before
+   committing the runtime pins. Confirm the replacement with the full
+   source matrix, independent rebuild and runtime tests.
 2. Use a disposable Windows desktop for [native acceptance](windows.md#disposable-windows-acceptance).
    Test display transitions, keyboard accessibility, focus, startup and
    maintenance. Offscreen checks cannot close these gates. Verify a full
