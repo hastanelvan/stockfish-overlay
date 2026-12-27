@@ -229,9 +229,11 @@ class StudyWindow(QMainWindow):
         if not result or not 0 <= index < len(result.lines) or self.closing:
             return
         dialog = LineDialog(self, self.study, self.options, result.lines, int(index))
+        self.engine.changed.connect(dialog.reject)
         try:
             dialog.exec()
         finally:
+            self.engine.changed.disconnect(dialog.reject)
             dialog.deleteLater()
 
     def play(self, token):

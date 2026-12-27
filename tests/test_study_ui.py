@@ -1,6 +1,7 @@
 """Headless document and analysis flows. Qt inputs target this window only."""
 
 import os
+import sys
 import tempfile
 import time
 import unittest
@@ -127,6 +128,62 @@ class StudyUiTests(unittest.TestCase):
             self.assertTrue(all(c.isHidden() for c in ui.candidates))
             ui.analyze.click()
             self.assertEqual(engine.phase, Phase.PAUSED)
+
+    def test_idle_peer_exit_clears_open_lines_and_all_scores_and_allows_retry(self):
+        window, ui, engine = self.window, self.ui, self.window.engine
+        marker = self.home / 'started'
+        window.binary = [
+            getattr(sys, '_base_executable', None) or sys.executable,
+            '-I',
+            '-S',
+            '-B',
+            str(Path(__file__).with_name('uci_fixture.py')),
+            'normal',
+            str(marker),
+        ]
+        window.request_analysis()
+        self.wait(lambda: engine.worker is None and engine.phase == Phase.READY)
+        peer = engine.session.engine
+        self.assertEqual(peer.transport.get_pid(), int(marker.read_text(encoding='ascii')))
+        self.assertEqual(ui.value.text(), '+0.9')
+        self.assertTrue(ui.candidates[0].isVisible())
+        original = window.study.session()
+        # Drop just this test peer while inspecting the completed search.
+        # Bound the modal loop even when the disconnect signal goes missing.
+        timer = QTimer(window)
+        expired = []
+
+        def dismiss():
+            expired.append(True)
+            for dialog in window.findChildren(LineDialog):
+                dialog.reject()
+
+        timer.setSingleShot(True)
+        timer.timeout.connect(dismiss)
+        timer.start(3500)
+        QTimer.singleShot(0, peer.close)
+        try:
+            window.inspect_line()
+        finally:
+            timer.stop()
+        self.assertTrue(peer.returncode.done())
+        self.assertFalse(expired)
+        self.assertEqual(engine.phase, Phase.ERROR)
+        self.assertIsNone(engine.snapshot)
+        self.assertIsNone(ui.board.snapshot)
+        self.assertFalse(ui.board.markers)
+        self.assertTrue(all(c.isHidden() and c.line is None for c in ui.candidates))
+        self.assertTrue(ui.inspect.isHidden())
+        self.assertEqual(ui.value.text(), '—')
+        self.assertIn('unexpectedly', ui.analysis_hint.text())
+        window.language.toggle_button.click()
+        self.assertIn('beklenmedik', ui.analysis_hint.text())
+        self.assertEqual(window.study.session(), original)
+        ui.analyze.click()
+        self.wait(lambda: engine.worker is None and engine.phase == Phase.READY)
+        self.assertIsNot(engine.session.engine, peer)
+        self.assertEqual(ui.value.text(), '+0.9')
+        self.assertTrue(ui.candidates[0].isVisible())
 
     def test_no_shell_or_clipboard_side_effect_of_a_session(self):
         window = self.window

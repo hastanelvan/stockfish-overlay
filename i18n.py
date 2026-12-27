@@ -207,6 +207,7 @@ TURKISH = {
     'Analysis paused.': 'Analiz duraklatıldı.',
     'Validating board…': 'Tahta doğrulanıyor…',
     'Engine response timed out.': 'Motor yanıtı zaman aşımına uğradı.',
+    'The engine closed unexpectedly.': 'Motor beklenmedik şekilde kapandı.',
     'Engine shutdown error: {}': 'Motor kapatılırken hata oluştu: {}',
     'Invalid search limits.': 'Geçersiz arama sınırları.',
     'Unsupported engine setting: {}': 'Desteklenmeyen motor ayarı: {}',

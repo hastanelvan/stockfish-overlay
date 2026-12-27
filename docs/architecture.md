@@ -123,6 +123,14 @@ position, a pause or a close retires the child on a separate thread. Results
 computed from the chess rules survive a late engine cleanup error. Selecting
 an alternative line replays legal moves on a private copy.
 
+Study and automatic practice subscribe to the UCI child's exit future
+when displaying a result. The callback holds a weak reference and
+queues delivery to the Qt thread. Both the identity of the peer
+and the current view state must still match. Losing an idle engine
+clears scores and moves and closes an open line preview. Retry starts
+a fresh child. The separate one-shot manual tool intentionally closes
+its child when the requested search ends.
+
 `study_workspace.py` projects the snapshot into cards, controls and accessible
 names. `board_view.py` draws the bar and arrows with shared logical coordinates
 from `board_layout.py`. Flipping affects geometry only. Ranks favor the mover.

@@ -8,7 +8,7 @@ import chess
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from analysis import Snapshot
-from engine import Analyzer, EngineBinary, EngineSession
+from engine import Analyzer, EngineBinary, EngineMonitor, EngineSession
 from engine import EngineCloser as _Retire
 from positions import validate_transition
 from preferences import Options
@@ -32,6 +32,8 @@ class StudyEngine(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.session = EngineSession()
+        self._monitor = EngineMonitor(self.session, self)
+        self._monitor.lost.connect(self._engine_lost)
         self.binary: EngineBinary | None = None
         self.options = Options()
         self.worker: Analyzer | None = None
@@ -135,9 +137,16 @@ class StudyEngine(QObject):
         # The engine uses legal-only en passant FEN. Document export preserves
         # literal double-push targets and must not be used as the comparison key.
         if self._current() and self.board is not None and snapshot.fen == self.board.fen():
+            if self._monitor.has_exited():
+                self._set_error('The engine closed unexpectedly.')
+                return
             self.snapshot = snapshot
             self.phase = Phase.READY
             self.changed.emit()
+
+    def _engine_lost(self):
+        if self.phase == Phase.READY:
+            self._set_error('The engine closed unexpectedly.')
 
     def _failed(self, reason):
         if self._current():

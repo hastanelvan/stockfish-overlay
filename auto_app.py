@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
 from app import Overlay, StrengthChooser
 from board_locator import BoardLocator, DetectionWorker, configure_vision
 from desktop import confirm_reference_side
-from engine import Analyzer, EngineSession, last_capture
+from engine import Analyzer, EngineMonitor, EngineSession, last_capture
 from game_history import GameHistory
 from i18n import InterfaceLanguage, Message
 from piece_templates import import_reference_image
@@ -82,6 +82,8 @@ class AutoWindow(QMainWindow):
         self.history = GameHistory()
         self.worker = None
         self.engine_session = EngineSession()
+        self._engine_monitor = EngineMonitor(self.engine_session, self)
+        self._engine_monitor.lost.connect(self._engine_lost)
         self.retiring_session = False
         self.retirement_error = None
         self.generation = 0
@@ -1066,15 +1068,30 @@ class AutoWindow(QMainWindow):
 
     def engine_failed(self, error):
         if self.current_worker():
-            self.invalidate_analysis()
-            self.pending_analysis = False
-            self.retry_engine.show()
-            self.language.bind(self.status.setText, Message('Engine error: {}', error))
+            self._show_engine_error(error)
+
+    def _engine_lost(self):
+        if (
+            self.running
+            and not self.retiring_session
+            and self.last_analyzed_fen is not None
+            and not self.expire_capture_gap()
+        ):
+            self._show_engine_error('The engine closed unexpectedly.')
+
+    def _show_engine_error(self, error):
+        self.invalidate_analysis()
+        self.pending_analysis = False
+        self.retry_engine.show()
+        self.language.bind(self.status.setText, Message('Engine error: {}', error))
 
     def analysis_done(self, analyzed_fen, results):
         if (not self.running or not self.board_visible or not self.last_capture_ok
                 or not self.tracker or self.tracker.board.fen() != analyzed_fen):
             return  # Stale engine result from an earlier position.
+        if self._engine_monitor.has_exited():
+            self._show_engine_error('The engine closed unexpectedly.')
+            return
         self.last_analyzed_fen = analyzed_fen
         if self.only_bottom.isChecked() and not self.current_player_is_bottom():
             self.overlay.hide()

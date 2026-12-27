@@ -5,6 +5,7 @@ import os
 import tempfile
 import time
 import unittest
+from concurrent.futures import Future
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -170,6 +171,78 @@ class EngineControlTests(unittest.TestCase):
             self.assertEqual(c.phase, Phase.UNAVAILABLE)
             self.assertIsNone(c.snapshot)
             self.assertTrue(c.idle)
+
+    def test_exit_before_result_delivery_never_publishes_ready(self):
+        control = self.control
+        phases = []
+        control.changed.connect(lambda: phases.append(control.phase))
+        with patch.object(Analyzer, 'start'):
+            worker = self.start_simulated()
+            control.session.engine = peer = MagicMock()
+            peer.returncode = Future()
+            peer.returncode.set_result(1)
+            worker.snapshot.emit(analysis_for(self.board))
+            worker.finished.emit()
+        self.app.processEvents()
+        self.assertNotIn(Phase.READY, phases)
+        self.assertEqual(control.phase, Phase.ERROR)
+        self.assertIsNone(control.snapshot)
+        control.session.close()
+
+    def test_one_exit_subscription_per_peer_and_late_notice_cannot_clear_replacement(self):
+        control = self.control
+        with patch.object(Analyzer, 'start'):
+            worker = self.start_simulated()
+            control.session.engine = peer = MagicMock()
+            peer.returncode = Future()
+            with patch.object(
+                peer.returncode, 'add_done_callback', wraps=peer.returncode.add_done_callback
+            ) as listen:
+                worker.snapshot.emit(analysis_for(self.board))
+                worker.finished.emit()
+                self.board.push_san('e4')
+                second = self.start_simulated()
+                second.snapshot.emit(analysis_for(self.board))
+                second.finished.emit()
+                listen.assert_called_once()
+            peer.returncode.set_result(0)
+            # Queue a replacement before delivering the old peer's notice.
+            control.session.close()
+            third = self.start_simulated()
+            control.session.engine = fresh = MagicMock()
+            fresh.returncode = Future()
+            snapshot = analysis_for(self.board)
+            third.snapshot.emit(snapshot)
+            third.finished.emit()
+            self.app.processEvents()
+            self.assertIs(control.snapshot, snapshot)
+            self.assertEqual(control.phase, Phase.READY)
+            fresh.returncode.set_result(1)
+            self.app.processEvents()
+            self.assertIsNone(control.snapshot)
+            self.assertEqual(control.phase, Phase.ERROR)
+            control.session.close()
+
+    def test_exit_queued_while_search_finishes_preserves_forced_result(self):
+        control = self.control
+        with patch.object(Analyzer, 'start'), patch.object(_Retire, 'start'):
+            worker = self.start_simulated()
+            control.session.engine = peer = MagicMock()
+            peer.returncode = Future()
+            worker.snapshot.emit(analysis_for(self.board))
+            self.assertEqual(control.phase, Phase.READY)
+            peer.returncode.set_result(1)
+            mate = chess.Board('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1')
+            control.request(mate, self.binary, self.opt)
+            self.app.processEvents()
+            self.assertEqual(control.phase, Phase.TERMINAL)
+            self.assertIsNone(control.error)
+            self.assertEqual(control.snapshot.evaluation.text, '1-0')
+            worker.finished.emit()
+            control.closer.run()
+            control.closer.finished.emit()
+            self.assertTrue(control.idle)
+            self.assertEqual(control.phase, Phase.TERMINAL)
 
     def test_missing_engine_forced_position_pause_and_error_recovery(self):
         c = self.control

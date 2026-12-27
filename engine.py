@@ -6,6 +6,7 @@ import hashlib
 import math
 import os
 import subprocess
+import weakref
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event, Thread
@@ -13,7 +14,7 @@ from time import monotonic
 
 import chess
 import chess.engine
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 
 from analysis import Iteration, Line
 from i18n import Message, message_value
@@ -178,6 +179,51 @@ class EngineSession:
         engine.returncode.result(timeout=2.0)
         self.engine = self.path = None
         self.closing = False
+
+
+class EngineMonitor(QObject):
+    """Observe an idle peer without polling or holding its window open."""
+
+    lost = Signal()
+    _completed = Signal(object)
+
+    def __init__(self, session: EngineSession, parent: QObject):
+        super().__init__(parent)
+        self._session = session
+        self._watched = None
+        self._completed.connect(self._deliver, Qt.ConnectionType.QueuedConnection)
+
+    def has_exited(self) -> bool:
+        """Check before displaying a result and subscribe once per child."""
+        engine = self._session.engine
+        if engine is None:
+            return False
+        status = engine.returncode
+        if status is not self._watched:
+            self._watched = status
+            owner = weakref.ref(self)
+
+            def notify(finished):
+                # python-chess may complete this future on its own thread.
+                watch = owner()
+                if watch is not None:
+                    try:
+                        watch._completed.emit(finished)
+                    except RuntimeError:
+                        # Its C++ parent was already destroyed.
+                        pass
+
+            status.add_done_callback(notify)
+        return status.done()
+
+    @Slot(object)
+    def _deliver(self, finished):
+        if self._watched is not finished:
+            return
+        self._watched = None
+        engine = self._session.engine
+        if not self._session.closing and engine is not None and engine.returncode is finished:
+            self.lost.emit()
 
 
 class EngineCloser(QThread):

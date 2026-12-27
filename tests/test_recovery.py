@@ -2,8 +2,9 @@
 import tempfile
 import time
 import unittest
+from concurrent.futures import Future
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import chess
 import cv2
@@ -906,6 +907,32 @@ class RecoveryTests(unittest.TestCase):
         self.window.request_analysis()
         self.window.worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
         self.assertTrue(self.window.overlay.isVisible())
+
+    def test_idle_exit_hides_old_analysis_without_changing_verified_history(self):
+        window = self.window
+        initial = window.tracker.board.fen(), window.history.text
+        window.engine_session.engine = peer = MagicMock()
+        peer.returncode = Future()
+        result = [dict(uci='e2e4', san='e4', score='+0.4')]
+        window.worker.variations.emit(result)
+        window.worker.finished.emit()
+        self.assertTrue(window.overlay.isVisible())
+        starts = self.start.call_count
+        peer.returncode.set_result(1)
+        self.app.processEvents()
+        self.assertTrue(window.overlay.isHidden())
+        self.assertFalse(window.overlay.moves)
+        self.assertIsNone(window.last_analyzed_fen)
+        self.assertFalse(window.pending_analysis)
+        self.assertFalse(window.retry_engine.isHidden())
+        self.assertIn('unexpectedly', window.status.text())
+        self.assertEqual((window.tracker.board.fen(), window.history.text), initial)
+        self.assertEqual(self.start.call_count, starts)
+        window.retry_engine.click()
+        self.assertEqual(self.start.call_count, starts + 1)
+        window.worker.variations.emit(result)
+        self.assertTrue(window.overlay.isHidden())
+        self.assertFalse(window.retry_engine.isHidden())
 
     def feed(self, image, count=1):
         with patch.object(self.window, '_screenshot', return_value=image):
