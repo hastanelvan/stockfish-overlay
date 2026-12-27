@@ -1458,3 +1458,23 @@ skipped. No 86,400-second job was active. The four previously started
 shorter checks on `51330ea` and `f40ec69` had separate requested
 durations of 81,000, 81,000, 65,200 and 65,190 seconds. Preserve these
 logs separately. No new long run is scheduled.
+
+### 27 December · Review build rc.3
+
+The `compact-profile-01` trace recorded two reference preparations per
+tracker. Test `bank-prep-red-01` reproduced that duplicate preparation.
+In `b3d6dd8` a matching bank retains its vectors while the choosing
+frame is released. A change of theme still invalidates those vectors.
+For low distances the weighted squared silhouette and brightness
+errors bound the squared stroke error. A separate test exercises the
+bound against every built-in drawing and opposing channel errors.
+Local checks still apply. Of 136 targeted tests all passed in
+`stroke-bound-01`. Reports `interrupt-drill-05` and `interrupt-drill-06`
+are byte-identical, including the remaining incomplete cases. The
+[comparison](benchmarks.md#reusing-template-calculations) measures
+the residual cost against both earlier revisions.
+
+The third private candidate keeps the reviewed Windows runtime recipes
+and the existing application architecture. Its installer version is
+0.99.3. Retain rc.2 as a potential upgrade input in a clean guest. Do
+not apply its verification pin to the new package.

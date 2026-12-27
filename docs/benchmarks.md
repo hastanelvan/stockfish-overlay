@@ -216,6 +216,27 @@ visibility data and 52 ms checking for colored marks. These instrumented
 totals include function-call overhead. Keep them separate from timing
 samples and release-build timings.
 
+#### Reusing template calculations
+
+The [three-version comparison](evidence/stroke-times.json) ran in a
+separate session. Version A is `4a1e1e4`, B is `ab38472` and C is
+`b3d6dd8`. Each version warmed its own process and used the same six
+image digests. All six orderings ran 12 times at each size. The same
+host, thread settings and workload apply. Compare within this session
+because the first measurement had considerably more timing variation.
+
+| Side | A median ms | B median ms | C median / p95 ms | Paired C − B ms | Paired C − A ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 246 | 31.86 | 34.54 | 34.58 / 36.34 | +0.02 | +2.66 |
+| 480 | 37.61 | 41.69 | 40.11 / 41.70 | −1.62 | +2.39 |
+| 625 | 43.16 | 47.14 | 45.79 / 48.28 | −0.97 | +2.88 |
+
+The additional checks still cost time at each size. C recovered some
+of it at 480 and 625 px, with little change at 246 px. Median paired CPU
+deltas were zero at the available process clock resolution. Do not
+infer a reduction in CPU usage or claim a change in physical screen
+capture latency.
+
 ### Offscreen study board
 
 The [first run](evidence/studio-holdout1.json) rejected all 50 positive images.

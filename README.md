@@ -9,7 +9,7 @@ Windows chessboard. Compare up to three Stockfish lines, follow their scores
 and save the position you want to revisit. The study board works without a
 screen capture, an account or a network connection after setup.
 
-**Local review build · 1.0.0-rc.2.** Work on this branch has no published
+**Local review build · 1.0.0-rc.3.** Work on this branch has no published
 1.0.0 release. The [release checklist](docs/development-status.md) separates
 local results from native desktop, clean installation, security and
 distribution checks that remain open. Use the program only for offline
@@ -24,7 +24,15 @@ includes the position, search limits, scores and continuations. A new search can
 [Turkish light theme with Black at the bottom](docs/study-tr.png) ·
 [Line inspector](docs/line.png) · [Windows guide in English and Turkish](windows/README.txt)
 
-## Start from source on Windows
+## Start on Windows
+
+For a verified private build, follow the [Windows instructions](docs/windows.md#run-an-extracted-build).
+Extract the complete portable archive to a new local directory. Launch
+**Stockfish Overlay.exe** to start Study with its bundled engine. The
+portable copy includes its runtime. These review builds are unsigned.
+Keep Windows protections enabled.
+
+### Start from source on Windows
 
 1. Extract a **trusted copy of this revision** to a writable local folder.
    A short path outside a sync folder helps avoid file locks. Older

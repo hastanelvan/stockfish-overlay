@@ -2,9 +2,11 @@
 
 **Phases 14 and 15 · Windows x64 candidate qualification · 27 December 2026**
 
-Local branch `feature/v0.2.0-quality`. **Hold publication.** The second
+Local branch `feature/v0.2.0-quality`. **Hold publication.** The third
+candidate is being prepared from the reviewed recognition changes at
+`ab38472` and the scoring optimization at `b3d6dd8`. The second
 private candidate is `f40ec6988dddb8f32a43e97597b9b554093728b8`.
-The working branch has advanced to `ab38472`. Since the seal, `4663304`
+Since that seal, `4663304`
 improved marker placement and keyboard focus, `f04f4b2` limited default
 source-launch threads, `4a1e1e4` corrected trusted castling evidence and
 `ab38472` improved recognition and recovery. The sealed candidate predates

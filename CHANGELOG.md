@@ -1,11 +1,28 @@
 # Changes
 
-## Unreleased · 1.0.0-rc.2
+## Unreleased · 1.0.0-rc.3
 
 Local Windows review candidate. No public v1 release has been made.
 See the [acceptance record](docs/development-status.md) for open gates.
 
-### Changes since the first private candidate
+### Changes since the second private candidate
+
+* Keep the Study board's keyboard focus visible under arrows and avoid
+  more collisions between score labels and neighboring moves.
+* Improve contrast for light pieces and rendering of thin strokes when
+  Study is drawn at a fractional device scale.
+* Preserve castling evidence when a king or rook returns to its original
+  square. Stop retries that would otherwise restore contradicted rights.
+* Check resampled artwork, local marks and recovery across view changes.
+  Check the complete stroke pattern before accepting the piece color.
+  [Small marks and first-frame limitations](docs/benchmarks.md#compact-recordings-and-study-redraws)
+  remain relevant when importing images.
+* Reuse prepared piece references across observations. Limit numerical
+  threads in the affected source launchers when no user override is set.
+* Document a read-only PowerShell check for an extracted payload and
+  distinguish test-peer startup delay from an engine timeout.
+
+## Second private candidate · 1.0.0-rc.2
 
 * Pause on contradictory recorded moves. Ask about en passant when
   a missed double push could change the legal moves in a still image.
