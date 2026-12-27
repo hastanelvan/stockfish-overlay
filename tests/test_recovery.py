@@ -521,6 +521,53 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.window.history.text, '1. Nf3 Nf6')
         return board, frames
 
+    def test_trusted_return_cannot_keep_or_invent_en_passant(self):
+        window = self.window
+        window.tracker.trust_highlights = True
+        board = chess.Board()
+        for san in 'e4 a6 e5 d5'.split():
+            board.push_san(san)
+            self.feed(render_svg(board, lastmove=board.peek()), 2)
+        prior = board.copy()
+        requests, history = self.start.call_count, window.history.text
+        window.suspend_tracking()
+        window.board_visible = True
+        for san in 'Nf3 Nf6 Ng1 Ng8'.split():
+            board.push_san(san)
+        self.assertFalse(board.has_legal_en_passant())
+        frame = render_svg(board, lastmove=board.peek())
+        self.feed(frame, 3)
+        self.feed(render_svg(board), 3)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.last_capture_ok)
+        self.assertFalse(window.overlay.moves)
+        self.assertEqual(window.tracker.board.fen(), prior.fen())
+        self.assertEqual(self.start.call_count, requests)
+        self.assertEqual(window.history.text, history)
+        # Returning to the exact verified frame is a safe recovery.
+        self.feed(render_svg(prior, lastmove=prior.peek()), 2)
+        self.assertTrue(window.last_capture_ok)
+        self.assertEqual(window.tracker.board.move_stack, prior.move_stack)
+        self.assertEqual(self.start.call_count, requests + 1)
+
+    def test_trusted_return_is_not_a_fresh_double_push(self):
+        window = self.window
+        window.tracker.trust_highlights = True
+        board = chess.Board()
+        for san in 'e4 a6 e5'.split():
+            board.push_san(san)
+            self.feed(render_svg(board, lastmove=board.peek()), 2)
+        requests, history = self.start.call_count, window.history.text
+        window.suspend_tracking()
+        window.board_visible = True
+        for san in 'd5 Nf3 Nf6 Ng1 Ng8'.split():
+            board.push_san(san)
+        self.feed(render_svg(board, lastmove=board.peek()), 3)
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.last_capture_ok)
+        self.assertEqual(window.history.text, history)
+        self.assertEqual(self.start.call_count, requests)
+
     def test_obstruction_cannot_record_or_analyze_a_different_underpromotion(self):
         window = self.window
         window.auto_orientation.setChecked(False)

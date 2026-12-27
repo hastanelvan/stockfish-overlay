@@ -200,6 +200,7 @@ TURKISH = {
     'Position changed or obscured. Clear the board or confirm a new position.': 'Konum değişti veya tahta kapandı. Tahtayı görünür hale getir veya yeni konumu doğrula.',
     'Confirm the side to move or wait for a legal move.': 'Hamle sırasını doğrula veya geçerli bir hamle bekle.',
     'Possible rewind. Return to the last verified position or read the board again.': 'Oyun geri alınmış olabilir. Son doğrulanan konuma dön veya tahtayı yeniden okut.',
+    'Last-move marks conflict with the recording. Return to the verified position or read again.': 'Son hamle işaretleri kayıtla uyuşmuyor. Doğrulanan konuma dön veya tahtayı yeniden okut.',
     'Retry engine': 'Motoru yeniden dene',
     'Analysis paused.': 'Analiz duraklatıldı.',
     'Validating board…': 'Tahta doğrulanıyor…',

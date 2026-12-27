@@ -8,6 +8,10 @@ the benchmark driver only and adds its regression tests. The label
 `1.0.0-rc.1` identifies a private build under review. Public release
 remains on hold. Use the full revision recorded by each artifact.
 
+Later local work includes `68ce01c` for engine PID validation in endurance
+tools and a fix for trusted marks that contradict recorded moves. Neither
+change is in the sealed builds. See the [engineering log](engineering-log.md).
+
 ## Resume here
 
 * The original release is `a38983f`. Commit `9c77c7f` preserves the owner's

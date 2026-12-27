@@ -895,3 +895,26 @@ closed with zero children. Six driver unit tests passed on Python 3.15.
 See `child-evidence-before`, `child-evidence-before-02`,
 `child-evidence-after` and `child-pid-suite.log`. The active endurance
 runs at `51330ea` keep their original driver and evidence scope.
+
+### 27 December · Last-move evidence after an interruption
+
+Independent review identified two legal returns to the same placement.
+In eight trials with two piece sets and both orientations, an identical
+layout retained the old turn, rights or expired en passant target.
+The offscreen Practice window also submitted a stale position after
+an obscured knight cycle had made a double push look recent. See
+`trusted-return-before`, `trusted-return-no-assumptions` and `ep-ui-before`.
+
+With the opt-in setting enabled, either frame's plausible last-move
+marks can now veto an inferred transition. A mismatch hides suggestions
+until the verified board and marks return or a deliberate read starts
+a new section. Fading ink cannot erase a contradiction. Highlights
+identify endpoints only. An early fix rejected rook and queen promotions
+and was corrected before this checkpoint. Unmarked returns to the same
+layout still have no observable chronology.
+
+The pre-fix checks and intermediate failures are in `trusted-regression-before`,
+`trusted-promotions-regression` and `trusted-extended-01`. The latter
+requested a nonexistent language test module. A sandbox cleanup error
+in `trusted-language-01` was followed by three passes. The combined
+`trusted-final-focus-01` run passed all 85 tests on Python 3.15.2.

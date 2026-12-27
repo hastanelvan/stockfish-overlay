@@ -712,8 +712,9 @@ class BoardTracker:
                 return board, float(np.mean(errors))
         raise CalibrationError('Invalid position. Check board orientation and piece theme.')
 
-    def _highlighted_move(self, image, board):
-        """Read a plausible last move from two distinctly recolored squares."""
+    @staticmethod
+    def _highlighted_cells(image):
+        """Keep the image coordinates until the board orientation is known."""
         h, w = image.shape[:2]
         backgrounds = []
         for row in range(8):
@@ -727,15 +728,24 @@ class BoardTracker:
         parity = np.indices((8,8)).sum(axis=0).ravel() % 2
         colors = np.stack([np.median(backgrounds[parity == i], axis=0) for i in (0, 1)])
         marked = np.flatnonzero(np.abs(backgrounds - colors[parity]).max(axis=1) > 24)
-        if len(marked) != 2:
+        return tuple(map(int, marked)) if len(marked) == 2 else None
+
+    @classmethod
+    def _move_from_marks(cls, marked, board, orientation):
+        """Check a possible last move independently of the old hidden state."""
+        if not marked:
             return None
-        source, target = [self.square_at(i) for i in marked]
+        source, target = [cls._image_square(i, orientation) for i in marked]
         if board.piece_at(source):
             source, target = target, source
         piece = board.piece_at(target)
         if board.piece_at(source) or not piece:
             return None
         before = board.copy(stack=False)
+        # A different last move can invalidate both of these fields. Using
+        # them to validate the marks would hide precisely that conflict.
+        before.ep_square = None
+        before.castling_rights = chess.BB_EMPTY
         before.turn = piece.color
         before.remove_piece_at(target)
         before.set_piece_at(source, piece)
@@ -767,6 +777,36 @@ class BoardTracker:
                 return move
         return None
 
+    def _marks(self, image):
+        return self._highlighted_cells(image) if self.trust_highlights else None
+
+    def _marks_agree(self, board, orientation, *observations):
+        """Trusted marks may veto a transition. They never create a move."""
+        expected = board.peek() if board.move_stack else self._initial_mark
+        confirmed = False
+        for cells in observations:
+            move = self._move_from_marks(cells, board, orientation)
+            if move is not None:
+                # A promotion can also look like a move by the resulting
+                # piece. Only the two endpoints are evidence from the ink.
+                if (expected is None or move.from_square != expected.from_square
+                        or move.to_square != expected.to_square):
+                    return False
+                confirmed = True
+        # Fading marks cannot restore a rejected shortcut. Either return
+        # to the verified frame or deliberately start a new section.
+        return not self._mark_conflict or (board is self.board and confirmed)
+
+    def _confirm_marks(self, image):
+        self.interrupt()
+        self._mark_conflict = True
+        self._rejected_frame = image.copy()
+        return Recognition(
+            self.board.copy(), [],
+            'Last-move marks conflict with the recording. Return to the verified position or read again.',
+            needs_confirmation=True,
+        )
+
     def _adopt(self, board, image, turn, castling):
         standard = board.board_fen() == chess.STARTING_BOARD_FEN
         if castling is None:
@@ -778,7 +818,7 @@ class BoardTracker:
             board.set_castling_fen(castling)
         except ValueError as exc:
             raise CalibrationError('Castling rights must use KQkq or -.') from exc
-        last_move = self._highlighted_move(image, board) if self.trust_highlights else None
+        last_move = self._move_from_marks(self._marks(image), board, self.black_bottom)
         last_piece = board.piece_at(last_move.to_square) if last_move else None
         assumed = False
         if turn is None:
@@ -801,6 +841,9 @@ class BoardTracker:
         if not valid_diagram(board):
             raise CalibrationError('Invalid position. Check the side to move and the image.')
         self.board = board
+        self._initial_mark = last_move
+        self._mark_conflict = False
+        self._first_marks = None
         self._interrupted = False
         self._possible_rewind = False
         self._confirmed_frame = self._rejected_frame = None
@@ -827,8 +870,10 @@ class BoardTracker:
                     visible, _ = self._read_placement(features, image, reverse=flip)
                 except CalibrationError:
                     continue
-                if visible.board_fen() == self.board.board_fen():
+                if (visible.board_fen() == self.board.board_fen()
+                        and self._marks_agree(self.board, self.black_bottom ^ flip, self._marks(image))):
                     self.set_orientation(self.black_bottom ^ flip, automatic=self.auto_orientation)
+                    self._mark_conflict = False
                     self.last_position_matches = True
                     return self.board.copy()
         if self.auto_orientation:
@@ -847,6 +892,7 @@ class BoardTracker:
             sides = (False, True) if self.auto_orientation else (self.black_bottom,)
             self._possible_rewind = self._earlier_layout(self.last_candidate, sides)
         self.last_candidate = None
+        self._first_marks = None
         self.streak = 0
 
     def interrupt(self):
@@ -925,6 +971,9 @@ class BoardTracker:
         matched_before = self.last_position_matches
         self.last_position_matches = self._matches(self.board, symbols, self.black_bottom)
         if self.last_position_matches:
+            if not self._marks_agree(self.board, self.black_bottom, self._marks(image)):
+                return self._confirm_marks(image)
+            self._mark_conflict = False
             self._confirmed_frame = image.copy()
             if matched_before:
                 self._interrupted = self._possible_rewind = False
@@ -934,6 +983,7 @@ class BoardTracker:
             return None
         if symbols != self.last_candidate:
             self.last_candidate = symbols
+            self._first_marks = self._marks(image)
             self.streak = 1
             self.missed = 0
             return None
@@ -990,6 +1040,8 @@ class BoardTracker:
                 self._rejected_frame = image.copy()
             return Recognition(self.board.copy(), [], 'Image unclear. Waiting for the pieces to settle.')
         _, moves, candidate, orientation = best
+        if not self._marks_agree(candidate, orientation, self._first_marks, self._marks(image)):
+            return self._confirm_marks(image)
         # Preserve an uninterrupted repetition observed one ply at a time.
         # A skipped pair or an interruption removes that continuity evidence.
         if moves and (
@@ -998,6 +1050,7 @@ class BoardTracker:
         ):
             return self._confirm_rewind(image)
         self.board, self.black_bottom = candidate, orientation
+        self._mark_conflict = False
         self._interrupted = self._possible_rewind = False
         self._confirmed_frame = image.copy()
         self.last_position_matches = True
