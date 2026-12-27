@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import itertools
 import json
+import math
 import os
 import random
 import statistics
@@ -18,7 +19,8 @@ import chess.pgn
 from PySide6.QtGui import QFontMetricsF
 from PySide6.QtWidgets import QApplication
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import board_layout
 from analysis import Evaluation, Line, Snapshot
@@ -52,6 +54,34 @@ def positions():
                     yield board.copy(), rng.sample(choices, 3)
 
 
+def shaft_fraction(box, start, tip):
+    """Fraction of the arrow centerline strictly inside the score rectangle."""
+    if start == tip:
+        return 0.0
+    first, last = 0.0, 1.0
+    # Clip the parameter interval along each axis. A tangent does not
+    # cross the interior, and diagonal and reversed paths need no samples.
+    for a, b, low, high in (
+        (start.x(), tip.x(), box.left(), box.right()),
+        (start.y(), tip.y(), box.top(), box.bottom()),
+    ):
+        if a == b:
+            if not low < a < high:
+                return 0.0
+            continue
+        enter, leave = sorted(((low - a) / (b - a), (high - a) / (b - a)))
+        first, last = max(first, enter), min(last, leave)
+    return max(0.0, last - first)
+
+
+def tip_distance(box, tip):
+    """Euclidean distance from the tip to the closest point on the label."""
+    return math.hypot(
+        max(0, box.left() - tip.x(), tip.x() - box.right()),
+        max(0, box.top() - tip.y(), tip.y() - box.bottom()),
+    )
+
+
 def measure(board, moves, size, pitch, flipped, wide):
     # Use illustrative scores to keep text width stable and avoid launching an engine.
     rows = []
@@ -73,6 +103,7 @@ def measure(board, moves, size, pitch, flipped, wide):
     zones = [geometry.cell(q).adjusted(inset, inset, -inset, -inset) for q in board.piece_map()]
     kings = [geometry.cell(q).adjusted(inset, inset, -inset, -inset) for q in chess.scan_forward(board.kings)]
     touched = centers = far = cut = endpoints = overlaps = 0
+    own_crossings = other_crossings = half_other = nearer_other = 0
     king_contacts = 0
     area = 0.0
     for index, marker in enumerate(labels):
@@ -90,6 +121,16 @@ def measure(board, moves, size, pitch, flipped, wide):
                 area += intersection.width() * intersection.height() / pitch**2
         endpoints += sum(box.contains(other.tip) or box.contains(other.start) for other in labels)
         overlaps += sum(box.intersects(other.label) for other in labels[index + 1 :])
+        own = tip_distance(box, marker.tip)
+        nearest = min(tip_distance(box, other.tip) for other in labels)
+        nearer_other += own - nearest > 0.5 * pitch
+        for other in labels:
+            fraction = shaft_fraction(box, other.start, other.tip)
+            if other is marker:
+                own_crossings += fraction > 0
+            else:
+                other_crossings += fraction > 0
+                half_other += fraction >= 0.5
     return dict(
         fen=board.fen(),
         moves=moves,
@@ -102,6 +143,10 @@ def measure(board, moves, size, pitch, flipped, wide):
         touched=touched,
         centers=centers,
         king_contacts=king_contacts,
+        own_crossings=own_crossings,
+        other_crossings=other_crossings,
+        half_other=half_other,
+        nearer_other=nearer_other,
         area=round(area, 4),
         far=far,
         endpoints=endpoints,
@@ -140,6 +185,10 @@ def totals(rows):
         'touched',
         'centers',
         'king_contacts',
+        'own_crossings',
+        'other_crossings',
+        'half_other',
+        'nearer_other',
         'area',
         'far',
         'endpoints',

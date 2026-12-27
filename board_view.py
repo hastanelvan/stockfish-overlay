@@ -193,18 +193,35 @@ class BoardView(QWidget):
             if not view.bar.isEmpty():
                 self._bar(p, view.bar)
             if event.rect().intersects(view.board.adjusted(-22, -4, 4, 24).toAlignedRect()):
-                self._squares(p, view)
-                if self.snapshot is not None and self.options.candidates_visible:
-                    self._candidates(p, view)
-                if self.hasFocus():
+                focus = self.cursor if self.hasFocus() else None
+                self._squares(p, view, focus)
+                if focus is not None:
                     p.setBrush(Qt.BrushStyle.NoBrush)
                     p.setPen(QPen(QColor('#113836'), 4))
-                    rect = view.cell(self.cursor).adjusted(3, 3, -3, -3)
+                    rect = view.cell(focus).adjusted(3, 3, -3, -3)
                     p.drawRoundedRect(rect, 3, 3)
                     p.setPen(QPen(QColor('#fff8c3'), 2))
                     p.drawRoundedRect(rect, 3, 3)
+                # Never draw the focus outline through a rank or score.
+                if self.snapshot is not None and self.options.candidates_visible:
+                    self._candidates(p, view)
 
-    def _squares(self, p, view):
+    def _coordinate(self, p, bounds, text, focused):
+        # The two margins remain visible even when an arrow or a wide
+        # label covers most of the keyboard cursor on a compact board.
+        if focused:
+            p.save()
+            tile = QRectF(0, 0, 18, 18)
+            tile.moveCenter(bounds.center())
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor('#85e0be' if self.options.dark else '#12694f'))
+            p.drawRoundedRect(tile, 4, 4)
+            p.setPen(QColor('#101820' if self.options.dark else '#ffffff'))
+        p.drawText(bounds, Qt.AlignmentFlag.AlignCenter, text)
+        if focused:
+            p.restore()
+
+    def _squares(self, p, view, focus):
         light, dark = QColor('#f0e5cb'), QColor('#789989')
         last = self.board.peek() if self.board.move_stack else None
         king = self.board.king(self.board.turn) if self.board.is_check() else None
@@ -217,16 +234,18 @@ class BoardView(QWidget):
                 square = view.square(col, row)
                 rect = view.cell(square)
                 if col == 0:
-                    p.drawText(
+                    self._coordinate(
+                        p,
                         rect.adjusted(-21, 0, -view.pitch - 3, 0),
-                        Qt.AlignmentFlag.AlignCenter,
                         str(chess.square_rank(square) + 1),
+                        focus is not None and chess.square_rank(square) == chess.square_rank(focus),
                     )
                 if row == 7:
-                    p.drawText(
+                    self._coordinate(
+                        p,
                         QRectF(rect.x(), rect.bottom() + 2, view.pitch, 18),
-                        Qt.AlignmentFlag.AlignCenter,
                         chess.FILE_NAMES[chess.square_file(square)],
+                        focus is not None and chess.square_file(square) == chess.square_file(focus),
                     )
                 p.fillRect(rect, dark if (row + col) % 2 else light)
                 if square == king:

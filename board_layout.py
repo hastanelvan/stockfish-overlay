@@ -26,7 +26,8 @@ class Marker:
 
 
 _Point = tuple[float, float]
-_PIECE_COST = 132
+_PIECE_COST = 195
+_CENTER_COST = 450
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,7 @@ class _Obstacles:
     """Board coordinates shared by the three candidate searches."""
 
     targets: list[_Point]
+    tips: list[_Point]
     shafts: list[_Point]
     centers: list[_Point]
     kings: list[_Point]
@@ -152,21 +154,42 @@ class Layout:
         # Qt point containment in the inner loop dominated the profile.
         # Convert once per layout and allocate only the winning rectangles.
         obstacles = _Obstacles(
-            [p.toTuple() for p in protected], [p.toTuple() for p in shafts], centers, kings, runs
+            [p.toTuple() for p in protected],
+            [tip.toTuple() for _, _, tip, _, _, _ in arrows],
+            [p.toTuple() for p in shafts],
+            centers,
+            kings,
+            runs,
         )
-        markers = []
         # Keep the requested text size. On small boards reserve just
         # enough height for the rank disc and the fixed score alphabet.
         compact = self.pitch < max(48, 2 * metrics.height())
         height = max(16, ceil(options.label_size * 1.2)) if compact else ceil(metrics.height()) + 8
-        for i, start, tip, width, direction, group in arrows:
-            value = lines[i].evaluation
-            text = value.text if value is not None else '—'
-            if moves[i].promotion:
-                text = f'={chess.piece_symbol(moves[i].promotion).upper()} {text}'
-            length = ceil(metrics.horizontalAdvance(text)) + height + (7 if compact else 13)
-            label = self._place_label(tip, direction, obstacles, markers, length, height, group)
-            markers.append(Marker(i + 1, text, start, tip, label, width))
+
+        def arrange(ordered):
+            markers, costs = [], []
+            for i, start, tip, width, direction, group in ordered:
+                value = lines[i].evaluation
+                text = value.text if value is not None else '—'
+                if moves[i].promotion:
+                    text = f'={chess.piece_symbol(moves[i].promotion).upper()} {text}'
+                length = ceil(metrics.horizontalAdvance(text)) + height + (7 if compact else 13)
+                label, cost = self._place_label(tip, direction, obstacles, markers, length, height, group)
+                markers.append(Marker(i + 1, text, start, tip, label, width))
+                costs.append(cost)
+            return markers, costs
+
+        markers, costs = arrange(arrows)
+        # A later score can be boxed into a corner by an earlier one.
+        # Try at most one different order for severe conflicts. Compare
+        # the worst placements first and always paint in engine rank order.
+        if costs and max(costs) >= (0, 0, False, _PIECE_COST + _CENTER_COST):
+            hardest = costs.index(max(costs))
+            if hardest:
+                arrows.insert(0, arrows.pop(hardest))
+                alternative, other = arrange(arrows)
+                if sorted(other, reverse=True) < sorted(costs, reverse=True):
+                    return sorted(alternative, key=lambda marker: marker.rank)
         return markers
 
     def _place_label(self, end, direction, obstacles, placed, width, height, group):
@@ -208,6 +231,10 @@ class Layout:
             first, last = left + width / 2, right - width / 2
             nearest = max(first, min(ex, last))
             candidates.extend((x - ex, cy - ey) for x in (nearest, first, last))
+        # A diagonal gap can avoid the shaft of a neighboring arrow.
+        for dx in (adjacent, -adjacent):
+            for dy in (offset, -offset):
+                candidates.extend(((dx, dy), (dx, dy * 2)))
         # An edge-file underpromotion can require three labels on the same side.
         for step in range(1, 5):
             candidates.extend((0, sign * (offset + step * (height + 4))) for sign in (-1, 1))
@@ -257,11 +284,30 @@ class Layout:
                     covered += 1
             if (collisions, covered) > best_cost[:2]:
                 continue
+            gap_x = max(0, x - ex, ex - x - width)
+            gap_y = max(0, y - ey, ey - y - height)
+            gap = hypot(gap_x, gap_y) / pitch
+            distance = max(gap_x, gap_y) / pitch
+            # All remaining penalties are non-negative. Discard an
+            # uncompetitive position before scanning arrow paths and pieces.
+            penalty = (
+                14 * gap**2
+                + 48 * max(0, gap - 0.7) ** 2
+                + 250 * max(0, gap - 1.8) ** 2
+                + (205 if distance > 2 else 0)
+                + order * 0.4
+            )
+            if (collisions, covered, False, penalty) >= best_cost:
+                continue
             crossing = False
             for sx, sy in obstacles.shafts:
                 if x0 <= sx <= x1 and y0 <= sy <= y1:
                     crossing = True
                     break
+            if crossing:
+                penalty += 125
+                if (collisions, covered, False, penalty) >= best_cost:
+                    continue
             # Account for the footprint of the drawing. Merely avoiding
             # its center still allows a label to cover half a piece.
             area = 0.0
@@ -276,30 +322,28 @@ class Layout:
                 x - radius < kx < x + width + radius and y - radius < ky < y + height + radius
                 for kx, ky in obstacles.kings
             )
-            gap_x = max(0, x - ex, ex - x - width)
-            gap_y = max(0, y - ey, ey - y - height)
-            gap = hypot(gap_x, gap_y) / pitch
-            distance = max(gap_x, gap_y) / pitch
-            # Prefer empty space near the tip. Penalize obscuring a piece
-            # center more than a minor edge contact or a shaft crossing.
-            penalty = (
-                (_PIECE_COST + 540 * area / pitch**2 if area else 0)
-                + 450 * obscured
-                + crossing * 35
-                + 14 * gap**2
-                + 48 * max(0, gap - 0.7) ** 2
-                + 250 * max(0, gap - 1.8) ** 2
-                + (205 if distance > 2 else 0)
-                + order * 0.4
-            )
+            if area:
+                penalty += _PIECE_COST + 540 * area / pitch**2 + _CENTER_COST * obscured
             # A shorter distance cannot outweigh a collision, a covered
             # arrow endpoint or an obscured king when an alternative exists.
             cost = (collisions, covered, covers_king, penalty)
+            if cost >= best_cost:
+                continue
+            # A score much closer to a different tip can look like a
+            # recommendation for that move, especially on small boards.
+            if gap > 0.5:
+                for tx, ty in obstacles.tips:
+                    if tx == ex and ty == ey:
+                        continue
+                    other = hypot(max(0, x - tx, tx - x - width), max(0, y - ty, ty - y - height))
+                    if other < (gap - 0.5) * pitch:
+                        cost = (collisions, covered, covers_king, penalty + 50)
+                        break
             if cost < best_cost:
                 best, best_cost = (x, y), cost
                 if not collisions and not covered and not area and not crossing and gap <= 0.55:
                     break
-        return QRectF(*best, width, height)
+        return QRectF(*best, width, height), best_cost
 
 
 def _crowded_offsets(bounds, pitch, obstacles, placed, ex, ey, width, height):

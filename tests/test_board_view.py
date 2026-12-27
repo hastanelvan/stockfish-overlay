@@ -5,9 +5,10 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import chess
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFontMetrics, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -16,6 +17,7 @@ from analysis import Evaluation, Line, Snapshot
 from board_layout import Layout
 from board_view import BoardView, font
 from preferences import LIMITS, Options
+from tools.label_matrix import shaft_fraction, tip_distance
 
 
 def example(board, moves=('e2e4', 'd2d4', 'g1f3'), scores=(140, 110, 30)):
@@ -25,6 +27,30 @@ def example(board, moves=('e2e4', 'd2d4', 'g1f3'), scores=(140, 110, 30)):
         value = Evaluation(cp=score) if type(score) is int else score
         rows.append(Line(uci, board.san(move), value, (board.san(move),), 14))
     return Snapshot(board.fen(), tuple(rows), rows[0])
+
+
+class MeasurementTests(unittest.TestCase):
+    def test_centerline_fraction_excludes_tangents_and_handles_reversal(self):
+        box = QRectF(2, 2, 4, 4)
+        for start, tip, expected in (
+            ((0, 0), (8, 8), 0.5),
+            ((3, 4), (4, 5), 1),
+            ((4, 0), (4, 8), 0.5),
+            ((0, 3), (4, 3), 0.5),
+            ((0, 2), (8, 2), 0),
+            ((0, 4), (4, 0), 0),
+            ((3, 4), (3, 4), 0),
+            ((0, 3), (100, 3), 0.04),
+        ):
+            for a, b in ((start, tip), (tip, start)):
+                with self.subTest(a=a, b=b):
+                    self.assertAlmostEqual(shaft_fraction(box, QPointF(*a), QPointF(*b)), expected)
+
+    def test_tip_distance_uses_the_nearest_edge_or_corner(self):
+        box = QRectF(2, 2, 4, 4)
+        self.assertEqual(tip_distance(box, QPointF(3, 3)), 0)
+        self.assertEqual(tip_distance(box, QPointF(1, 3)), 1)
+        self.assertEqual(tip_distance(box, QPointF(9, 10)), 5)
 
 
 class BoardViewTests(unittest.TestCase):
@@ -211,12 +237,80 @@ class BoardViewTests(unittest.TestCase):
                     for other in markers:
                         self.assertFalse(marker.label.contains(other.tip))
                         self.assertFalse(marker.label.contains(other.start))
+                        # At 30 px the first score used to bisect the b4 arrow.
+                        for step in range(1, 12):
+                            point = other.start + (other.tip - other.start) * (step / 12)
+                            self.assertFalse(
+                                marker.label.contains(point),
+                                f'Rank {marker.rank} crosses the shaft of rank {other.rank}',
+                            )
                     # Compare the nearest label edge with the arrow, not its center.
                     self.assertTrue(
                         marker.label.adjusted(-2 * pitch, -2 * pitch, 2 * pitch, 2 * pitch).contains(marker.tip)
                     )
                 for a, b in itertools.combinations(markers, 2):
                     self.assertFalse(a.label.intersects(b.label))
+
+    def test_focus_preserves_score_ink_and_marks_both_axes(self):
+        view = self.view
+        view.resize(442, 444)
+        board = chess.Board()
+        for flipped, dark, scale in itertools.product((False, True), (False, True), (1, 2)):
+            with self.subTest(flipped=flipped, dark=dark, scale=scale):
+                view.configure(Options(dark=dark, bar_visible=False))
+                view.set_position(board, flipped)
+                view.set_snapshot(example(board))
+                view.cursor = chess.F3
+                layout = view.layout_info
+                cell = layout.cell(chess.F3)
+                with patch.object(view, 'hasFocus', return_value=False):
+                    plain = self.render(scale)
+                with patch.object(view, 'hasFocus', return_value=True):
+                    focused = self.render(scale)
+                box = view.markers[2].label
+                score = box.adjusted(box.height(), 0, -7, 0)
+                ink = []
+                for y in range(round(score.top() * scale), round(score.bottom() * scale)):
+                    for x in range(round(score.left() * scale), round(score.right() * scale)):
+                        if min(plain.pixelColor(x, y).getRgb()[:3]) >= 200:
+                            ink.append((x, y))
+                self.assertGreater(len(ink), 20)
+                self.assertTrue(all(plain.pixel(x, y) == focused.pixel(x, y) for x, y in ink))
+                rank = QPointF(layout.board.left() - 12, cell.center().y())
+                file = QPointF(cell.center().x(), layout.board.bottom() + 11)
+                for point in (cell.center(), rank, file):
+                    width = 52 if point == cell.center() else 16
+                    x, y = (point * scale).toPoint().toTuple()
+                    side = width * scale
+                    region = (x - side // 2, y - side // 2, side, side)
+                    self.assertNotEqual(plain.copy(*region), focused.copy(*region))
+
+    def test_corner_move_keeps_its_rank_and_score_when_placed_first(self):
+        board = chess.Board('1nbk4/r1pp2r1/pp2p1p1/7p/1qPB4/Pn1Pb1PP/3RPPBR/1N2K1N1 w - - 2 25')
+        moves = ('d4c5', 'g2f3', 'g2h1')
+        self.assertTrue(board.is_valid())
+        self.assertTrue(all(board.parse_uci(move) in board.legal_moves for move in moves))
+        snapshot = example(board, moves, (-10656, -13367, -17934))
+        view, pitch = self.view, 29
+        view.setMinimumSize(230, 230)
+        view.configure(Options(bar_visible=False, label_size=18))
+        view.resize(8 * pitch + 26, 8 * pitch + 28)
+        view.set_position(board, False)
+        view.set_snapshot(snapshot)
+        self.assertEqual(view.layout_info.pitch, pitch)
+        markers = view.markers
+        self.assertEqual([m.rank for m in markers], [1, 2, 3])
+        for marker, line in zip(markers, snapshot.lines, strict=True):
+            self.assertEqual(marker.text, line.evaluation.text)
+            cell = view.layout_info.cell(chess.Move.from_uci(line.uci).to_square)
+            self.assertTrue(cell.contains(marker.tip))
+            margin = 3 * pitch
+            self.assertTrue(marker.label.adjusted(-margin, -margin, margin, margin).contains(marker.tip))
+            for other in markers:
+                self.assertFalse(marker.label.contains(other.tip))
+                self.assertFalse(marker.label.contains(other.start))
+        for a, b in itertools.combinations(markers, 2):
+            self.assertFalse(a.label.intersects(b.label))
 
     def test_lanes_and_crowded_promotion_labels_never_hide_arrow_tips(self):
         options = Options(label_size=20, bar_width=72, indicator_width=18)
