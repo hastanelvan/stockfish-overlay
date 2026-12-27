@@ -596,6 +596,48 @@ reads. The 95th percentile went from 67.85 to 72.17 ms. This measures
 local recognition on compressed images, excluding the codec, UI and
 engine. The misses preclude a general guarantee for covered positions.
 
+### Castling after a return to the opening
+
+The [paired check](evidence/castling-and-rewinds.json) offers the same
+64 scenarios to two source archives. Knights make room for one or both
+rooks to leave and return. Use all 16 castling combinations, both
+orientations and two ways of arriving at the position. One begins on
+a fresh marked frame. The other follows all 16 plies, sees a preview
+of another knight move, then returns across a gap. The two orientations
+exercise a blank read and a turn-only read respectively.
+
+| Source | Held for confirmation | White and Black checks after explicit rights | Actual frame reads |
+| --- | ---: | ---: | ---: |
+| `7b7f6cc` | 0 / 64 | 128 / 128 | 3,552 |
+| `e032419` | 64 / 64 | 128 / 128 | 3,424 |
+
+Each version consumed 34 distinct streams. The first sight of the
+marked position looks the same across all 16 combinations in each
+orientation. The revised reader skipped two extra reads per case while
+blocked. The controls check for premature readiness or analysis before
+accepting an explicit answer. After developing the pieces, check the
+legal castling moves on the tracker, the position sent to the worker
+and the saved game reopened in Study. Qt ran offscreen with simulated
+captures and intercepted worker starts. The earlier 512 practice cases
+also reproduced byte for byte on the corrected source.
+
+To test whether a glimpse could be a continuation, it suffices to
+check moves between changed squares. A previous placement cannot
+require another capture or pawn push to reach it going forward. The
+restricted check agreed with full one- and two-ply enumeration on
+3,919 comparisons, including 275 historical diagrams and six pairs
+in which both sides castled. The paired timing used four position
+pairs in both orientations with 16 repetitions, alternating execution
+order and clearing the transition index. Median time fell from
+1.670 to 0.099 ms and p95 from 7.506 to 0.156 ms. The exhaustive
+prototype indexed up to 1,883 paths. The new check creates no index.
+This comparison measures only the new decision on a cold cache.
+
+Neither a new source nor a still image can establish a full history.
+Some genuine rewinds still need a manual read. For example, going
+back to marked `1...e5` in a recording of `1. e4 e5 2. Nf3 Nf6` and
+then returning to `2...Nf6` can leave the reader paused.
+
 ### Offscreen study board
 
 The [first run](evidence/studio-holdout1.json) rejected all 50 positive images.
@@ -1147,6 +1189,7 @@ to a verified local engine for UCI measurements. Paths must be new.
 & $py -B tools/recording_matrix.py --output "$out/recording.json"
 & $py -B tools/recording_matrix.py --sequences --output "$out/sequences.json"
 & $py -B tools/practice_matrix.py --output "$out/practice.json"
+& $py -B tools/practice_matrix.py --castling --output "$out/castling.json"
 & $py -B tools/recording_matrix.py --redraw --output "$out/redraw.json"
 & $py -B tools/recording_matrix.py --compact --output "$out/compact.json"
 & $py -B tools/recording_matrix.py --interruptions --output "$out/small-marks.json"

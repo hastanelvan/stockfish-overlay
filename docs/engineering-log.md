@@ -2098,3 +2098,32 @@ matched the review log. Engine starts were intercepted. Stop acceptance
 here and retain rc.7 for comparison. No final recording, coverage,
 screenshot or performance result is claimed for it. The 24-hour test
 was skipped at the owner's request.
+
+## 27 December · opening rights and reversible sequences
+
+`4d4e322` retains lost rights through view changes and asks for an
+explicit answer before a reset could restore them. The first attempt
+lost the question when trusted marks faded before a tracker existed.
+The follow-up keeps it until a successful read or the end of the
+session. The reviewer verified blank, turn-only, `Qkq`, `-` and
+stop/restart controls after the change.
+
+The broader trial then exposed a separate problem. After
+`1. Nf3 Nf6 2. Ng1 Ng8`, a glimpse of `Nf3` can represent another
+move or an earlier visit. The recording can hide a rook round trip
+before returning. Both `rights-old-layout-red-01` and
+`rights-old-two-red-01` reproduced an illegal castle in the request
+and the reopened history. The first correction still missed trusted
+arrival marks and some earlier rotations or rewinds. Review reproduced
+seven such cases and verified all seven suspensions at `e032419`.
+Compatible single-ply rewinds recovered in either orientation. The
+reviewer also checked castling through attack, both wings and both
+orders. The remaining conservative prompt is recorded with the
+[results and timings](benchmarks.md#castling-after-a-return-to-the-opening).
+
+The [evidence](evidence/castling-and-rewinds.json) links the raw results
+by hash. The same external driver at `319d316` checked both archives.
+Pilot `opening-pilot-01` also found that the original test driver
+expected a capture while the app was deliberately paused. The final
+driver requires no further capture during this pause. Run both modes
+with the next embedded application.

@@ -9,6 +9,13 @@ saved history after a manual reread of the opening layout. See the
 [reproduction and build checks](engineering-log.md#27-december--hold-windows-rc7).
 Do not promote this build or attribute its results to a later commit.
 
+**Current corrections.** `4d4e322` protects manual and first reads.
+`e032419` checks ambiguous replays and trusted evidence. The [castling
+workload](benchmarks.md#castling-after-a-return-to-the-opening) in
+`319d316` verified all 64 holds and 128 subsequent turns against the
+corrected source. Python 3.11 and 3.15 each passed 245 focused tests.
+Repeat the controls on the next standalone build.
+
 **24-hour endurance test · SKIPPED at the owner's request.** No
 86,400-second test was active at the 08:36 UTC check. Do not start one.
 Keep the logs for the separate shorter runs on older revisions. Their
@@ -49,7 +56,7 @@ is preserved at `7b7f6cc` in Git.
 
 ## Remaining gates
 
-1. Resolve the castling issue and recheck all affected paths. Use
+1. Verify the castling corrections in the next private candidate. Use
    a new seal for the [practice](benchmarks.md#locator-crops-during-practice),
    [recording](benchmarks.md#new-paint-inside-one-piece),
    [compressed image](benchmarks.md#compressed-diagrams), visual,

@@ -76,6 +76,11 @@ turns and suspends analysis if the turn is only a placeholder. Optional
 last-move evidence is disabled by default. A trusted, plausible last double
 push can establish an en passant target. A fresh midgame read assumes no
 castling rights unless supplied. A view-only change preserves the game.
+The starting layout alone cannot prove that the rooks stayed put.
+A cold unmarked opening assumes a fresh game. Trusted evidence of play,
+a conflicting read or known lost rights can require the user to supply
+the remaining rights before a reset. A change of theme or fading marks
+cannot clear this question for the same opening.
 
 **Transitions.** Two independently valid frames must agree. A unique legal
 one- or two-ply sequence can advance the board. If two different promotion
@@ -84,6 +89,12 @@ a rewind, the tracker keeps the verified position. A changing or obscured
 image clears current analysis. Recovery requires stable evidence. Use
 **Read again and resume** for a confirmed jump. A direct edit that happens
 to look like a legal move may be indistinguishable from normal play.
+When a short glimpse of a historical layout also fits a legal continuation,
+the tracker can no longer treat it as proof of a rewind. It checks
+the arrival move if trusted highlights are available. Returning to a
+repeated layout after a rewind can require confirmation because the
+pieces do not identify the visit. [Castling checks](docs/benchmarks.md#castling-after-a-return-to-the-opening)
+exercise both sides and reopened histories.
 
 **Engine.** A serial UCI session performs bounded searches. The owning
 worker holds a board copy. A new request invalidates previous replies.

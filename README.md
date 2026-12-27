@@ -160,17 +160,21 @@ source. The study window above never needs access to another application.
   If a correction contradicts trusted marks, the app clears the rejected
   fields and waits for **Read again and resume**. Check the recording
   first. Returning a king or rook home cannot restore castling rights.
+  The starting layout can recur. If the app asks for rights, enter
+  only the rights that remain. For example, use `Qkq` if only White's
+  h1 rook has moved, or `-` if neither side can castle. An unmarked
+  opening on a new source assumes a new game. Check that assumption
+  against the recording before using the analysis.
   Enter all corrections before submitting them. If the diagram or the
   fields change during a retry, check the current position and submit
   again. A manual reset separates any subsequent moves from the old
   game in history.
 - Clear notifications and floating controls before reading a recording.
-  Small translucent marks sometimes survive recognition. In
-  [paired synthetic tests](docs/benchmarks.md#exposure-orientation-and-localized-changes)
-  69 of 999 readable transitions remained active with a mark present.
-  In a [color-change trial](docs/benchmarks.md#palette-changes-and-local-contrast)
-  the tracker missed 17 of 288 marks. A thin mark may resemble a
-  resampled stroke when a board changes size.
+  Small translucent marks sometimes survive recognition. [Synthetic
+  trials](docs/benchmarks.md#new-paint-inside-one-piece) still missed
+  30 marks on 999 readable transitions with exposure changes and one
+  on 288 with palette changes. [JPEG compression](docs/benchmarks.md#compressed-diagrams)
+  can hide a mark. A thin mark can also resemble a resampled stroke.
   Check the board and use a complete FEN or PGN if a detail is unclear.
 - A still image can leave an en passant capture uncertain. When prompted,
   open **Correct or reread the position**. Enter the square the pawn crossed
