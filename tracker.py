@@ -138,7 +138,12 @@ class BoardTracker:
                 if (other[0] == evidence and other[1] - error < .0015
                         and other[2].board_fen() != placement.board_fen()):
                     raise CalibrationError('Piece theme not recognized.')
-            self._set_templates(bank)
+            # Keep the prepared vectors if this is the last bank tested.
+            # Always release the observation used to choose it.
+            if bank is self.templates:
+                self._cached_features = None
+            else:
+                self._set_templates(bank)
         else:
             may_learn = not known_start
             if _reference:
@@ -740,8 +745,12 @@ class BoardTracker:
         # Require separation even when both candidates are poor matches.
         if runner_up - best < .0015 or best > .68 * runner_up:
             raise _SquareError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
+        # For the winning sample, weighted Cauchy bounds the full ink MSE
+        # by (1/.60 + 1/.25) * best. Below .003 this is at most .017,
+        # safely inside .02 even with float32 error. Always check local ink.
+        check_strokes = self._builtin and best >= .003
         if check_detail and (self._detail_obscured(features[i], symbol, runner_up - best)
-                             or self._builtin and not self._matches_ink(features[i], symbol)):
+                             or check_strokes and not self._matches_ink(features[i], symbol)):
             raise _DetailError(Message('{}: piece not recognized. Read the board again.', chess.square_name(self.square_at(i))))
         return symbol, best
 

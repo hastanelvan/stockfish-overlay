@@ -83,6 +83,25 @@ class TrackerTests(unittest.TestCase):
             self.assertEqual(read.call_count, 4)
             self.assertEqual(tracker.board.fen(), board.fen())
 
+    def test_orientation_selection_keeps_prepared_references_until_theme_change(self):
+        board = chess.Board()
+        opening = render_svg(board)
+        with patch.object(BoardTracker, '_prepare_templates', autospec=True,
+                          side_effect=BoardTracker._prepare_templates) as prepare:
+            view = BoardTracker(opening, None, remember_theme=False)
+            self.assertEqual(prepare.call_count, 1)
+            self.assertIsNone(view._cached_features)
+            board.push_san('e4')
+            image = render_svg(board)
+            self.assertIsNone(view.observe(image))
+            self.assertEqual(view.observe(image).moves, ['e2e4'])
+            self.assertEqual(prepare.call_count, 1)
+            view.change_templates(BoardTracker.learn_reference(render(chess.Board()), False))
+            previous = prepare.call_count
+            view.observe(render(board))
+            self.assertEqual(prepare.call_count, previous + 1)
+            self.assertTrue(view.last_position_matches)
+
     def test_only_identical_confirmed_frames_skip_recognition(self):
         board = chess.Board()
         image = render(board)

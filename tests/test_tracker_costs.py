@@ -42,6 +42,29 @@ class ScoringTests(unittest.TestCase):
             self.assertEqual(scores[symbol].dtype, np.float32)
             np.testing.assert_allclose(scores[symbol][indices], 0, atol=5e-7)
 
+    def test_low_distance_implies_full_stroke_agreement_for_every_builtin_piece(self):
+        from piece_templates import template_sets
+
+        bank = template_sets(BoardTracker.features)[0]
+        self.tracker._set_templates(bank)
+        for symbol, samples in bank.items():
+            features = []
+            for reference in samples:
+                # Opposing channel errors are the worst case for ink
+                # subtraction. Exercise both sides of the shortcut.
+                mask, brightness = reference.transpose(2, 0, 1)
+                shift = self.rng.choice((-1.0, 1.0), size=mask.shape)
+                for strength in (0.0, 0.025, 0.05, 0.08, 0.125, 0.20):
+                    area = np.clip(mask + shift * strength, 0, 1)
+                    tone = np.clip(brightness - 2.4 * shift * strength, 0, area)
+                    features.append(np.stack((area, tone), axis=2))
+            costs = self.tracker.costs(features)[symbol]
+            self.assertTrue(any(costs < 0.003))
+            self.assertTrue(any(costs >= 0.003))
+            for cost, feature in zip(costs, features, strict=True):
+                if cost < 0.003:
+                    self.assertTrue(self.tracker._matches_ink(feature, symbol))
+
     def test_missing_frame_cannot_reuse_previous_piece_set(self):
         samples = self.samples(2)
         self.tracker._set_templates({'Q': samples})
