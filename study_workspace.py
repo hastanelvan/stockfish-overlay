@@ -123,6 +123,12 @@ class Moves(QTableWidget):
             self.setCurrentItem(self._current)
             self.scrollToItem(self._current)
         else:
+            # A rewind must also clear the previous activation target. At
+            # the root, Enter starts the line with the side actually to move.
+            if self.count:
+                self.setCurrentCell(0, 1 + self.offset)
+            else:
+                self.setCurrentCell(-1, -1)
             self.scrollToTop()
 
 
@@ -350,6 +356,8 @@ class Workspace(QWidget):
             else ('White ' if piece.color else 'Black ') + chess.piece_name(piece.piece_type)
         )
         description = self.language.text(Message('Study board · {} · {}', chess.square_name(square), name))
+        bottom = 'Black at the bottom' if self.board.flipped else 'White at the bottom'
+        description += ' · ' + self.language.text(bottom)
         source = self.board.selected
         if source is not None:
             targets = sorted(
@@ -420,7 +428,9 @@ class Workspace(QWidget):
             self.board.set_snapshot(snapshot)
         score = snapshot.evaluation if snapshot else None
         self.value.setText(score.text if score else '—')
-        self.value.setAccessibleName(tr(Message('White evaluation · {}', self.value.text())))
+        self.value.setAccessibleName(
+            tr(Message('White evaluation · {}', score.text if score else 'No evaluation'))
+        )
         lines = snapshot.lines if snapshot else ()
         self.inspect.setVisible(bool(lines))
         for i, button in enumerate(self.candidates):

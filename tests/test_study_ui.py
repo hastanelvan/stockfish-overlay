@@ -560,6 +560,103 @@ class StudyUiTests(unittest.TestCase):
         QTest.mouseClick(board, Qt.MouseButton.RightButton)
         self.assertNotIn('Seçili', board.accessibleName())
 
+    def test_rewind_resets_keyboard_activation_even_when_black_moves_first(self):
+        table = self.ui.movelist
+        for white in (True, False):
+            position = chess.Board()
+            if not white:
+                position.push_san('e4')
+            study = Study.from_board(position.copy(stack=False))
+            for token in (['e4'] if white else []) + ['e5', 'Nf3', 'Nc6']:
+                study.play(token)
+            self.window.study = study
+            self.window.refresh(rebuild=True)
+            table.setFocus()
+            self.app.processEvents()
+            self.assertEqual(table.currentItem().data(Qt.ItemDataRole.UserRole), study.cursor)
+            QTest.keyClick(table, Qt.Key.Key_Home, Qt.KeyboardModifier.AltModifier)
+            self.app.processEvents()
+            self.assertEqual(study.cursor, 0)
+            self.assertEqual(table.currentItem().data(Qt.ItemDataRole.UserRole), 1)
+            self.assertEqual(table.currentColumn(), 1 if white else 2)
+            QTest.keyClick(table, Qt.Key.Key_Return)
+            self.assertEqual(study.cursor, 1)
+            self.assertEqual(study.board.peek().uci(), 'e2e4' if white else 'e7e5')
+        self.window.study = Study()
+        self.window.refresh(rebuild=True)
+        self.assertIsNone(table.currentItem())
+
+    def test_unknown_evaluation_is_spoken_and_visible_as_unavailable(self):
+        window = self.window
+        root = example(window.study.board)
+        line = replace(root.lines[0], evaluation=None)
+        for language, missing in [('en', 'No evaluation'), ('tr', 'Değerlendirme yok')]:
+            if window.options.language != language:
+                window.language.toggle_button.click()
+            window.engine.snapshot = replace(root, lines=(line,), recommended=line)
+            window.engine.phase = Phase.READY
+            window.analysis_changed()
+            self.assertEqual(self.ui.value.text(), '—')
+            self.assertEqual(self.ui.candidates[0].score, '—')
+            self.assertIn(missing, self.ui.value.accessibleName())
+            self.assertIn(missing, self.ui.candidates[0].accessibleName())
+            viewer = LineDialog(window, window.study, window.options, (line,), 0)
+            self.addCleanup(viewer.close)
+            self.assertIn(missing, viewer.ranks.itemData(0, Qt.ItemDataRole.AccessibleTextRole))
+
+    def test_accessible_orientation_and_line_choice_in_both_languages(self):
+        board = self.ui.board
+        for language, white, black, choice in (
+            ('en', 'White at the bottom', 'Black at the bottom', 'Choose a candidate move'),
+            ('tr', 'Beyaz altta', 'Siyah taşlar altta', 'Aday hamle seç'),
+        ):
+            with self.subTest(language=language):
+                if self.window.options.language != language:
+                    self.window.language.toggle_button.click()
+                self.assertIn(white, board.accessibleName())
+                self.ui.flip.click()
+                self.assertIn(black, board.accessibleName())
+                self.assertNotIn(white, board.accessibleName())
+                self.ui.flip.click()
+                self.assertIn(white, board.accessibleName())
+                self.assertEqual(board.cursor, chess.E2)
+                viewer = LineDialog(
+                    self.window, self.window.study, self.window.options, example(board.board).lines, 0
+                )
+                self.addCleanup(viewer.close)
+                self.assertEqual(viewer.ranks.accessibleName(), choice)
+
+    def test_drag_on_a_finished_board_only_moves_the_accessible_cursor(self):
+        board = self.ui.board
+        moves = []
+        board.move_requested.connect(moves.append)
+        for flipped in (False, True):
+            for placement, terminal in (('K7', True), ('R5K1', False)):
+                position = chess.Board(f'7k/8/8/8/8/8/8/{placement} w - - 0 1')
+                self.assertTrue(position.is_legal(chess.Move(chess.A1, chess.A2)))
+                board.set_position(position, flipped)
+                moves.clear()
+                with patch.object(self.window, 'play'):
+                    QTest.mousePress(
+                        board,
+                        Qt.MouseButton.LeftButton,
+                        pos=board.layout_info.cell(chess.A1).center().toPoint(),
+                    )
+                    QTest.mouseRelease(
+                        board,
+                        Qt.MouseButton.LeftButton,
+                        pos=board.layout_info.cell(chess.A2).center().toPoint(),
+                    )
+                self.assertIsNone(board.selected)
+                if terminal:
+                    self.assertFalse(moves)
+                    self.assertEqual(board.cursor, chess.A2)
+                    self.assertIn('a2', board.accessibleName())
+                    self.assertNotIn('Selected', board.accessibleName())
+                    self.assertNotIn('Targets', board.accessibleName())
+                else:
+                    self.assertEqual([m[0].uci() for m in moves], ['a1a2'])
+
     def test_inspector_replays_only_the_selected_line_and_does_not_edit(self):
         window = self.window
         board = window.study.board

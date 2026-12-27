@@ -96,7 +96,13 @@ class LineButton(QPushButton):
         self.score = line.evaluation.text if line.evaluation else '—'
         self.pv = '  '.join(line.pv[1:]) or tr('End of line')
         description = tr(
-            Message('Rank {} · {} · White {} · {}', self.rank, line.san, self.score, ' '.join(line.pv))
+            Message(
+                'Rank {} · {} · White {} · {}',
+                self.rank,
+                line.san,
+                self.score if line.evaluation else 'No evaluation',
+                ' '.join(line.pv),
+            )
         )
         self.setAccessibleName(description)
         self.setToolTip(description + '\n' + tr('Play the first move on the study board.'))
@@ -152,10 +158,16 @@ class LineDialog(QDialog):
         controls.setSpacing(9)
         controls.addWidget(label(translate('Explore lines', self.language), 'title'))
         self.ranks = QComboBox()
-        self.ranks.setAccessibleName(translate('Candidate moves', self.language))
+        self.ranks.setAccessibleName(translate('Choose a candidate move', self.language))
         for rank, line in enumerate(lines, 1):
             value = line.evaluation.text if line.evaluation else '—'
             self.ranks.addItem(f'{rank}  ·  {line.san}    {value}')
+            if line.evaluation is None:
+                self.ranks.setItemData(
+                    rank - 1,
+                    f'{rank} · {line.san} · ' + translate('No evaluation', self.language),
+                    Qt.ItemDataRole.AccessibleTextRole,
+                )
         self.ranks.setCurrentIndex(index)
         self.ranks.currentIndexChanged.connect(self.load_line)
         controls.addWidget(self.ranks)

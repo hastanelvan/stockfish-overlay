@@ -122,6 +122,7 @@ TURKISH = {
     'Show arrows and labels on the board': 'Tahtada okları ve etiketleri göster',
     'Use blue, orange and purple ranks': 'Mavi, turuncu ve mor renkleri kullan',
     'Candidate moves': 'Aday hamle sayısı',
+    'Choose a candidate move': 'Aday hamle seç',
     'Arrow width': 'Ok kalınlığı',
     'Arrow opacity': 'Ok opaklığı',
     'Label size': 'Etiket boyutu',

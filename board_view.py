@@ -91,6 +91,7 @@ class BoardView(QWidget):
     def flip(self, flipped: bool):
         self.flipped = flipped
         self._pressed = None
+        self.square_focused.emit(self.cursor)
         self.update()
 
     def set_snapshot(self, snapshot: Snapshot | None):
@@ -163,7 +164,11 @@ class BoardView(QWidget):
     def choose(self, square):
         self.cursor = square
         if game_outcome(self.board):
+            # A drag selects its origin before this guard. Forced draws can
+            # still have legal moves, but the finished game has no targets.
+            self.selected = None
             self.square_focused.emit(square)
+            self.update()
             return
         source = self.selected
         if self.board.color_at(square) == self.board.turn:
