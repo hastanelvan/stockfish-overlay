@@ -14,10 +14,24 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools import windows_job
 from tools.msvc import environment
-from tools.package_inputs import MIB, ROOT, Destination, Input, manifest, new_folder, reparse
+from tools.package_inputs import MIB, ROOT, Destination, Input, digest, manifest, new_folder, reparse
+from tools.windows_integrity import inventory, tree
 
 KIT = 'cmake-4.5.2-windows-x86_64'
 SOURCE = 'opencv_python_headless-4.14.0.94'
+# The 29 members under numpy/_core/include in the pinned CPython 3.15
+# Windows x64 wheel. These headers are needed only on the build machine.
+NUMPY_HEADERS = '9be0b916e8caf3de29370c83c8a497ba8bdae25ed05930c3d11bf152d3b8e158'
+
+
+def numpy_headers(include: Path) -> str:
+    if not include.is_absolute() or include.resolve(strict=True) != include:
+        raise ValueError('Use a direct NumPy include directory.')
+    files = {name: digest(path) for name, path in tree(include).items()}
+    fingerprint = hashlib.sha256(inventory(files)).hexdigest()
+    if fingerprint != NUMPY_HEADERS:
+        raise ValueError('NumPy build headers differ from the reviewed include tree.')
+    return fingerprint
 
 
 @dataclass(frozen=True)
@@ -31,7 +45,7 @@ class Prepared:
         if current.get(SOURCE + '.tar.gz') != self.source or current.get(KIT + '.zip') != self.cmake:
             raise ValueError('The OpenCV build inputs changed after extraction.')
 
-    def record(self, binary: Path):
+    def record(self, binary: Path, include: Path):
         if (
             binary.resolve(strict=True) != binary
             or reparse(binary)
@@ -54,6 +68,7 @@ class Prepared:
             'size': len(raw),
             'input': self.source.sha256,
             'cmake': self.cmake.sha256,
+            'numpy_headers': numpy_headers(include),
         }
         self.check_lock()
         with (self.work / 'opencv.json').open('x', encoding='utf-8', newline='\n') as output:
@@ -160,6 +175,8 @@ def build(prepared: Prepared, configure_only=False):
     if sys.platform != 'win32' or sys.version_info[:2] != (3, 15) or numpy.__version__ != '2.5.5':
         raise RuntimeError('Use the locked Windows x64 CPython 3.15 environment.')
     prepared.check_lock()
+    include = Path(numpy.get_include())
+    numpy_headers(include)
     work = prepared.work
     kit = work / 'kit/bin/cmake.exe'
     src, out = work / 'src', work / 'build'
@@ -199,7 +216,7 @@ def build(prepared: Prepared, configure_only=False):
         'PYTHON3_EXECUTABLE': Path(sys.executable),
         'PYTHON3_INCLUDE_DIR': python / 'include',
         'PYTHON3_LIBRARY': python / 'libs/python315.lib',
-        'PYTHON3_NUMPY_INCLUDE_DIRS': Path(numpy.get_include()),
+        'PYTHON3_NUMPY_INCLUDE_DIRS': include,
         'PYTHON3_PACKAGES_PATH': work / 'private',
         'CPU_BASELINE': 'SSE2',
         'CPU_DISPATCH': '',
@@ -244,6 +261,7 @@ def build(prepared: Prepared, configure_only=False):
             data = data.replace(path, public)
         metadata.write_text(data, encoding='utf-8', newline='\n')
     prepared.check_lock()
+    numpy_headers(include)
     if configure_only:
         return
     compile_step(
@@ -252,7 +270,7 @@ def build(prepared: Prepared, configure_only=False):
     binaries = list(out.rglob('cv2*.pyd'))
     if len(binaries) != 1:
         raise RuntimeError('Expected a single compiled cv2 module.')
-    prepared.record(binaries[0])
+    prepared.record(binaries[0], include)
 
 
 if __name__ == '__main__':

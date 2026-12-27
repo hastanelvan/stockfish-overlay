@@ -61,17 +61,23 @@ def fetch(item: Input, cache: Path, opener):
         return 'downloaded'
 
 
-def prepare(cache: Path):
+def prepare(cache: Path, *, references=False):
     if not cache.exists():
         cache = new_folder(cache)
     if not cache.is_absolute() or reparse(cache) or not cache.is_dir():
         raise ValueError('Use an absolute path to a dedicated local cache.')
     opener = urllib.request.build_opener(SecureRedirect())
     for item in manifest().values():
+        if item.role == 'reference' and not references:
+            continue
         print(item.filename, fetch(item, cache, opener), flush=True)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, required=True)
-    prepare(parser.parse_args().cache)
+    parser.add_argument(
+        '--references', action='store_true', help='Also verify the optional development wheels.'
+    )
+    args = parser.parse_args()
+    prepare(args.cache, references=args.references)

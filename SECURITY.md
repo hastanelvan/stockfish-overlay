@@ -26,7 +26,11 @@ Older betas and local candidates have no guaranteed support period.
   executable can access other files or the network. Select only a verified
   engine from a location you control. A saved practice path is a suggestion
   for the file picker. The private build checks the bundled engine against
-  its expected SHA-256. This check does not authenticate the whole program.
+  its expected SHA-256. Selecting another name for the same file, including
+  a hard link, keeps the bundled path and digest across engine restarts.
+  If a custom path becomes an alias of the packaged file, select it again.
+  This check does not authenticate the whole program or prevent a local
+  writer from replacing files between verification and process creation.
 * Review builds are **unsigned**. Check a package against independently
   trusted hashes before extracting it into a new local folder. Stop on a
   warning, a mismatch or a missing component. Keep Smart App Control,
@@ -82,18 +86,36 @@ which can accept a private build with a local suffix. Neither the plan
 nor import checks can certify file integrity in an existing environment.
 The standalone runtime omits pip.
 
-### Open native library issue
+### Qt font advisory and native release checks
 
 The Python advisory scan does not cover all native components.
-The application uses Qt 6.12.1, which falls within the affected
+**The Python setup and the earlier rc.1 Windows build use unpatched
+Qt 6.12.1.** This falls within the affected
 range of [Qt's font loading advisory CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt).
 Study does not import user fonts. The Windows offscreen fallback loads
-specific system font files only. This limits exposure. **Qt itself is
-unpatched in this build.** The [6.12 release directory](https://download.qt.io/official_releases/qt/6.12/)
-listed a patch and no 6.12.2 release at review time.
+specific system font files only. These precautions do not fix Qt.
 
-Keep public distribution on hold. Prefer a matching vendor-fixed runtime
-and bindings. Verify sources, licenses and hashes again, rebuild the
-packages and repeat affected tests. Record any residual risk for an explicit
+The Windows rc.2 recipe builds Qt and the Python bindings from pinned
+sources. It checks the [official 6.12 diff](https://download.qt.io/official_releases/qt/6.12/CVE-2026-124650-qtbase-6.12.diff.mirrorlist),
+applies its five production changes, verifies a reverse check and compares
+each changed source digest before and after compilation. The upstream test
+fonts are excluded. The resulting libraries still report 6.12.1. Verify
+the build receipt and the complete package hashes against independent
+records. A version string cannot distinguish these builds.
+
+Review on 27 December 2026 also covered the other Qt Base entries in the
+[official 6.12 directory](https://download.qt.io/official_releases/qt/6.12/).
+The affected 6.12 ranges for [XML stream state](https://www.qt.io/blog/security-advisory-cve-2026-131915-qt),
+[CBOR conversion](https://www.qt.io/blog/security-advisory-cve-2026-105924)
+and [HTTP resource use](https://www.qt.io/blog/security-issue-cve-2026-116337)
+end at 6.12.0. The remaining December updates for CVE-2026-134946 and
+CVE-2026-105943 target Qt Network or its tests. The standalone recipe
+disables that module. This scope assessment does not cover other Qt
+installations, arbitrary plugins or all third-party libraries.
+
+Keep public distribution on hold. Prefer a serviced upstream release for
+all supported interpreters when available. Review the native toolchain,
+sources, licenses and hashes again, rebuild and repeat affected tests.
+Record any residual risk for an explicit
 release decision. See the [current checkpoint](docs/development-status.md)
 and [Windows build procedure](docs/windows.md) for other gates.

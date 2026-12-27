@@ -1,26 +1,32 @@
 """Build-time policy checks without downloading or running a package."""
 
+import hashlib
 import json
 import struct
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from release_info import ENGINE_DIGEST, VERSION
-from tools import stockfish_archive
+from tools import stockfish_archive, windows_bundle, windows_runtime, windows_sources
 from tools.package_inputs import ROOT, Destination, digest, manifest
 from tools.windows_launcher import ICON_SIZES, icon_bytes, version_header
 from tools.windows_runtime import (
     MODULES,
     PTH,
     QT,
+    SHIBOKEN,
     SITE,
     member,
+    native,
     text_file,
     vision,
 )
 from tools.windows_sources import REQUIRED, selection
-from tools.windows_vision import SOURCE
+from tools.windows_vision import KIT, NUMPY_HEADERS, SOURCE
 
 
 class RuntimeTests(unittest.TestCase):
@@ -30,6 +36,65 @@ class RuntimeTests(unittest.TestCase):
 
     def item(self, prefix):
         return next(item for item in self.inputs.values() if item.filename.startswith(prefix))
+
+    def test_source_selection_resists_role_changes_and_missing_entries(self):
+        reviewed = {item.filename for item in windows_sources.source_inputs()}
+        self.assertEqual(len(reviewed), 20)
+        for name in sorted(reviewed):
+            for action in ('reclassified', 'removed', 'replaced'):
+                with self.subTest(name=name, action=action):
+                    changed = self.inputs.copy()
+                    if action == 'reclassified':
+                        changed[name] = replace(changed[name], role='build')
+                    elif action == 'removed':
+                        del changed[name]
+                    else:
+                        changed[name] = replace(changed[name], sha256='0' * 64)
+                    with (
+                        patch.object(windows_sources, 'manifest', return_value=changed),
+                        self.assertRaisesRegex(ValueError, 'upstream'),
+                    ):
+                        windows_sources.source_inputs()
+
+    def test_app_and_revision_mismatches_stop_before_launch(self):
+        # No interpreter or installer may be started by this simulation.
+        revision = '3' * 40
+        commit = (revision, sorted(windows_sources.REQUIRED))
+        originals = {
+            dest: hashlib.sha256(windows_sources.source_bytes(ROOT / rel)).hexdigest()
+            for dest, rel in windows_runtime.PROJECT_FILES.items()
+        }
+        originals['REVISION'] = hashlib.sha256((revision + '\n').encode()).hexdigest()
+        self.enterContext(
+            patch.object(windows_bundle, 'sys', SimpleNamespace(platform='win32', version_info=(3, 15)))
+        )
+        self.enterContext(patch.object(windows_bundle, 'manifest', return_value={}))
+        self.enterContext(patch.object(windows_bundle, 'build'))
+        self.enterContext(patch.object(windows_bundle, 'inspect'))
+        first = self.enterContext(
+            patch.object(windows_bundle, 'diagnostic', side_effect=AssertionError('unexpected launch'))
+        )
+        work = self.home
+        for key in (
+            'app/desktop_start.py',
+            'app/study.py',
+            'licenses/input-lock.json',
+            'REVISION',
+            'tree',
+            'checkout',
+        ):
+            staged = originals if key in ('tree', 'checkout') else originals | {key: '0' * 64}
+            later = commit if key != 'checkout' else ('4' * 40, commit[1])
+            disk = staged if key != 'tree' else originals | {'app/desktop_start.py': '1' * 64}
+            with (
+                self.subTest(key=key),
+                patch.object(windows_bundle, 'snapshot', side_effect=[commit, later]),
+                patch.object(windows_bundle, 'stage', return_value=staged),
+                patch.object(windows_bundle, 'verify_tree', return_value=disk),
+            ):
+                with self.assertRaisesRegex(ValueError, 'before diagnostics'):
+                    windows_bundle.bundle(work, work, work, work, work / key.replace('/', '-'))
+                first.assert_not_called()
 
     def test_runtime_is_a_closed_selection(self):
         self.assertEqual(ENGINE_DIGEST, stockfish_archive.ENGINE_SHA256)
@@ -44,21 +109,81 @@ class RuntimeTests(unittest.TestCase):
             ('python-', 'pythonw.exe', 'runtime/pythonw.exe'),
             ('python-', 'python315._pth', None),
             ('python-', 'Scripts/pip.exe', None),
-            ('pyside6_', 'PySide6/Qt6Core.dll', SITE + 'PySide6/Qt6Core.dll'),
+            # Reference wheels must never replace a reviewed source build.
+            ('pyside6_', 'PySide6/Qt6Core.dll', None),
             ('pyside6_', 'PySide6/Qt6Network.dll', None),
             ('pyside6_', 'PySide6/plugins/platforms/evil.dll', None),
-            ('shiboken6-', 'shiboken6/shiboken6.abi3.dll', SITE + 'shiboken6/shiboken6.abi3.dll'),
+            ('shiboken6-', 'shiboken6/shiboken6.abi3.dll', None),
             ('shiboken6-', 'shiboken6/msvcp140.dll', None),
             ('numpy-', 'numpy/core/tests/test_a.py', None),
             ('numpy-', 'numpy/f2py/main.py', None),
-            ('numpy-', 'numpy/core/logic.py', SITE + 'numpy/core/logic.py'),
-            ('numpy-', 'numpy.libs/BLAS.dll', SITE + 'numpy.libs/BLAS.dll'),
+            ('numpy-', 'numpy/core/logic.py', None),
+            ('numpy-', 'numpy.libs/BLAS.dll', None),
             ('numpy-', 'numpy.libs/BLAS.cmd', None),
             ('chess-', 'chess-1.11.2/chess/engine.py', SITE + 'chess/engine.py'),
             ('chess-', 'chess-1.11.2/examples/main.py', None),
         ):
             with self.subTest(original=original):
                 self.assertEqual(member(original, self.item(prefix)), expected)
+
+    def sample_qt(self):
+        work = self.home / 'native'
+        item = self.item('qtbase-')
+        files = {}
+        for name in sorted(QT | SHIBOKEN):
+            file = work / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(name.encode())
+            files[name] = dict(file=name, size=file.stat().st_size, sha256=digest(file))
+        receipt = work / 'qt.json'
+        data = dict(component='qt', inputs={item.filename: item.sha256}, files=files)
+        receipt.write_text(json.dumps(data), encoding='utf-8')
+        return work, receipt, data
+
+    def test_only_reviewed_qt_files_and_receipt_are_copied(self):
+        work, receipt, data = self.sample_qt()
+        (work / 'foreign.dll').write_bytes(b'not selected')
+        with self.assertRaisesRegex(ValueError, 'Unreviewed'):
+            native(Destination(self.home / 'untrusted'), work, 'qt')
+        with patch.dict(windows_runtime.NATIVE, qt=digest(receipt)):
+            output = Destination(self.home / 'runtime')
+            native(output, work, 'qt')
+            self.assertEqual(len(output.entries), 27)
+            self.assertEqual((output.base / 'licenses/native/qt.json').read_bytes(), receipt.read_bytes())
+            for name, row in data['files'].items():
+                self.assertEqual(digest(output.base / SITE / name), row['sha256'])
+            target = work / 'PySide6/Qt6Core.dll'
+            target.write_bytes(b'x' * target.stat().st_size)
+            with self.assertRaisesRegex(ValueError, 'Copy verification'):
+                native(Destination(self.home / 'changed'), work, 'qt')
+            with receipt.open('ab') as handle:
+                handle.write(b'\n')
+            with self.assertRaisesRegex(ValueError, 'Unreviewed'):
+                native(Destination(self.home / 'changed-json'), work, 'qt')
+
+    def test_native_receipt_semantics_are_validated_even_with_a_matching_hash(self):
+        work, receipt, data = self.sample_qt()
+        name = 'PySide6/Qt6Core.dll'
+        files = data['files']
+        row = files[name]
+        for label, change, reason in (
+            ('component', {'component': 'numpy'}, 'lock'),
+            ('bad-input', {'inputs': {self.item('qtbase-').filename: '0' * 64}}, 'lock'),
+            ('absent-input', {'inputs': {}}, 'lock'),
+            ('extra', {'files': files | {'other.dll': row}}, 'contents'),
+            ('missing', {'files': {k: v for k, v in files.items() if k != name}}, 'contents'),
+            ('escape', {'files': files | {name: row | {'file': '../private.dll'}}}, 'Unsafe'),
+            ('size', {'files': files | {name: row | {'size': 0}}}, 'Invalid compiled'),
+        ):
+            receipt.write_text(json.dumps(data | change), encoding='utf-8')
+            with (
+                self.subTest(label=label),
+                patch.dict(windows_runtime.NATIVE, qt=digest(receipt)),
+                self.assertRaisesRegex(ValueError, reason),
+            ):
+                native(Destination(self.home / label), work, 'qt')
+        with self.assertRaisesRegex(ValueError, 'absolute'):
+            native(Destination(self.home / 'relative'), Path('native'), 'qt')
 
     def test_native_icon_directory_and_versions(self):
         data = icon_bytes(ROOT / 'assets/overlay.svg')
@@ -84,6 +209,8 @@ class RuntimeTests(unittest.TestCase):
         record = {
             'file': source.relative_to(self.home).as_posix(),
             'input': self.inputs[SOURCE + '.tar.gz'].sha256,
+            'cmake': self.inputs[KIT + '.zip'].sha256,
+            'numpy_headers': NUMPY_HEADERS,
             'sha256': digest(source),
             'size': source.stat().st_size,
         }
@@ -95,9 +222,14 @@ class RuntimeTests(unittest.TestCase):
             return output.base / SITE / 'cv2.pyd'
 
         self.assertEqual(copy('ok').read_bytes(), source.read_bytes())
+        self.assertEqual(json.loads((self.home / 'ok/licenses/native/opencv.json').read_bytes()), record)
         for label, inputs in (
             ('changed', {'sha256': '0' * 64}),
             ('wrong-input', {'input': '0' * 64}),
+            ('wrong-kit', {'cmake': '0' * 64}),
+            ('wrong-headers', {'numpy_headers': '0' * 64}),
+            ('foreign', {'unreviewed': 'extra'}),
+            ('size', {'size': float(source.stat().st_size)}),
             ('escape', {'file': '../cv2.pyd'}),
             ('another', {'file': 'build/other.pyd'}),
         ):
@@ -109,7 +241,14 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(set(files), REQUIRED)
         with self.assertRaisesRegex(ValueError, 'Missing'):
             selection(REQUIRED - {'tools/package_inputs.py'})
-        for unsafe in ('other/release.py', 'app.env', 'engine.exe', '../private.txt', 'debug.log', 'settings.json'):
+        for unsafe in (
+            'other/release.py',
+            'app.env',
+            'engine.exe',
+            '../private.txt',
+            'debug.log',
+            'settings.json',
+        ):
             with self.subTest(file=unsafe), self.assertRaises(ValueError):
                 selection([*REQUIRED, unsafe])
         destination = Destination(self.home / 'notices')

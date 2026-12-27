@@ -47,13 +47,25 @@ Maintain access to the matching sources alongside any public binary.
 
 ## Qt and Qt for Python
 
-This product uses Qt 6.12.1, PySide6 Essentials and Shiboken6 6.12.1 by
-The Qt Company and other contributors. Windows packages contain dynamically
-loaded Core, Gui, Widgets, Svg, platform, style, icon and image-format plugins.
-For the open-source LGPLv3 option, see the complete GPLv3 and LGPLv3 texts at
-`licenses/qt/GPL-3.0-only.txt` and `licenses/qt/LGPL-3.0-only.txt`.
-The commercial reference supplied in wheel metadata does not establish a
-commercial grant.
+The Windows rc.2 recipe builds Qt Base, SVG and Image Formats 6.12.1
+plus PySide6 and Shiboken6 6.12.1 from source. These libraries are by
+The Qt Company and other contributors. This product uses Qt and Qt for
+Python under the **GNU Lesser General Public License version 3** for
+applicable shared components. See `licenses/qt/LGPL-3.0-only.txt` and
+`licenses/qt/GPL-3.0-only.txt`. The libraries load dynamically. Individual
+third-party files retain the licenses listed in their own notices.
+
+**Local modifications dated 27 December 2026.** The build applies the
+five production font changes from Qt's
+[CVE-2026-124650 patch](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt)
+to Qt Base. It also changes Shiboken's
+`libshiboken/embed/embedding_generator.py` in the private build tree to
+pack the original support sources in deterministic order without compiled
+Python caches. The source companion preserves the original archives,
+complete upstream patch and exact edits in `project/tools/windows_qt_inputs.py`.
+See `project/tools/windows_qt.py` for the selected modules, build options
+and adjustments to generated resource compiler rules. Local builds do
+not carry Qt's vendor signatures.
 
 Users may replace compatible shared libraries and reverse engineer the
 application for debugging modifications to the LGPL-covered libraries.
@@ -64,22 +76,23 @@ or `shiboken6`, and keep the relative filenames. The diagnostic command in
 modified copies. Preserve your changes before an installer repair or upgrade.
 No launcher check locks these libraries to a particular binary.
 
-The source archive includes Qt Base, Qt SVG, Qt Image Formats and PySide
-Setup sources. The `licenses/qt` text bundles retain the upstream license
-texts, attribution records and referenced notices, covering optional code
-as well as the included files. Wheel metadata and component inventories
-are under `licenses/wheels`. The accompanying project sources include
-`docs/evidence/qt-sdk.json` with a comparison to Qt's Windows SDK. It records
-the signed content of the thirteen matching Qt libraries and plugins and the
-source inventory exceptions. The separate PySide and Shiboken binaries have
-vendor signatures and the official 6.12.1 source release. Their binary build
-inputs and any downstream patches still require independent confirmation.
-Verify the source delivery arrangements against the final wheels.
+In the portable and installed copies, `licenses/qt` contains upstream
+license texts, attributions and referenced notices for selected and
+optional components. The PySide bundle retains its historical COPYING
+text together with the current source license declaration. Check the
+actual file-level terms. See `licenses/native/qt.json` for the build
+inputs, modification digests and selected output files. Historical wheel
+checks in `project/docs/evidence/qt-sdk.json` apply only to those wheels.
+The prebuilt Shiboken generator is used at build time only.
+
 See [Qt's LGPL guidance](https://www.qt.io/development/open-source-lgpl-obligations)
 and [third-party notices](https://doc.qt.io/qt-6/licenses-used-in-qt.html).
 
 This software is based in part on the work of the Independent JPEG Group.
 The JPEG plugin uses libjpeg-turbo. See its [license summary](https://libjpeg-turbo.org/About/License).
+This software is based in part on the work of the FreeType Team.
+Qt's gray rasterizer incorporates FreeType code. See
+[FreeType](https://freetype.org/) and the FTL in `licenses/qt/qtbase.txt`.
 
 ## Runtime and computing libraries
 
@@ -91,11 +104,18 @@ The JPEG plugin uses libjpeg-turbo. See its [license summary](https://libjpeg-tu
   The PSF inventory describes the full upstream distribution. The file
   inventory at the package root identifies the selected files.
   See [Python license and history](https://docs.python.org/3.15/license.html).
-* **NumPy 2.5.5** is distributed under BSD terms with separate notices for its
-  bundled libraries. Preserve the wheel's full license tree, including OpenBLAS,
-  LAPACK, Fortran runtime notices and the [GCC runtime exception](https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html).
-  The Windows build selects runtime modules from the pinned wheel. The source
-  companion includes the NumPy source distribution.
+* **NumPy 2.5.5** is built from its source distribution with the
+  [internal BLAS and LAPACK routines](https://numpy.org/doc/stable/building/blas_lapack.html).
+  The Windows recipe normalizes paths in the generated configuration
+  module. See `licenses/native/numpy.json` and `licenses/numpy.txt` for
+  the BSD terms and third-party texts, including LAPACK, PocketFFT,
+  Highway, the UTF-8 implementation, math routines and random generators.
+  The LAPACK-lite source incorporates functions from
+  [Netlib's libf2c](https://netlib.org/f2c/). Preserve
+  `licenses/libf2c.txt`, including the copyright, permission notice and
+  warranty disclaimer. `licenses/cython.txt` credits the build tool.
+  The source companion includes the Cython, Ninja and NumPy archives.
+  This recipe excludes the wheel's OpenBLAS and private Microsoft DLL.
 * **OpenCV 4.14.0** uses the source in `opencv_python_headless-4.14.0.94`.
   The Windows build compiles Core, Imgproc and Python bindings with the bundled
   zlib. It disables optional backends including Intel IPP and FFmpeg. See
@@ -104,14 +124,14 @@ The JPEG plugin uses libjpeg-turbo. See its [license summary](https://libjpeg-tu
   remove the forced debug path, set build options and normalize generated
   build paths. The upstream archive is preserved in full.
 * **Microsoft runtimes** include six app-local VC145.CRT files from the
-  Visual Studio 2026 x64 redistributable directory, a private MSVCP140 binary
-  under the name used by NumPy and the native launcher's linked runtime.
-  We exclude the ordinary runtime copies from the Qt and Python archives.
-  Review the [redistribution conditions](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files),
-  [VS 2022 list](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution)
-  and [VS 2026 list](https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution)
-  for the exact payload and distributor. Verify the right to distribute the
-  original and renamed files and compatibility with all applicable licenses.
+  Visual Studio 2026 x64 redistributable directory and the native
+  launcher's statically linked runtime. Ordinary CRT copies from the
+  Python archive are excluded. Review the
+  [redistribution conditions](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files),
+  [VS 2026 list](https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution)
+  and applicable toolchain license before sharing any build. Confirm the
+  distributor's eligibility, rights to convey these particular files,
+  ongoing servicing plan and compatibility with other obligations.
 
 ## Release review
 

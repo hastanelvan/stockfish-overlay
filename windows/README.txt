@@ -37,7 +37,11 @@ If a component is missing, extract a verified copy in a new folder. Do not
 download loose DLLs or disable antivirus or Smart App Control.
 
 Read LICENSE, THIRD_PARTY_NOTICES.md and licenses before any distribution.
-The build includes GPL software and dynamically linked Qt under LGPLv3 terms.
+The build includes GPL software and dynamically linked Qt, PySide and
+Shiboken under LGPLv3. On 27 December 2026 the build applied Qt's font
+loading fix and adapted Shiboken's source embedding. You can replace the
+compatible libraries. See THIRD_PARTY_NOTICES.md for changes, source
+information, terms and the portable replacement procedure.
 
 Türkçe  |  Windows x64  |  Yerel inceleme sürümü
 
@@ -64,3 +68,9 @@ araçlarını yalnızca motor desteğine izin verilen ortamlarda kullanın.
 Kişisel ayarlar ve antrenman geçmişi kullanıcı profilinizde saklanır.
 Eksik dosya varsa tüm paketi doğrulanmış bir arşivden yeniden çıkarın.
 Windows güvenlik önlemlerini devre dışı bırakmayın.
+
+Paket GPL yazılımları ve LGPLv3 kapsamında dinamik olarak bağlanan Qt,
+PySide ve Shiboken kütüphanelerini içerir. 27 Aralık 2026 tarihinde Qt
+yazı tipi yükleme düzeltmesi uygulandı ve Shiboken kaynak gömme işlemi
+uyarlandı. Uyumlu kütüphaneleri değiştirebilirsiniz. Kaynaklar, koşullar ve
+değiştirme adımları için THIRD_PARTY_NOTICES.md ve licenses klasörüne bakın.

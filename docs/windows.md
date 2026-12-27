@@ -45,8 +45,21 @@ and Qt 6.12.1, Visual Studio 2026 Build Tools x64 toolset 14.52.37025 and
 Windows SDK 10.0.26100.0. The build selects the installed Microsoft compiler,
 linker and resource compiler in a process-local environment. Check the exact
 locations in [tools/msvc.py](../tools/msvc.py). It uses the locked CMake
-4.5.2 x64 archive in a private build directory. No global hooks or persistent
-PATH changes are required.
+4.5.2 x64 archive in a private build directory. Install Git for Windows in
+its default Program Files location for the Qt patch check. Verify the
+standard Python installation has a short, accessible path, development
+headers and import library. No global hooks or persistent PATH changes
+are required.
+
+Set `$nativeRoot` to the full path of an **existing, trusted, writable
+local directory** outside your checkout and synchronized folders.
+The Qt and NumPy build helpers require a short ASCII path. The two new
+build destinations below must be at most 64 characters each, including
+the generated suffix. Use only ASCII letters, digits, underscores and
+hyphens in directory names. Do not enable short names, weaken directory
+permissions or change the system TEMP variable. The restriction applies
+to these compiler directories. The finished application supports spaces
+and Unicode in its path.
 
 The following PowerShell example defaults to a checkout with its own prepared
 `.venv`. For an unpacked companion first set `$buildPython` to a matching
@@ -58,6 +71,12 @@ if (-not (Get-Variable -Name buildPython -ErrorAction SilentlyContinue)) {
     $buildPython = '.venv\Scripts\python.exe'
 }
 $python = (Resolve-Path -LiteralPath $buildPython).Path
+if (-not (Get-Variable -Name nativeRoot -ErrorAction SilentlyContinue)) {
+    throw 'Choose a private local native build parent first'
+}
+$id = [guid]::NewGuid().ToString('N').Substring(0, 12)
+$qtWork = Join-Path $nativeRoot "qt-$id"
+$npWork = Join-Path $nativeRoot "np-$id"
 $work = Join-Path ([IO.Path]::GetTempPath()) ('sfo-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 $cache = Join-Path $work 'cache'
@@ -65,7 +84,11 @@ $cache = Join-Path $work 'cache'
 if ($LASTEXITCODE) { throw 'Verify downloads and pins' }
 & $python -I -B tools/windows_vision.py --cache $cache --work "$work\cv"
 if ($LASTEXITCODE) { throw 'See cv\configure.log and cv\compile.log' }
-& $python -I -B tools/windows_bundle.py --cache $cache --vision "$work\cv" --work "$work\bundle"
+& $python -I -B -X utf8 tools/windows_qt.py --cache $cache --work $qtWork
+if ($LASTEXITCODE) { throw "See $qtWork\logs" }
+& $python -I -B -X utf8 tools/windows_numpy.py --cache $cache --work $npWork
+if ($LASTEXITCODE) { throw "See $npWork\logs" }
+& $python -I -B -X utf8 tools/windows_bundle.py --cache $cache --vision "$work\cv" --qt $qtWork --numpy $npWork --work "$work\bundle"
 if ($LASTEXITCODE) { throw 'See bundle\native and bundle\checks' }
 Get-Content -LiteralPath "$work\bundle\artifacts\SHA256SUMS"
 ```
@@ -76,13 +99,43 @@ It verifies the SHA-256 of each file against
 existing file. Review URLs, source changes, scripts, native terms and hashes
 before changing the pins. For air-gapped builds supply the complete matching
 cache in advance. `upstream` in the source companion holds the application
-dependency sources. The pinned wheels, Python embedded ZIP, engine release
-and build tool archives must be supplied separately.
+dependency sources. Supply the Python embedded ZIP, engine release,
+Shiboken generator and CMake kit separately. The reference wheels are
+optional and never supply a DLL, binding or Python module to this package.
 
 ### Build boundaries
 
+* The Qt and NumPy recipes use private, low-priority Windows process jobs
+  with two compiler workers per job. They build Ninja from the locked
+  source, isolate configuration and refuse an existing output directory.
+  Keep their logs and `qt.json` and `numpy.json` receipts. Never edit an
+  old receipt to approve a different binary.
+* The Qt build applies the [font fix](../SECURITY.md#qt-font-advisory-and-native-release-checks)
+  to Qt Base and builds shared GUI, widget, SVG and image libraries plus
+  the selected PySide and Shiboken modules. It excludes Qt Network.
+  NumPy uses the internal BLAS and LAPACK implementation, Cython and the
+  sdist's Meson. All compiler inputs and source edits are recorded in
+  the build scripts and [dependency notices](../THIRD_PARTY_NOTICES.md).
+* Prior to running diagnostics, verify the native receipts, every selected
+  module, the launcher and the runtime inventory against the reviewed
+  hashes. Staging also binds the engine, config files and bundled credits.
+  Compare every application file to the reviewed project before starting
+  the interpreter. Both source and MSI checks require the exact project
+  file set, revision, normalized bytes and the reviewed set of 20 upstream
+  files with their roles. A file listed under a different role fails
+  verification even if the archive still contains all its other files.
+  A changed compiler or source pin may produce a different digest. Before
+  updating any reviewed digest, compare independent builds and inspect
+  the file lists, imports, permissions, notices and compiler diagnostics.
+  These maintainer checks do not constrain user modifications to the
+  extracted portable libraries.
 * The CMake/NMake build compiles OpenCV Core, Imgproc and Python bindings from
-  the locked source. IPP, FFmpeg, OpenCL and optional modules are excluded.
+  the locked source. It verifies the installed NumPy include tree against
+  the 29 files under `numpy/_core/include` in the pinned Windows x64 wheel
+  before and after configuration and at receipt creation. The receipt
+  records this SHA-256 in `numpy_headers`. These build headers are separate
+  from the NumPy runtime built from source.
+  IPP, FFmpeg, OpenCL and optional modules are excluded.
   Qt decodes supported images. The build stops on unpinned downloads or
   unexpected native features. It also normalizes host paths, maps long and
   short Windows directory names, and removes upstream's forced debug linker
@@ -175,7 +228,7 @@ warnings visible and review deployment scope again if that policy changes.
 
 ### Disposable Windows acceptance
 
-The candidate label `1.0.0-rc.1` uses Windows Installer version `0.99.1`
+The candidate label `1.0.0-rc.2` uses Windows Installer version `0.99.2`
 to leave room for a final 1.0.0. Product identity includes the payload
 inventory. Two builds of the same version are unsuitable as upgrade peers.
 For an upgrade rehearsal, use two independently verified packages with
@@ -211,6 +264,9 @@ does not claim to reproduce that binary with a different compiler.
 
 ### Optional Qt verification
 
+This historical comparison applies to the reference wheels. The locally
+compiled libraries do not have the wheel publisher's signatures.
+
 The [Qt comparison record](evidence/qt-sdk.json) identifies three official
 Windows SDK reference archives. This check does not use a Qt installer.
 Use a separate trusted Windows SDK 10.0.26100.0 and the inbox `tar.exe`
@@ -220,6 +276,8 @@ with their original names. The tool checks the public SHA-256 pins before
 reading each archive. Use a short path and a fresh private output directory.
 
 ```powershell
+& $python -I -B -X utf8 tools/windows_fetch.py --cache $cache --references
+if ($LASTEXITCODE) { throw 'Verify optional reference inputs' }
 & $python -I -B -X utf8 tools/qt_inventory.py --cache $cache --sdk "$work\reference" --work "$work\qt-check"
 if ($LASTEXITCODE) { throw 'See signing logs and source comparison' }
 Get-Content -LiteralPath "$work\qt-check\observed.json"

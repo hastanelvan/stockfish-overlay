@@ -61,7 +61,7 @@ class Input:
             or parts.query
             or parts.fragment
             or parts.path.split('/')[-1] != self.filename
-            or self.role not in ('runtime', 'build', 'opencv', 'engine', 'source')
+            or self.role not in ('runtime', 'build', 'opencv', 'engine', 'source', 'reference')
         ):
             raise ValueError(f'Invalid input {self.filename!r}')
 

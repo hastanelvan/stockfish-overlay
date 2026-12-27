@@ -28,18 +28,23 @@ class DependencyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'concrt140'):
             validate(files)
 
-    def test_qt_and_numpy_use_different_private_search_paths(self):
+    def test_only_qt_uses_the_binding_private_search_path(self):
+        extension = 'runtime/Lib/site-packages/numpy/_core/test.pyd'
         files = {
             'runtime/Lib/site-packages/PySide6/plugins/platforms/qwindows.dll': ['qt6Gui.dll'],
             'runtime/Lib/site-packages/pyside6/Qt6Gui.dll': ['icuuc.dll'],
-            'runtime/Lib/site-packages/numpy/_core/test.pyd': ['scipy.dll'],
+            extension: ['vcruntime140.dll'],
             'runtime/Lib/site-packages/numpy.libs/scipy.dll': ['vcruntime140.dll'],
             'runtime/vcruntime140.dll': [],
         }
         validate(files)
-        files[CV] = ['scipy.dll']
-        with self.assertRaisesRegex(ValueError, 'scipy'):
-            validate(files)
+        for target in (extension, CV):
+            for dependency in ('scipy.dll', 'qt6Gui.dll'):
+                with (
+                    self.subTest(target=target, dependency=dependency),
+                    self.assertRaisesRegex(ValueError, dependency.casefold()),
+                ):
+                    validate(files | {target: [dependency]})
 
     def test_static_and_delay_dependencies_and_rejected_output(self):
         report = 'Dump of file C:\\dir\\runtime\\Lib\\site-packages\\cv2.pyd\n'

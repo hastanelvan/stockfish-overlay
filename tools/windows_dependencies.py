@@ -50,10 +50,8 @@ def validate(records: dict[str, list[str]]):
         folders = {str(PurePosixPath(name).parent)}
         if name.startswith('runtime/'):
             folders.add('runtime')
-        if name.startswith(SITE):
+        if name.startswith((SITE + 'pyside6/', SITE + 'shiboken6/')):
             folders.update((SITE + 'pyside6', SITE + 'shiboken6'))
-            if name.startswith((SITE + 'numpy/', SITE + 'numpy.libs/')):
-                folders.add(SITE + 'numpy.libs')
         for entry in modules:
             lib = entry.casefold()
             if lib in SYSTEM or lib.startswith(('api-ms-win-', 'ext-ms-win-')):

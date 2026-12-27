@@ -9,8 +9,9 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
-from tools import stockfish_archive
+from tools import stockfish_archive, windows_fetch
 from tools.package_inputs import LOCK, ROOT, Destination, Input, clean_name, digest, manifest
 
 
@@ -116,12 +117,41 @@ class PackagingInputTests(unittest.TestCase):
             with self.subTest(kind=i), self.assertRaisesRegex(ValueError, 'Unsupported tar'):
                 self.output.archive(item, self.home, lambda n, index=i: n if n == f'link{index}' else None)
 
+    def test_development_runtime_wheels_are_opt_in_references_only(self):
+        files = manifest()
+        references = {name for name, item in files.items() if item.role == 'reference'}
+        self.assertEqual(
+            references,
+            {
+                'pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl',
+                'shiboken6-6.12.1-cp310-abi3-win_amd64.whl',
+                'numpy-2.5.5-cp315-cp315-win_amd64.whl',
+            },
+        )
+        self.assertFalse(
+            any(item.role == 'runtime' and item.filename.endswith('.whl') for item in files.values())
+        )
+        for include in (False, True):
+            with (
+                self.subTest(include=include),
+                patch.object(windows_fetch, 'fetch') as get,
+                patch('builtins.print'),
+            ):
+                if include:
+                    windows_fetch.prepare(self.home, references=True)
+                else:
+                    windows_fetch.prepare(self.home)
+                actual = [call.args[0].filename for call in get.call_args_list]
+                expected = set(files) if include else set(files) - references
+                self.assertCountEqual(expected, actual)
+                self.assertTrue(any(name.startswith('shiboken6_generator-') for name in actual))
+
     def test_checked_in_locks_agree_and_reject_unexpected_origins(self):
         files = manifest()
         self.assertEqual(files[stockfish_archive.ARCHIVE].sha256, stockfish_archive.ARCHIVE_SHA256)
         requirements = (ROOT / 'requirements.txt').read_text(encoding='utf-8')
         for item in files.values():
-            if item.role == 'runtime' and not item.filename.startswith('python-'):
+            if item.role in ('runtime', 'reference') and not item.filename.startswith('python-'):
                 self.assertIn(item.sha256, requirements)
         entries = json.loads(LOCK.read_text(encoding='utf-8'))
         lock = self.home / 'inputs.json'

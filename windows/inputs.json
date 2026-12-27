@@ -3,13 +3,13 @@
     "filename": "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl",
     "sha256": "b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea",
     "url": "https://files.pythonhosted.org/packages/6f/f0/8db372b4730d9a847edd7c1007f23a468e5ee529a322a2e7d26fc788186f/pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl",
-    "role": "runtime"
+    "role": "reference"
   },
   {
     "filename": "shiboken6-6.12.1-cp310-abi3-win_amd64.whl",
     "sha256": "2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff",
     "url": "https://files.pythonhosted.org/packages/d7/6e/afda9ab9c5a148af65ac154815b1a857407e35c3b9a629bf08bceb308ff2/shiboken6-6.12.1-cp310-abi3-win_amd64.whl",
-    "role": "runtime"
+    "role": "reference"
   },
   {
     "filename": "chess-1.11.2.tar.gz",
@@ -21,7 +21,7 @@
     "filename": "numpy-2.5.5-cp315-cp315-win_amd64.whl",
     "sha256": "ae9cfe4e985139c5f2db69d4310de7348bd0abc02cfdc06991c4419065f6fdca",
     "url": "https://files.pythonhosted.org/packages/5a/7e/a4c5b4b30dbab285b380130dbf780bccece06de020221491058ea2c66310/numpy-2.5.5-cp315-cp315-win_amd64.whl",
-    "role": "runtime"
+    "role": "reference"
   },
   {
     "filename": "python-3.15.3-embed-amd64.zip",

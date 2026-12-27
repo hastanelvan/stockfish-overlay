@@ -18,8 +18,17 @@ from tools.windows_dependencies import inspect
 from tools.windows_integrity import archive, inventory, seal, verify_tree
 from tools.windows_launcher import EXE, build
 from tools.windows_notices import notices
-from tools.windows_runtime import SITE, application, copy_source, engine, runtime, text_file, vision
-from tools.windows_sources import companion, network, snapshot
+from tools.windows_runtime import (
+    SITE,
+    application,
+    check_runtime,
+    copy_source,
+    engine,
+    runtime,
+    text_file,
+    vision,
+)
+from tools.windows_sources import check_sources, companion, network, project_payload, snapshot, source_inputs
 
 LABEL = 'Stockfish-Overlay-' + VERSION
 # Two clean MSVC builds in different work directories produced these bytes.
@@ -84,8 +93,17 @@ def diagnostic(directory: Path, scratch: Path):
     return details
 
 
-def stage(destination: Destination, cache: Path, native: Path, cv: Path, scratch: Path, revision: str):
-    runtime(destination, cache)
+def stage(
+    destination: Destination,
+    cache: Path,
+    native: Path,
+    cv: Path,
+    qt: Path,
+    numpy: Path,
+    scratch: Path,
+    revision: str,
+):
+    runtime(destination, cache, qt, numpy)
     application(destination, native)
     vision(destination, cv)
     if digest(destination.base / SITE / 'cv2.pyd') != VISION_SHA256:
@@ -100,15 +118,21 @@ def stage(destination: Destination, cache: Path, native: Path, cv: Path, scratch
         copy_source(destination, name, ROOT / source)
     text_file(destination, 'REVISION', revision + '\n')
     seal(destination.base)
-    return verify_tree(destination.base)
+    files = verify_tree(destination.base)
+    check_runtime(files)
+    return files
 
 
-def bundle(cache: Path, cv: Path, work: Path):
+def bundle(cache: Path, cv: Path, qt: Path, numpy: Path, work: Path):
     if sys.platform != 'win32' or sys.version_info[:2] != (3, 15):
         raise RuntimeError('Use the Windows x64 CPython 3.15 build environment.')
     work = new_folder(work)
     revision, paths = snapshot()
+    expected = project_payload(revision)
+    source_inputs()
     for item in manifest().values():
+        if item.role == 'reference':
+            continue
         with item.open(cache):
             pass
     if ENGINE_DIGEST != stockfish_archive.ENGINE_SHA256:
@@ -117,8 +141,15 @@ def bundle(cache: Path, cv: Path, work: Path):
     scratch = new_folder(work / 'checks')
     output = new_folder(work / 'artifacts')
     portable = Destination(work / 'portable')
-    initial = stage(portable, cache, native, cv, scratch, revision)
+    initial = stage(portable, cache, native, cv, qt, numpy, scratch, revision)
     binaries = inspect(portable.base, initial, scratch)
+    if (
+        not expected.items() <= initial.items()
+        or snapshot() != (revision, paths)
+        or project_payload(revision) != expected
+        or verify_tree(portable.base) != initial
+    ):
+        raise ValueError('Project or staged files changed before diagnostics.')
     result = diagnostic(portable.base, scratch)
     if verify_tree(portable.base) != initial:
         raise ValueError('The diagnostic modified the portable payload.')
@@ -126,6 +157,7 @@ def bundle(cache: Path, cv: Path, work: Path):
     net = network(portable.base / 'engine/stockfish.exe', scratch)
     companion(source, cache, net, revision, paths)
     seal(source.base)
+    check_sources(verify_tree(source.base), initial)
     if snapshot() != (revision, paths):
         raise RuntimeError('Project changed during packaging.')
     files = {}
@@ -154,6 +186,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, required=True)
     parser.add_argument('--vision', type=Path, required=True)
+    parser.add_argument('--qt', type=Path, required=True)
+    parser.add_argument('--numpy', type=Path, required=True)
     parser.add_argument('--work', type=Path, required=True)
     args = parser.parse_args()
-    bundle(args.cache, args.vision, args.work)
+    bundle(args.cache, args.vision, args.qt, args.numpy, args.work)

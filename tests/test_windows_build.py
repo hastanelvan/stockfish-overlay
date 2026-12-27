@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -52,7 +53,33 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.record()
 
-    def test_opencv_receipt_binds_both_verified_inputs_before_and_after_compilation(self):
+    def header_fixture(self):
+        include = self.root / 'include'
+        header = include / 'numpy/arrayobject.h'
+        header.parent.mkdir(parents=True)
+        header.write_bytes(b'fixture header')
+        expected = cv.inventory({'numpy/arrayobject.h': digest(header)})
+        self.enterContext(patch.object(cv, 'NUMPY_HEADERS', hashlib.sha256(expected).hexdigest()))
+        return include
+
+    def test_header_inventory_rejects_changes_additions_and_removals(self):
+        include = self.header_fixture()
+        self.assertEqual(cv.numpy_headers(include), cv.NUMPY_HEADERS)
+        extra = include / 'other.h'
+        extra.write_bytes(b'additional header')
+        with self.assertRaisesRegex(ValueError, 'headers'):
+            cv.numpy_headers(include)
+        extra.unlink()
+        original = include / 'numpy/arrayobject.h'
+        original.write_bytes(b'changed header')
+        with self.assertRaisesRegex(ValueError, 'headers'):
+            cv.numpy_headers(include)
+        original.unlink()
+        with self.assertRaisesRegex(ValueError, 'headers'):
+            cv.numpy_headers(include)
+
+    def test_opencv_receipt_binds_all_verified_inputs_before_and_after_compilation(self):
+        include = self.header_fixture()
         src, kit = cv.SOURCE + '.tar.gz', cv.KIT + '.zip'
         prepared = cv.Prepared(self.root, self.lock[src], self.lock[kit])
         binary = self.root / 'build/cv2.pyd'
@@ -66,18 +93,22 @@ class BuildTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'inputs changed'):
                     prepared.check_lock()
                 with self.assertRaisesRegex(ValueError, 'inputs changed'):
-                    prepared.record(binary)
+                    prepared.record(binary, include)
                 self.assertFalse(receipt.exists())
         with self.assertRaisesRegex(ValueError, 'output'):
-            prepared.record(self.file)
+            prepared.record(self.file, include)
+        with patch.object(cv, 'NUMPY_HEADERS', '0' * 64), self.assertRaisesRegex(ValueError, 'headers'):
+            prepared.record(binary, include)
+        self.assertFalse(receipt.exists())
         with patch('builtins.print'):
-            prepared.record(binary)
+            prepared.record(binary, include)
         data = json.loads(receipt.read_bytes())
         self.assertEqual(data['input'], self.lock[src].sha256)
         self.assertEqual(data['cmake'], self.lock[kit].sha256)
+        self.assertEqual(data['numpy_headers'], cv.NUMPY_HEADERS)
         self.assertEqual(data['sha256'], digest(binary))
         with self.assertRaises(FileExistsError):
-            prepared.record(binary)
+            prepared.record(binary, include)
 
     def test_opencv_steps_are_bounded_and_keep_failure_evidence(self):
         command = [self.root / 'kit/bin/cmake.exe', '--build', self.root / 'build']
@@ -114,7 +145,8 @@ class BuildTests(unittest.TestCase):
             base_prefix=self.root,
             prefix=self.root,
         )
-        numpy = SimpleNamespace(__version__='2.5.5', get_include=lambda: self.root / 'include')
+        include = self.header_fixture()
+        numpy = SimpleNamespace(__version__='2.5.5', get_include=lambda: include)
         self.enterContext(patch.dict(cv.sys.modules, {'numpy': numpy}))
         self.enterContext(patch.object(cv, 'sys', python))
         self.enterContext(patch.object(cv, 'short_path', side_effect=lambda x: x))

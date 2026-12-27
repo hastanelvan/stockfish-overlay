@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
@@ -10,9 +11,10 @@ from pathlib import Path
 from tools import stockfish_archive
 from tools.msvc import REDIST, redistributables
 from tools.package_inputs import ROOT, Destination, Input, clean_name, digest, manifest, reparse
+from tools.windows_integrity import INVENTORY, inventory
 from tools.windows_launcher import EXE
 from tools.windows_qt_inputs import QT, SHIBOKEN
-from tools.windows_vision import SOURCE
+from tools.windows_vision import KIT, NUMPY_HEADERS, SOURCE
 
 SITE = 'runtime/Lib/site-packages/'
 PTH = 'python315.zip\n.\nLib\\site-packages\n..\\app\n'
@@ -38,10 +40,20 @@ RESOURCES = (
     'assets/chevron-up.svg',
     'examples/italian-game.pgn',
 )
+PROJECT_FILES = {
+    'LICENSE': 'LICENSE',
+    'THIRD_PARTY_NOTICES.md': 'THIRD_PARTY_NOTICES.md',
+    'README.txt': 'windows/README.txt',
+    'licenses/input-lock.json': 'windows/inputs.json',
+    'app/desktop_start.py': 'windows/desktop_start.py',
+    **{'app/' + name: name for name in [*(module + '.py' for module in MODULES), *RESOURCES]},
+}
 
 
 def member(name: str, item: Input) -> str | None:
     file = item.filename
+    if item.role != 'runtime' or file.endswith('.whl'):
+        return None
     if file.startswith('python-'):
         return 'runtime/' + name if name in EMBED else None
     if file.startswith('chess-'):
@@ -52,29 +64,6 @@ def member(name: str, item: Input) -> str | None:
         if re.fullmatch(r'chess-1\.11\.2/chess/[a-z_]+\.py', name):
             return SITE + name.split('/', 1)[1]
         return None
-    if '.dist-info/' in name:
-        _, rel = name.split('.dist-info/', 1)
-        if rel.startswith(('licenses/', 'sboms/')) or rel in ('METADATA', 'WHEEL'):
-            return 'licenses/wheels/' + name
-        return None
-    if file.startswith('numpy-'):
-        if name.startswith('numpy.libs/') and name.endswith('.dll'):
-            return SITE + name
-        if (
-            name.startswith('numpy/')
-            and '/tests/' not in name
-            and not name.startswith('numpy/f2py/')
-            and name.endswith(('.py', '.pyd'))
-            and '_tests.' not in name
-        ):
-            return SITE + name
-        return None
-    if file.startswith('pyside6_'):
-        if name in QT:
-            return SITE + name
-        return None
-    if file.startswith('shiboken6-') and name in SHIBOKEN:
-        return SITE + name
     return None
 
 
@@ -99,10 +88,81 @@ def copy_source(output: Destination, name: str, source: Path):
     return text_file(output, name, source.read_text(encoding='utf-8'))
 
 
-def runtime(output: Destination, cache: Path):
+# Reviewed native receipts bind the exact tool, inputs, options, names and bytes.
+# Include every file not checked against the project, including the compiled
+# launcher, Python, the CRT, configuration, engine, credits and native receipts.
+NATIVE = {
+    'numpy': '8ed169a005243cc4504e6dfe3017d70d7d7031add2228625ca5cd2bae34146d8',
+    'qt': '6ab0685d1aa2c031ea0e513eece0647a8a1a398f035e539461b899334dd6b0f1',
+}
+RUNTIME_SHA256 = 'f6b2c985d32d5690d4f6d3b1edf1d77cfeb84031f034fbd4ac3c2c39c4311601'
+
+
+def native(output: Destination, work: Path, component: str):
+    """Copy a reviewed compiler output without trusting a caller-supplied hash."""
+    if not work.is_absolute() or work.resolve(strict=True) != work or reparse(work) or component not in NATIVE:
+        raise ValueError('Use a direct, absolute native build folder.')
+    path = work / (component + '.json')
+    if reparse(path) or not path.is_file() or path.stat().st_size > 256 * 1024:
+        raise ValueError('Invalid native build receipt.')
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != NATIVE[component]:
+        raise ValueError(f'Unreviewed {component} build fingerprint.')
+    data = json.loads(raw)
+    locked = manifest()
+    if (
+        data['component'] != component
+        or not data['inputs']
+        or any(k not in locked or locked[k].sha256 != value for k, value in data['inputs'].items())
+    ):
+        raise ValueError('Native input lock mismatch.')
+    files = data['files']
+    if component == 'qt':
+        if set(files) != (QT | SHIBOKEN):
+            raise ValueError('Unexpected Qt build contents.')
+    elif len(files) != 165 or any(not k.startswith('numpy/') or not k.endswith(('.py', '.pyd')) for k in files):
+        raise ValueError('Unexpected NumPy build contents.')
+    for name, info in files.items():
+        file = work / clean_name(info['file'])
+        if (
+            file.resolve(strict=True) != file
+            or not file.is_relative_to(work)
+            or file.stat().st_size != info['size']
+            or file.suffix != Path(name).suffix
+        ):
+            raise ValueError(f'Invalid compiled module {name}.')
+        copy_file(output, SITE + clean_name(name), file, info['sha256'])
+    output.write(f'licenses/native/{component}.json', len(raw), io.BytesIO(raw))
+
+
+def runtime_fingerprint(files: dict[str, str]) -> str:
+    return hashlib.sha256(
+        inventory(
+            {
+                name: sha
+                for name, sha in files.items()
+                if name not in PROJECT_FILES and name not in (INVENTORY, 'REVISION')
+            }
+        )
+    ).hexdigest()
+
+
+def check_runtime(files: dict[str, str]):
+    if not PROJECT_FILES.keys() <= files.keys():
+        raise ValueError('Missing a required project file.')
+    if runtime_fingerprint(files) != RUNTIME_SHA256:
+        raise ValueError('The runtime differs from the reviewed Windows build.')
+    for key, expected in NATIVE.items():
+        if not expected or files.get(f'licenses/native/{key}.json') != expected:
+            raise ValueError(f'Missing or incorrect {key} receipt.')
+
+
+def runtime(output: Destination, cache: Path, qt: Path, numpy: Path):
     for item in manifest().values():
         if item.role == 'runtime':
             output.archive(item, cache, lambda path, item=item: member(path, item))
+    native(output, qt, 'qt')
+    native(output, numpy, 'numpy')
     text_file(output, 'runtime/python315._pth', PTH)
     text_file(output, 'runtime/qt.conf', '[Paths]\nPrefix = Lib/site-packages/PySide6\nPlugins = plugins\n')
     for name, checksum in REDIST.items():
@@ -125,19 +185,41 @@ def runtime(output: Destination, cache: Path):
 def vision(output: Destination, work: Path):
     # A locally built extension is executable code. Only take it from the
     # caller's build directory and check both the source pin and output hash.
-    data = json.loads((work / 'opencv.json').read_text(encoding='utf-8'))
-    file = clean_name(data['file'])
+    receipt = work / 'opencv.json'
     if (
-        not re.fullmatch(r'build/(?:[A-Za-z0-9_.-]+/)*cv2(?:\.cp315-win_amd64)?\.pyd', file)
-        or data['input'] != manifest()[SOURCE + '.tar.gz'].sha256
+        not work.is_absolute()
+        or work.resolve(strict=True) != work
+        or reparse(work)
+        or reparse(receipt)
+        or not receipt.is_file()
+        or receipt.stat().st_size > 4096
+    ):
+        raise ValueError('Unexpected OpenCV receipt.')
+    data = json.loads(receipt.read_bytes())
+    if not isinstance(data, dict) or set(data) != {'file', 'input', 'sha256', 'size', 'cmake', 'numpy_headers'}:
+        raise ValueError('Unexpected OpenCV receipt fields.')
+    if not isinstance(data['file'], str) or not isinstance(data['sha256'], str):
+        raise ValueError('Unexpected OpenCV receipt value types.')
+    file = clean_name(data['file'])
+    inputs = manifest()
+    if (
+        file != 'build/lib/python3/cv2.cp315-win_amd64.pyd'
+        or data['input'] != inputs[SOURCE + '.tar.gz'].sha256
+        or data['cmake'] != inputs[KIT + '.zip'].sha256
+        or data['numpy_headers'] != NUMPY_HEADERS
     ):
         raise ValueError('Unexpected vision module or input.')
     path = work / file
-    if not path.resolve(strict=True).is_relative_to(work.resolve(strict=True)):
+    if path.resolve(strict=True) != path or reparse(path):
         raise ValueError('Vision module outside work directory.')
-    if path.stat().st_size != data['size'] or not re.fullmatch('[0-9a-f]{64}', data['sha256']):
+    if (
+        type(data['size']) is not int
+        or path.stat().st_size != data['size']
+        or not re.fullmatch('[0-9a-f]{64}', data['sha256'])
+    ):
         raise ValueError('Unexpected compiled vision module metadata.')
     copy_file(output, SITE + 'cv2.pyd', path, data['sha256'])
+    text_file(output, 'licenses/native/opencv.json', json.dumps(data, indent=2, sort_keys=True) + '\n')
 
 
 def engine(output: Destination, cache: Path, scratch: Path):

@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 from tools import windows_msi as setup
 from tools import windows_msi_audit as audit
+from tools import windows_runtime as runtime
 from tools import windows_sources as sources
 from tools.package_inputs import ROOT, digest
 from tools.windows_integrity import INVENTORY, archive, inventory, seal, verify_tree
@@ -220,16 +221,18 @@ class CorrespondingSourcesTests(unittest.TestCase):
             folder.mkdir()
             (folder / 'REVISION').write_bytes(b'1' * 40)
             seal(folder)
-            target = output / f'Stockfish-Overlay-{RELEASE}-{variant}.zip'
+            target = output / f'Stockfish-Overlay-{sources.VERSION}-{variant}.zip'
             archive(folder, target)
             archives[target.name] = digest(target)
-        report = dict(diagnostic=dict(version=RELEASE), files=archives)
+        report = dict(diagnostic=dict(version=sources.VERSION), files=archives)
         listing = output / INVENTORY
         listing.write_bytes(inventory(archives))
         files = verify_tree(work / 'windows-x64-portable')
         with patch.object(sources, 'check_sources') as compare_sources:
             sources.check_pair(work, report, files)
             compare_sources.assert_called_once_with(verify_tree(work / 'sources'), files)
+        with self.assertRaisesRegex(ValueError, 'release'):
+            sources.check_pair(work, report | {'diagnostic': {'version': '1.0.0-rc.614'}}, files)
         with self.assertRaisesRegex(ValueError, 'staging'):
             sources.check_pair(work, report, files | {'new': '0' * 64})
         with target.open('ab') as changed:
@@ -241,12 +244,15 @@ class CorrespondingSourcesTests(unittest.TestCase):
             sources.check_pair(work, report, files)
 
     def test_required_code_notices_and_weights_match(self):
+        expected = sorted(sources.REQUIRED | {'README.md'})
+        self.enterContext(patch.object(sources, 'snapshot', return_value=('1' * 40, expected)))
         project = {
             'project/' + name: hashlib.sha256(sources.source_bytes(ROOT / name)).hexdigest()
-            for name in sources.REQUIRED
+            for name in expected
         }
         src = {
-            'REVISION': '1' * 64,
+            'REVISION': hashlib.sha256(b'1' * 40 + b'\n').hexdigest(),
+            'README.txt': hashlib.sha256(sources.COMPANION_INFO.encode()).hexdigest(),
             'stockfish/src/' + sources.NET: sources.NET_SHA256,
             **project,
             **{'upstream/' + item.filename: item.sha256 for item in sources.source_inputs()},
@@ -259,27 +265,70 @@ class CorrespondingSourcesTests(unittest.TestCase):
             'licenses/input-lock.json': src['project/windows/inputs.json'],
             'app/desktop_start.py': src['project/windows/desktop_start.py'],
             'engine/stockfish.exe': sources.stockfish_archive.ENGINE_SHA256,
+            'runtime/python315.dll': '2' * 64,
+            'runtime/qt.conf': '3' * 64,
+            'licenses/native/qt.json': '4' * 64,
+            'licenses/native/numpy.json': '5' * 64,
+            'licenses/qt/GPL-3.0-only.txt': '6' * 64,
+            'Stockfish Overlay.exe': '7' * 64,
             **{
                 'app/' + name: src['project/' + name]
                 for name in [*(m + '.py' for m in sources.MODULES), *sources.RESOURCES]
             },
         }
+        # Synthetic files make no claims about actual release hashes.
+        stockfish = inventory({'stockfish/src/' + sources.NET: sources.NET_SHA256})
+        self.enterContext(patch.object(sources, 'STOCKFISH_SOURCES', hashlib.sha256(stockfish).hexdigest()))
+        self.enterContext(patch.dict(runtime.NATIVE, qt='4' * 64, numpy='5' * 64))
+        self.enterContext(patch.object(runtime, 'RUNTIME_SHA256', runtime.runtime_fingerprint(files)))
         sources.check_sources(src, files)
+        replaced = {'REVISION': hashlib.sha256(b'2' * 40 + b'\n').hexdigest()}
+        with self.assertRaisesRegex(ValueError, 'revision'):
+            sources.check_sources(src | replaced, files | replaced)
         self.assertEqual(src['project/tools/windows_msi.py'], setup.author_recipe())
         for key in (
+            'project/README.md',
             'project/tools/windows_msi.py',
             'project/tools/windows_msi_audit.py',
             'project/docs/windows.md',
             'stockfish/src/' + sources.NET,
+            'README.txt',
             'REVISION',
         ):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 sources.check_sources({k: v for k, v in src.items() if k != key}, files)
         with self.assertRaisesRegex(ValueError, 'checkout'):
             sources.check_sources(src | {'project/tools/windows_msi.py': '0' * 64}, files)
-        for file in ('engine/stockfish.exe', 'app/study.py', 'LICENSE', 'README.txt'):
+        for file in (
+            'engine/stockfish.exe',
+            'app/study.py',
+            'LICENSE',
+            'README.txt',
+            'runtime/python315.dll',
+            'runtime/qt.conf',
+            'runtime/unreviewed.dll',
+            'Stockfish Overlay.exe',
+            'licenses/native/qt.json',
+            'licenses/qt/GPL-3.0-only.txt',
+            'app/extra.py',
+            'another.dll',
+        ):
             with self.subTest(file=file), self.assertRaises(ValueError):
                 sources.check_sources(src, files | {file: '0' * 64})
+        for file in (
+            'stockfish/Copying.txt',
+            'upstream/unexpected.zip',
+            'README.txt',
+            'other.bin',
+            'project/AGENTS.md',
+        ):
+            with self.subTest(file=file), self.assertRaises(ValueError):
+                sources.check_sources(src | {file: '0' * 64}, files)
+        for file in ('app/study.py', 'runtime/qt.conf', 'licenses/native/numpy.json'):
+            with self.subTest(removed=file), self.assertRaises(ValueError):
+                sources.check_sources(src, {k: v for k, v in files.items() if k != file})
+        with patch.dict(runtime.NATIVE, qt='0' * 64), self.assertRaisesRegex(ValueError, 'receipt'):
+            sources.check_sources(src, files)
 
     def test_msi_tools_import_without_third_party_packages(self):
         for tool in ('windows_msi', 'windows_msi_audit'):

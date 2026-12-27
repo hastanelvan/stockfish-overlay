@@ -9,13 +9,30 @@ import re
 import subprocess
 from pathlib import Path
 
+from release_info import VERSION
 from tools import stockfish_archive
 from tools.package_inputs import MIB, ROOT, Destination, clean_name, digest, manifest, new_folder, reparse
 from tools.windows_integrity import INVENTORY, inventory, verify_archive, verify_tree
-from tools.windows_runtime import MODULES, RESOURCES, copy_file, text_file
+from tools.windows_runtime import MODULES, PROJECT_FILES, RESOURCES, check_runtime, copy_file, text_file
 
 NET = 'nn-1a298aa575a0.nnue'
 NET_SHA256 = '1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2'
+# Exact selection from the verified Stockfish 19 universal archive and its exported network.
+STOCKFISH_SOURCES = 'a251ffcc4316cf8f72c76ec51b61ac1f579bfafeaf778b7db3c0bd0139ad8452'
+# Independent record of the 20 reviewed upstream roles, names and hashes.
+# Re-audit the corresponding sources before updating this digest.
+UPSTREAM_SOURCES = 'cfd26e1fe0b2c4f6ad2a5640b9d149333be686f9f8fa2600c9bfdb3772cf0af6'
+COMPANION_INFO = (
+    'Stockfish Overlay source companion for local review\n'
+    'Read project/THIRD_PARTY_NOTICES.md and project/docs/windows.md before distribution.\n'
+    'Project sources and build scripts are under project. REVISION records their Git commit.\n'
+    'Upstream source archives and the CPython inventory are under upstream.\n'
+    'Stockfish 19 sources, scripts, credits and the original NNUE weights are under stockfish.\n'
+    'Restore executable bits on shell scripts when using a Unix toolchain.\n'
+    'See stockfish/README.md for the engine build and LCZero data acknowledgment.\n'
+    'For the offline build, obtain the platform and build tools separately as documented in\n'
+    'project/docs/windows.md. Verify downloaded inputs against project/windows/inputs.json.\n'
+)
 LEGAL = ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'windows/README.txt')
 CODE_SUFFIXES = {
     '.py',
@@ -39,10 +56,15 @@ REQUIRED = {
     'windows/inputs.json',
     'windows/launcher.c',
     'windows/launcher.rc',
+    'windows/libf2c.txt',
     'windows/desktop_start.py',
     'windows/direct-link.cmake',
     'tools/stockfish_archive.py',
     'tools/windows_bundle.py',
+    'tools/windows_build.py',
+    'tools/windows_numpy.py',
+    'tools/windows_qt.py',
+    'tools/windows_qt_inputs.py',
     'tools/windows_dependencies.py',
     'tools/windows_sources.py',
     'tools/windows_runtime.py',
@@ -99,9 +121,23 @@ def source_bytes(path: Path) -> bytes:
     return text.encode('utf-8')
 
 
+def project_payload(revision: str) -> dict[str, str]:
+    """Bind the normalized project files before any native staging starts."""
+    expected = {'REVISION': hashlib.sha256((revision + '\n').encode('ascii')).hexdigest()}
+    for destination, relative in PROJECT_FILES.items():
+        path = ROOT / relative
+        if path.resolve(strict=True) != path:
+            raise ValueError(f'Indirect application source {relative!r}.')
+        expected[destination] = hashlib.sha256(source_bytes(path)).hexdigest()
+    return expected
+
+
 def check_sources(sources: dict, files: dict):
     """Require the reviewed build recipes, notices and corresponding application code."""
+    revision, expected = snapshot()
     paths = selection(name[8:] for name in sources if name.startswith('project/'))
+    if paths != expected or files.get('REVISION') != hashlib.sha256((revision + '\n').encode()).hexdigest():
+        raise ValueError('Source selection or revision differs from the reviewed project.')
     for name in paths:
         path = ROOT / name
         if (
@@ -109,19 +145,20 @@ def check_sources(sources: dict, files: dict):
             or hashlib.sha256(source_bytes(path)).hexdigest() != sources['project/' + name]
         ):
             raise ValueError(f'Source companion differs from checkout at {name!r}.')
+    stockfish = {name: sha for name, sha in sources.items() if name.startswith('stockfish/')}
+    if hashlib.sha256(inventory(stockfish)).hexdigest() != STOCKFISH_SOURCES:
+        raise ValueError('Stockfish source inventory differs from the reviewed distribution.')
+    check_runtime(files)
     required = {
         'REVISION': files['REVISION'],
+        'README.txt': hashlib.sha256(COMPANION_INFO.encode()).hexdigest(),
         'stockfish/src/' + NET: NET_SHA256,
-        'project/LICENSE': files['LICENSE'],
-        'project/THIRD_PARTY_NOTICES.md': files['THIRD_PARTY_NOTICES.md'],
-        'project/windows/README.txt': files['README.txt'],
-        'project/windows/inputs.json': files['licenses/input-lock.json'],
-        'project/windows/desktop_start.py': files['app/desktop_start.py'],
-        **{'project/' + name: files['app/' + name] for name in [*(m + '.py' for m in MODULES), *RESOURCES]},
+        **{'project/' + path: files[name] for name, path in PROJECT_FILES.items()},
         **{'upstream/' + item.filename: item.sha256 for item in source_inputs()},
     }
     if (
         not required.items() <= sources.items()
+        or sources.keys() - required.keys() - stockfish.keys() - {'project/' + p for p in paths} - {INVENTORY}
         or files['engine/stockfish.exe'] != stockfish_archive.ENGINE_SHA256
     ):
         raise ValueError('Source archive and portable runtime disagree.')
@@ -130,7 +167,7 @@ def check_sources(sources: dict, files: dict):
 def check_pair(build: Path, report: dict, files: dict):
     """Before authoring an MSI, re-read both ZIPs and bind the inputs to each other."""
     release = report['diagnostic']['version']
-    if not re.fullmatch(r'1\.0\.0-rc\.[1-9][0-9]{0,4}', release):
+    if release != VERSION or not re.fullmatch(r'1\.0\.0-rc\.[1-9][0-9]{0,4}', release):
         raise ValueError('Unexpected review release.')
     prefix = 'Stockfish-Overlay-' + release
     portable, sources = prefix + '-windows-x64-portable.zip', prefix + '-sources.zip'
@@ -149,11 +186,15 @@ def check_pair(build: Path, report: dict, files: dict):
 
 
 def source_inputs():
-    return [
+    selected = [
         item
         for item in manifest().values()
         if item.role in ('source', 'opencv') or item.filename.startswith('chess-')
     ]
+    contents = inventory({item.role + '/' + item.filename: item.sha256 for item in selected})
+    if hashlib.sha256(contents).hexdigest() != UPSTREAM_SOURCES:
+        raise ValueError('The upstream source set differs from the approved roles, names and hashes.')
+    return selected
 
 
 def snapshot():
@@ -253,19 +294,4 @@ def companion(output: Destination, cache: Path, net: Path, revision: str, paths:
         with item.open(cache) as src:
             output.write('upstream/' + item.filename, os.fstat(src.fileno()).st_size, src)
     engine_source(output, cache, net)
-    text_file(
-        output,
-        'README.txt',
-        (
-            'Stockfish Overlay source companion for local review\n'
-            'Read project/THIRD_PARTY_NOTICES.md and project/docs/windows.md before distribution.\n'
-            'Project sources and build scripts are under project. REVISION records their Git commit.\n'
-            'Upstream source archives and the CPython inventory are under upstream.\n'
-            'Stockfish 19 sources, scripts, credits and the original NNUE weights are under stockfish.\n'
-            'The Stockfish files come from the verified Windows universal release, without code edits.\n'
-            'Restore executable bits on shell scripts when using a Unix toolchain.\n'
-            'See stockfish/README.md for the engine build and LCZero data acknowledgment.\n'
-            'The checksums in project/windows/inputs.json also identify separately obtained build tools,\n'
-            'Python and Qt binaries. A Windows build requires those additional inputs.\n'
-        ),
-    )
+    text_file(output, 'README.txt', COMPANION_INFO)
