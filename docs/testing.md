@@ -26,6 +26,43 @@ Test child engines run from a local script under the current Python and exit at 
 
 ## Automatic overlay checks
 
+### Desktop candidate rc.9
+
+The 67 distinct checks at `9776d32` ran in targeted batches. To reproduce
+the selection from that checkout with the command below, replace just
+the contents of its `filters` string with these keys. Set
+`STOCKFISH_TEST_ENGINE` to a verified local Stockfish 19 for the three
+engine-dependent cases.
+
+```text
+test_forward_check_handles_castling test_castling_and_en_passant lifting_the_moving_piece
+shortcut_cannot_restore_lost_castling cold_starting_layout first_read_conflict_survives
+blank_reset_after_a_conflict resume_obstruction_changed ambiguous_jump_can_be_corrected
+failed_manual_reread stopping_a_blocked_reread queued_engine_result_delivered
+periodic_crop_clears retirement_failure_during_restart delayed_observation_cannot
+fading_startup_marks periodic_check_keeps_a_contradictory repeated_forward_preview
+test_auto_recovery opening_reply_and_continuous pause_preserves_black_turn_stack
+PracticeTests.test_reopen_ automatic_start_revalidates stable_arrow_captures
+rejected_capture_exclusion resumed_read_keeps_user_rights LanguageTests.test_
+test_windows_open_and_close repeated_prompt_preserves
+RuntimeTests.test_runtime_is_a_closed_selection RuntimeTests.test_source_selection_resists
+RuntimeTests.test_app_and_revision_mismatches
+RuntimeTests.test_launcher_version_requires_a_reviewed_runtime
+RuntimeTests.test_native_icon_directory turn_exposes_only_possible unconfirmed_opening_tracks
+first_move_between_locator new_game_after_first_move
+test_black_special_moves_with_black_at_bottom test_resync_discards_the_previous_confirmed_frame
+resume_preserves_legal_en_passant changed_native_window_does test_auto_ui.
+test_close_during_analysis_reaps_engine
+```
+
+The single EXE accepts `--self-test`. Run it with temporary profile and
+working directories, using a system-only PATH for the child process.
+An initial run exercises extraction and a second run verifies cache reuse.
+The offscreen checks exercise both application windows, a synthetic opening,
+the filtered reply turn, the local history and bundled engine shutdown.
+
+### Opening and reconnection
+
 From the source root, run just the focused checks for `run_auto.bat` in a
 separate PowerShell session. The display and game are synthetic. The Sicilian
 fixture runs both workers with a local UCI test child. Three other checks

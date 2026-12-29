@@ -1,6 +1,6 @@
 # Current engineering checkpoint
 
-**29 December 2026 · Compact automatic tracker · rc.9 build input**
+**29 December 2026 · Compact automatic tracker · rc.9 awaiting owner test**
 
 At `554a33c` the owner confirmed stable arrows and Windows behavior,
 two-turn evaluation, pause and same-session reopen. The original failure
@@ -11,11 +11,23 @@ standard root once. Re-detect revalidates the current position, preserves
 the log and separates a gap without inventing history. The compact window
 keeps unresolved fields accessible. Local diagnostics omit images and FENs.
 
-67 distinct targeted tests passed on Windows x64 CPython 3.15 offscreen,
-zero skips, including three with verified Stockfish 19 and one with a
-UCI test process. The new automatic package diagnostic passed its source
-preflight. Next build and smoke-test the unsigned single EXE from a
-clean checkpoint. One native owner test remains. Hold publication.
+[67 distinct tests](testing.md#desktop-candidate-rc9) passed on Windows x64
+CPython 3.15 offscreen, zero skips. Three used verified Stockfish 19 and
+one used a UCI test process. The packaged runtime also tracked both
+castles, a cover during Black's castle, the reply, a three-ply gap with
+confirmation, a separate logged section and Pause/Resume in 13.69 s.
+
+Built `Stockfish-Overlay-1.0.0-rc.9-windows-x64.exe` from
+`9776d3207d1c2bd60bffe61ab4c62ecc8a7ed4a6` with both companion archives.
+EXE SHA-256 `8f323144d23b7d08983cab1df5097d3db9e4474933ce99ca17544c1a1279df71`.
+Offscreen `--self-test` outside the checkout exited 0 on extraction and
+reuse (10.77 and 3.97 s). All 301 files matched. An unexpected file in
+the isolated cache produced exit 13 before launch.
+
+Next run **one owner test with this EXE** on an authorized local board.
+Check the opening, both turns, opponent castling and follow-up, interruption
+and Re-detect, compact controls and native Windows behavior. Clean-machine
+verification remains open. Unsigned private candidate. Hold publication.
 
 **29 December 2026 · Automatic overlay · Opening and reconnection**
 
@@ -107,7 +119,7 @@ is preserved at `7b7f6cc` in Git.
 
 ## Remaining gates
 
-1. Verify the history correction and castling rights on the next build. Use
+1. Complete broader history and castling qualification before release. Use
    a new seal for the [practice](benchmarks.md#locator-crops-during-practice),
    [recording](benchmarks.md#new-paint-inside-one-piece),
    [compressed image](benchmarks.md#compressed-diagrams), visual,
