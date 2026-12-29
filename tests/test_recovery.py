@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import chess
 import cv2
 import numpy as np
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QPoint, QRect, QSettings
 from PySide6.QtWidgets import QApplication
 from test_tracker import render, render_svg
 
@@ -978,6 +978,72 @@ class RecoveryTests(unittest.TestCase):
         self.window.worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
         self.assertTrue(self.window.overlay.isVisible())
 
+    def synthetic_display(self):
+        window = self.window
+        screen = window.selected_display = MagicMock()
+        geometry = QRect(-1280, 0, 1280, 720)
+        screen.geometry.return_value = geometry
+        screen.devicePixelRatio.return_value = 1.
+        window.detect_geometry = (geometry, 1280, 720, 1.)
+        window.accepted_display = (geometry, 1.)
+        area = QRect(-1200, 60, 480, 480)
+        window.overlay.setGeometry(area)
+        window.overlay.set_board(area)
+        self.enterContext(patch.object(QApplication, 'screens', return_value=[screen]))
+        self.enterContext(patch.object(window, '_rgb', return_value=render_svg(chess.Board())))
+        return screen
+
+    def test_stable_arrow_captures_leave_the_window_and_analysis_alone(self):
+        window = self.window
+        screen = self.synthetic_display()
+        overlay = window.overlay
+        worker = window.worker
+        region = BoardRegion(80, 60, 480)
+        window.candidate_region, window.candidate_count = region, 2
+        with patch('auto_app._exclude_from_capture', return_value=True) as exclude, \
+                patch.object(overlay, 'hide', wraps=overlay.hide) as hide, \
+                patch.object(overlay, 'show', wraps=overlay.show) as show, \
+                patch.object(overlay, 'setGeometry', wraps=overlay.setGeometry) as resize, \
+                patch.object(overlay, 'update', wraps=overlay.update) as update:
+            window._track_crop(window._screenshot())
+            window._capture(whole=True)
+            window.detection_done(region, window.locator_generation)
+            window._track_crop(window._screenshot())
+            exclude.assert_called_once_with(int(overlay.winId()))
+            hide.assert_not_called()
+            show.assert_not_called()
+            resize.assert_not_called()
+            update.assert_not_called()
+        self.assertEqual(screen.grabWindow.call_count, 4)
+        self.assertTrue(overlay.isVisible())
+        self.assertIs(window.worker, worker)
+        self.assertEqual(overlay.moves, ['e2e4'])
+        moved = BoardRegion(100, 70, 480)
+        window.detection_done(moved, window.locator_generation)
+        window.detection_done(moved, window.locator_generation)
+        self.assertTrue(overlay.isHidden())
+        self.assertEqual(overlay.geometry(), QRect(-1180, 70, 480, 480))
+        self.assertEqual(overlay.square_center('e2'), QPoint(270, 390))
+        worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+        self.assertFalse(overlay.moves)
+
+    def test_rejected_capture_exclusion_keeps_text_without_flashing(self):
+        window = self.window
+        screen = self.synthetic_display()
+        screen.grabWindow.side_effect = lambda *args: self.assertTrue(window.overlay.isHidden())
+        with patch('auto_app._exclude_from_capture', return_value=False) as exclude:
+            window._track_crop(window._screenshot())
+            window._capture(whole=True)
+            window._track_crop(window._screenshot())
+            exclude.assert_called_once()
+        self.assertFalse(window.capture_warning.isHidden())
+        self.assertIn('e4', window.status.text())
+        self.assertTrue(window.overlay.isHidden())
+        window.language.toggle_button.click()
+        self.assertIn('Öneriler', window.capture_warning.text())
+        window.stop_tracking()
+        self.assertTrue(window.capture_warning.isHidden())
+
     def test_idle_exit_hides_old_analysis_without_changing_verified_history(self):
         window = self.window
         initial = window.tracker.board.fen(), window.history.text
@@ -1141,6 +1207,61 @@ class RecoveryTests(unittest.TestCase):
         self.assertFalse(window.resync_retry)
         self.assertIsNone(window.resync_turn.currentData())
         self.assertEqual(tracker.board.fen(), prior)
+
+    def test_midgame_start_waits_for_bottom_side_then_reads_fresh_placement(self):
+        window = self.window
+        stale = window.worker
+        window.stop_tracking()
+        window.engine.setText(__file__)
+        window.only_bottom.setChecked(False)
+        board = chess.Board('rn1qkb1r/1p3ppp/p2pbn2/4p3/4P3/1NN1B3/PPP2PPP/R2QKB1R w KQkq - 2 8')
+        screen = window.selected_display
+        geometry = screen.geometry()
+        for flipped in (False, True):
+            with self.subTest(flipped=flipped):
+                window.auto_orientation.setChecked(True)
+                window.start_tracking()
+                window.timer.stop()
+                window.detect_geometry = (geometry, geometry.width(), geometry.height(), screen.devicePixelRatio())
+                region = BoardRegion(0, 0, 480)
+                calls = self.start.call_count
+                with patch.object(window, '_screenshot', return_value=render_svg(board, flipped)):
+                    window.detection_done(region, window.locator_generation)
+                    window.detection_done(region, window.locator_generation)
+                    window.detection_done(region, window.locator_generation)
+                self.assertTrue(window.board_visible)
+                self.assertEqual(window.state, State.CONFIRM)
+                self.assertIsNone(window.tracker)
+                self.assertFalse(window.white_below.isHidden())
+                self.assertFalse(window.black_below.isHidden())
+                stale.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+                self.assertFalse(window.overlay.moves)
+                window.language.toggle_button.click()
+                self.assertEqual(window.white_below.text(), 'White at the bottom' if flipped else 'Beyaz altta')
+                (window.black_below if flipped else window.white_below).click()
+                current = board.copy()
+                current.push_san('f3')
+                image = render_svg(current, flipped)
+                with patch.object(window, '_screenshot', return_value=image):
+                    window.detection_done(region, window.locator_generation)
+                self.feed(image, 2)
+                self.assertTrue(window.white_below.isHidden())
+                self.assertTrue(window.recovery_panel.isChecked())
+                self.assertEqual(window.tracker.board.board_fen(), current.board_fen())
+                self.assertTrue(window.tracker.turn_assumed)
+                self.assertEqual(self.start.call_count, calls)
+                window.resync_turn.setCurrentIndex(2)
+                window.castling.setText('KQkq')
+                window.en_passant.setText('-')
+                with patch.object(window, '_screenshot', return_value=image):
+                    window.resync_button.click()
+                self.feed(image, 2)
+                self.assertEqual(window.state, State.READY)
+                self.assertEqual(window.tracker.board.fen().split()[:4], current.fen().split()[:4])
+                self.assertFalse(window.tracker.board.move_stack)
+                self.assertFalse(window.history.text)
+                self.assertEqual(self.start.call_count, calls + 1)
+                window.stop_tracking()
 
     def test_initial_detection_does_not_carry_the_turn_across_an_unreadable_frame(self):
         window = self.window

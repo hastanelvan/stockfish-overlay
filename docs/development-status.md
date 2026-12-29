@@ -1,5 +1,31 @@
 # Current engineering checkpoint
 
+**29 December 2026 · Automatic overlay · Owner scenario verified.**
+Two board grabs and one display grab of a fixed synthetic position produced
+three hide/show cycles and five show calls before the correction. The same
+offscreen probe now produces neither, with one engine start in both cases.
+The automatic overlay uses the board bounds and requests Windows capture
+exclusion for its own window as in `a38983f`. This may also omit arrows
+from other screen recordings. If exclusion fails, suggestions remain in
+the status panel and a warning explains why arrows are unavailable.
+Eleven focused offscreen tests passed on CPython 3.15, zero skipped.
+The owner observed stable arrows, normal taskbar behavior and recovery
+after covering the board in their scenario. A separate offscreen probe
+reproduced loss of Black's turn, KQkq and the stack after Stop/Start on
+the same Sicilian diagram. Next preserve the verified game across pause,
+then integrate startup, orientation and ranked scores in `auto_app.py`.
+
+**29 December 2026 · Midgame startup on `b9a6135` · Owner verified.**
+In the automatic tracker, a synthetic Sicilian diagram passed visibility
+at 1.0 but both orientations were legal. Suspending detection alternated
+the bottom-side question with validation. The tracker now keeps the
+region, offers both sides and reads a fresh frame after selection.
+The correction panel opens for an unresolved turn or en passant target.
+Eight targeted offscreen tests passed on Windows CPython 3.15, zero
+skipped, including both orientations, English and Turkish, a changed
+frame and a stale engine reply. The owner confirmed midgame recognition
+and subsequent move tracking. Publication stays on hold.
+
 **Windows x64 · qualification and release preparation · 27 December 2026**
 
 Local branch `feature/v0.2.0-quality`. **Hold publication.** The last

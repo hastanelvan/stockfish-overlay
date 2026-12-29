@@ -5,6 +5,7 @@ Do not use as engine assistance in live competitive online chess.
 """
 from __future__ import annotations
 
+import ctypes
 import sys
 import time
 from pathlib import Path
@@ -58,6 +59,21 @@ from tracker import (
 _CAPTURE_GAP = 2.0
 
 
+def _exclude_from_capture(hwnd):
+    """Keep this process's arrow window out of Windows screen grabs."""
+    if QApplication.platformName() == 'offscreen':
+        return True  # No native desktop or HWND.
+    if sys.platform != 'win32' or sys.getwindowsversion().build < 19041:
+        return False  # Earlier builds substitute a blank window.
+    try:
+        affinity = ctypes.WinDLL('user32').SetWindowDisplayAffinity
+        affinity.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
+        affinity.restype = ctypes.c_int
+        return bool(affinity(hwnd, 0x11))  # WDA_EXCLUDEFROMCAPTURE
+    except (AttributeError, OSError):
+        return False
+
+
 class AutoWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -66,6 +82,7 @@ class AutoWindow(QMainWindow):
         self.language.bind(self.setWindowTitle, 'Stockfish Overlay — Automatic Training')
         self.setMinimumWidth(550)
         self.overlay = Overlay()
+        self.excluded_hwnd = None
         self.picker = None
         self.detect_worker = None
         self.locator = BoardLocator()
@@ -250,6 +267,17 @@ class AutoWindow(QMainWindow):
         self.status.setWordWrap(True)
         self.status.setMinimumHeight(56)
         live_card.addWidget(self.status)
+        self.capture_warning = label('Windows could not exclude arrows from capture. Suggestions are shown as text.')
+        self.capture_warning.hide()
+        live_card.addWidget(self.capture_warning)
+        sides = QHBoxLayout()
+        self.white_below = self.language.widget(QPushButton, 'White at the bottom')
+        self.black_below = self.language.widget(QPushButton, 'Black at the bottom')
+        for button, flipped in ((self.white_below, False), (self.black_below, True)):
+            button.clicked.connect(lambda checked=False, side=flipped: self.choose_bottom(side))
+            button.hide()
+            sides.addWidget(button)
+        live_card.addLayout(sides)
         self.retry_engine = self.language.widget(QPushButton, 'Retry engine')
         self.retry_engine.clicked.connect(self.retry_analysis)
         self.retry_engine.hide()
@@ -314,9 +342,11 @@ class AutoWindow(QMainWindow):
         scroll.setWidget(w)
         self.setCentralWidget(scroll)
 
-    def set_state(self, state, *, needs_reference=False):
+    def set_state(self, state, *, needs_reference=False, needs_orientation=False):
         # Showing an already visible button preserves focus across repeated scans.
         self.reference_needed.setVisible(needs_reference)
+        self.white_below.setVisible(needs_orientation)
+        self.black_below.setVisible(needs_orientation)
         if self.state != state:
             self.state = state
             self.language.bind(self.state_label.setText, state.value)
@@ -573,6 +603,8 @@ class AutoWindow(QMainWindow):
             # Even an automatic question with empty fields can receive
             # an answer after the recording has moved on.
             self.corrections_pending = True
+            if previous is None:
+                self.recovery_panel.setChecked(True)
         else:
             self.clear_corrections()
         self.resync_retry = False
@@ -665,6 +697,12 @@ class AutoWindow(QMainWindow):
         self.invalidate_analysis()
         self.language.bind(self.status.setText, 'Piece theme saved. Ready to read this theme on screen.')
 
+    def choose_bottom(self, is_flipped):
+        # Lock only the view. The next detection must read a fresh crop.
+        with QSignalBlocker(self.black_bottom):
+            self.black_bottom.setChecked(is_flipped)
+        self.set_orientation(is_flipped)
+
     def set_orientation(self, is_flipped):
         with QSignalBlocker(self.auto_orientation):
             self.auto_orientation.setChecked(False)
@@ -694,38 +732,40 @@ class AutoWindow(QMainWindow):
         data = np.frombuffer(image.bits(), dtype=np.uint8).reshape(image.height(), image.bytesPerLine())
         return data[:, :image.width()*4].reshape(image.height(), image.width(), 4)[:, :, :3].copy()
 
+    def _show_arrows(self):
+        if self.overlay.moves and self.capture_warning.isHidden() and not self.overlay.isVisible():
+            self.overlay.show()
+
     def _capture(self, whole=False):
-        should_restore = self.overlay.isVisible()
-        captured = False
-        if should_restore:
-            self.overlay.hide()
-            # Flush this widget's pending events before grabbing the screen.
-            # Dispatching timers and input here can close the app mid-capture.
-            QApplication.sendPostedEvents(self.overlay)
-        try:
-            screen = self.selected_display
-            if screen is None or not any(screen is d for d in QApplication.screens()):
-                raise CalibrationError('Display disconnected. Choose a source again.')
-            if whole:
-                pix = screen.grabWindow(0)
-            else:
-                area = self.overlay.board_area
-                if area is None:
-                    raise CalibrationError('Searching for the board.')
-                geometry = screen.geometry()
-                if (self.accepted_display != (geometry, screen.devicePixelRatio())
-                        or not geometry.contains(area)):
-                    raise CalibrationError('Recovering board…')
-                origin = geometry.topLeft()
-                pix = screen.grabWindow(0, area.left()-origin.x(), area.top()-origin.y(), area.width(), area.height())
-            pixels = self._rgb(pix)
-            if self.expire_capture_gap():
+        screen = self.selected_display
+        if screen is None or not any(screen is d for d in QApplication.screens()):
+            raise CalibrationError('Display disconnected. Choose a source again.')
+        if self.overlay.isVisible():
+            # Apply once per realized native window, including after recreation.
+            hwnd = int(self.overlay.winId())
+            if hwnd != self.excluded_hwnd:
+                if _exclude_from_capture(hwnd):
+                    self.excluded_hwnd = hwnd
+                else:
+                    # Never feed arrows into recognition or blink on every grab.
+                    self.overlay.hide()
+                    self.capture_warning.show()
+        if whole:
+            pix = screen.grabWindow(0)
+        else:
+            area = self.overlay.board_area
+            if area is None:
+                raise CalibrationError('Searching for the board.')
+            geometry = screen.geometry()
+            if (self.accepted_display != (geometry, screen.devicePixelRatio())
+                    or not geometry.contains(area)):
                 raise CalibrationError('Recovering board…')
-            captured = True
-            return pixels
-        finally:
-            if captured and should_restore and self.running and self.board_visible and self.last_capture_ok:
-                self.overlay.show()
+            origin = geometry.topLeft()
+            pix = screen.grabWindow(0, area.left()-origin.x(), area.top()-origin.y(), area.width(), area.height())
+        pixels = self._rgb(pix)
+        if self.expire_capture_gap():
+            raise CalibrationError('Recovering board…')
+        return pixels
 
     def begin_detection(self):
         if self.detect_worker is not None:
@@ -833,8 +873,9 @@ class AutoWindow(QMainWindow):
             self.invalidate_analysis()
         self.region = region
         self.accepted_display = (QRect(geometry), ratio)
-        self.overlay.setGeometry(geometry)
-        self.overlay.set_board(rect)
+        if moved:
+            self.overlay.setGeometry(rect)
+            self.overlay.set_board(rect)
         self.board_visible = True
         try:
             image = self._screenshot()
@@ -852,8 +893,11 @@ class AutoWindow(QMainWindow):
                     self.language.bind(self.status.setText, 'Board found at its new location. Tracking continues.')
                 self._track_crop(image, preview=True)
         except OrientationError as exc:
-            self.suspend_tracking()
-            self.set_state(State.CONFIRM)
+            # Two legal mappings of a visible board do not invalidate its
+            # region. Resetting detection here obscures the prompt every scan.
+            if self.tracker is not None:
+                self.suspend_tracking()
+            self.set_state(State.CONFIRM, needs_orientation=self.tracker is None)
             self.language.bind(self.status.setText, exc)
         except (CalibrationError, ValueError) as exc:
             self.suspend_tracking()
@@ -917,6 +961,8 @@ class AutoWindow(QMainWindow):
         self.update_position_labels()
         self.overlay.hide()
         self.overlay.set_move(None)
+        self.capture_warning.hide()
+        self.excluded_hwnd = None
         self.engine.setEnabled(True)
         self.browse.setEnabled(True)
         self.display_source.setEnabled(True)
@@ -1055,7 +1101,7 @@ class AutoWindow(QMainWindow):
             self.request_analysis()
         elif self.last_capture_ok and self.overlay.moves and self.last_analyzed_fen == self.tracker.board.fen():
             if not self.only_bottom.isChecked() or self.current_player_is_bottom():
-                self.overlay.show()
+                self._show_arrows()
 
     def request_analysis(self):
         if self.expire_capture_gap():
@@ -1148,7 +1194,7 @@ class AutoWindow(QMainWindow):
             return
         self.overlay.set_moves([r['uci'] for r in results])
         if self.board_visible and self.last_capture_ok:
-            self.overlay.show()
+            self._show_arrows()
         lines = [Message('{}. {} ({})', i, r['san'], r['score']) for i, r in enumerate(results, 1)]
         suggestions = Message(' | '.join('{}' for _ in lines), *lines)
         strength = self.worker.effective_strength_text

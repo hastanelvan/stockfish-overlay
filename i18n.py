@@ -350,6 +350,8 @@ TURKISH = {
     'Piece theme saved. Ready to read this theme on screen.': 'Taş teması kaydedildi. Ekrandaki konum bu temayla okunabilir.',
     'Reading the new board orientation.': 'Konum yeni tahta yönüyle okunuyor.',
     'Could not capture the screen.': 'Ekran görüntüsü alınamadı.',
+    'Windows could not exclude arrows from capture. Suggestions are shown as text.':
+        'Windows, okları ekran görüntüsünün dışında tutamadı. Öneriler metin olarak gösteriliyor.',
     'Searching for the board.': 'Tahta aranıyor.',
     'Board detection error: {}': 'Tahta arama hatası: {}',
     'Board hidden. Waiting for it to reappear.': 'Tahta görünmüyor; ekranda yeniden belirmesi bekleniyor.',
