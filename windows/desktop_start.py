@@ -79,6 +79,71 @@ def check_loaded_libraries():
     return len(names)
 
 
+def check_tracking(home, wait):
+    """Run the automatic window, locator, timer and bundled engine on a synthetic display."""
+    import chess
+    import chess.svg
+    import numpy
+    from PySide6.QtCore import QByteArray, QSettings
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+
+    from auto_app import AutoWindow, configure_vision
+    from game_history import GameHistory
+    from release_info import bundled_engine
+
+    class Display(AutoWindow):
+        def display(self, board):
+            size = 400
+            drawing = chess.svg.board(board, coordinates=False, size=size)
+            image = QImage(size, size, QImage.Format.Format_RGB888)
+            with QPainter(image) as painter:
+                QSvgRenderer(QByteArray(drawing.encode())).render(painter)
+            geometry = self.selected_display.geometry()
+            self.pixels = numpy.full((geometry.height(), geometry.width(), 3), 40, numpy.uint8)
+            self.pixels[-size-24:-24, 96:96+size] = numpy.frombuffer(
+                image.constBits(), numpy.uint8).reshape(size, size, 3)
+
+        def _capture(self, whole=False):
+            if whole:
+                return self.pixels.copy()
+            rect = self.overlay.board_area.translated(-self.selected_display.geometry().topLeft())
+            return self.pixels[rect.y():rect.y()+rect.height(), rect.x():rect.x()+rect.width()].copy()
+
+    configure_vision()
+    settings = QSettings(str(home / 'practice.ini'), QSettings.Format.IniFormat)
+    window = Display(settings=settings, data_dir=home / 'practice')
+    board = chess.Board()
+    try:
+        window.seconds.setValue(.15)
+        window.only_bottom.setChecked(True)
+        window.display(board)
+        window.move(0, 0)
+        window.show()
+        window.display_source.activated.emit(0)
+        wait(lambda: window.last_analyzed_fen == board.fen())
+        child = window.engine_session.engine
+        if (window.engine_choice() != bundled_engine() or child.id.get('name') != 'Stockfish 19'
+                or len(window.overlay.markers) != 3 or window.width() > 440 or window.height() > 260):
+            raise RuntimeError('Automatic opening or bundled engine check failed.')
+        board.push_san('e4')
+        window.display(board)
+        wait(lambda: window.last_analyzed_fen == board.fen())
+        if (window.overlay.moves or not window.overlay.isVisible() or window.overlay.bar.isEmpty()
+                or window.overlay.snapshot.evaluation is None or window.engine_session.engine is not child):
+            raise RuntimeError('Automatic opponent evaluation check failed.')
+        record = window.history.checkpoint(window.tracker.board)
+        _, restored = GameHistory.from_checkpoint(window.history_directory, record)
+        if restored.move_stack != board.move_stack or not window.tracker.checkpoint():
+            raise RuntimeError('Automatic history check failed.')
+    finally:
+        if not window.close():
+            raise RuntimeError('Automatic window did not shut down.')
+    if child.returncode.result(timeout=3) != 0:
+        raise RuntimeError('Automatic engine shutdown failed.')
+    return 'opening-e4-both-turns'
+
+
 def self_test():
     """Use only private temp data, software rendering and the included recording."""
     import json
@@ -194,6 +259,7 @@ def self_test():
         result['child_exit'] = child.returncode.result(timeout=3)
         if result['child_exit'] != 0:
             raise RuntimeError('Engine shutdown failed.')
+        result['tracking'] = check_tracking(home, wait)
         result['app_local_crt'] = check_loaded_libraries()
         if sys.stdout is not None:
             print(json.dumps(result, sort_keys=True))

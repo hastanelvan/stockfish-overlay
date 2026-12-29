@@ -21,9 +21,9 @@ from recognition import State
 class ScreenWindow(AutoWindow):
     def _capture(self, whole=False):
         if whole:
-            return self.screen.copy()
+            return self.pixels.copy()
         area = self.overlay.board_area
-        return self.screen[area.y():area.y()+area.height(),
+        return self.pixels[area.y():area.y()+area.height(),
                            area.x():area.x()+area.width()].copy()
 
 
@@ -55,8 +55,8 @@ class PracticeFlowTests(unittest.TestCase):
         for token in 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6'.split():
             board.push_san(token)
         geometry = app.primaryScreen().geometry()
-        window.screen = np.full((geometry.height(), geometry.width(), 3), 40, np.uint8)
-        window.screen[60:540, 120:600] = render_svg(board, flipped=True, lastmove=board.peek())
+        window.pixels = np.full((geometry.height(), geometry.width(), 3), 40, np.uint8)
+        window.pixels[60:540, 120:600] = render_svg(board, flipped=True, lastmove=board.peek())
         window.trust_highlights.setChecked(True)
         window.castling.setText('KQkq')
         for run in (1, 2):
@@ -108,7 +108,7 @@ class AutoFlowTests(unittest.TestCase):
         geometry = self.app.primaryScreen().geometry()
         screen = np.full((geometry.height(), geometry.width(), 3), 40, dtype=np.uint8)
         screen[y:y+size, x:x+size] = cv2.resize(image, (size, size))
-        self.window.screen = screen
+        self.window.pixels = screen
 
     def until(self, condition, timeout=15):
         end = time.monotonic() + timeout
@@ -156,7 +156,7 @@ class AutoFlowTests(unittest.TestCase):
         self.assertEqual(window.generation, generation)
         self.assertEqual(window.overlay.moves, arrows)
         self.assertTrue(window.timer.isActive())
-        window.screen[:] = 40
+        window.pixels[:] = 40
         self.until(lambda: not window.board_visible)
         self.assertEqual(window.move_history.toPlainText(), '1. e4')
         self.assertFalse(window.overlay.isVisible())
@@ -183,7 +183,7 @@ class AutoFlowTests(unittest.TestCase):
         # With the arrow filter on, the same Stockfish still evaluates both turns.
         engine = window.engine_session.engine
         self.assertIsNotNone(engine)
-        for move in ('Bb5', 'a6'):
+        for move in ('Bb5', 'a6', 'O-O', 'Nf6'):
             board.push_san(move)
             self.display(render(board), 50, 180, 400)
             self.until(lambda: window.last_analyzed_fen == board.fen())

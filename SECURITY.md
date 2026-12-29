@@ -25,8 +25,8 @@ Older betas and local candidates have no guaranteed support period.
   receives the position and can receive the move history. A third-party
   executable can access other files or the network. Select only a verified
   engine from a location you control. A plain saved practice path is a
-  suggestion for the file picker. Enabling **Start on this display when I
-  reopen the app** authorizes future capture and execution. The automatic
+  suggestion for the file picker. Enabling **Start automatically on this
+  display** authorizes future capture and execution. The automatic
   tracker stores the chosen path, SHA-256 and display identity together using
   [Windows per-user data protection](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata).
   It checks the file on restore and again before process creation. This
@@ -56,6 +56,14 @@ tools process a selected region or display in memory. A display can include
 other windows and notifications. Keep unrelated content off the source.
 The program does not save desktop captures. Custom calibration stores
 derived piece features. Tracking writes local game histories.
+
+**Settings → Diagnostics folder** opens the per-user data directory.
+`tracking.log` records local timestamps, status events, side to move,
+ply count and analysis or visibility flags. It suppresses repeated events
+for ten seconds and retains one previous log at about 64 KiB per file.
+It omits board images, FENs, engine paths and user input. Review these
+files before sharing. The single Windows EXE puts its versioned program
+cache under `%LOCALAPPDATA%\OverlayLab\Portable`, separate from the logs.
 
 On a normal close, automatic practice can store one Windows user-protected
 record in Qt settings (`practice/lastGame`). It includes the position,

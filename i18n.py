@@ -301,6 +301,19 @@ TURKISH = {
     ' s': ' sn',
     'Keep the position you want to analyze visible. Tracking starts there.': 'Analiz etmek istediğin konumu ekranda açık tut. Takip bu konumdan başlar.',
     'Start automatic tracking': 'Otomatik takibi başlat',
+    'Re-detect': 'Yeniden algıla',
+    'Trust last-move highlights': 'Son hamle işaretlerine güven',
+    'Analysis settings': 'Analiz ayarları',
+    'Diagnostics folder': 'Tanılama klasörü',
+    'Could not open the diagnostics folder.': 'Tanılama klasörü açılamadı.',
+    'Start automatically on this display': 'Bu ekranda otomatik başlat',
+    'Use Re-detect to analyze this position. Earlier moves stay in the log.':
+        'Bu konumu incelemek için Yeniden algıla’yı seç. Önceki hamleler kayıtta kalır.',
+    'Checking the current position…': 'Güncel konum kontrol ediliyor…',
+    '{} · Current segment. Previous moves kept separately.': '{} · Yeni bölüm. Önceki hamleler ayrı saklandı.',
+    'Standard opening · White starts with KQkq': 'Standart açılış · Beyaz başlar, rok hakları KQkq',
+    'Recognize the standard start or its first two half-moves. Turn off for a replay of an older position.':
+        'Başlangıç konumunu veya ilk iki yarım hamleyi algılar. Önceki bir konumu incelerken kapat.',
     'New game': 'Yeni oyun',
     'Observed {}. Choose New game if this was the opening.':
         '{} izlendi. Oyun bu hamlelerle başladıysa Yeni oyun seçeneğini kullan.',

@@ -22,6 +22,10 @@ static BOOL regular_entry(const wchar_t *name, BOOL directory) {
     return !!(attrs & FILE_ATTRIBUTE_DIRECTORY) == !!directory;
 }
 
+#ifdef STANDALONE
+#include "portable.c"
+#endif
+
 static int fail(BOOL diagnostic, int code) {
     if (!diagnostic) {
         MessageBoxW(NULL,
@@ -68,20 +72,30 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
     PROCESS_INFORMATION proc = {0};
     HANDLE job;
     DWORD length, status = ERROR_GEN_FAILURE;
+#ifndef STANDALONE
     wchar_t *tail;
+#endif
     BOOL diagnostic = !wcscmp(args, L"--self-test");
     (void)instance;
     (void)previous;
     (void)show;
 
+#ifdef STANDALONE
+    if (!*args) args = L"--tracking";
+    else if (!wcscmp(args, L"--study")) args = L"";
+#endif
     if (*args && !diagnostic && wcscmp(args, L"--manual") && wcscmp(args, L"--tracking")) {
         return ERROR_INVALID_PARAMETER;
     }
+#ifdef STANDALONE
+    if (!prepare_payload()) return fail(diagnostic, ERROR_INVALID_DATA);
+#else
     length = GetModuleFileNameW(NULL, folder, LIMIT);
     if (length == 0 || length >= LIMIT || !(tail = wcsrchr(folder, L'\\'))) {
         return fail(diagnostic, ERROR_BAD_PATHNAME);
     }
     *tail = 0;
+#endif
     if (FAILED(StringCchPrintfW(runtime, LIMIT, L"%s\\runtime", folder)) ||
         FAILED(StringCchPrintfW(python, LIMIT, L"%s\\pythonw.exe", runtime)) ||
         FAILED(StringCchPrintfW(command, LIMIT, L"\"%s\" -I -B -X utf8 -m desktop_start %s", python, args))) {

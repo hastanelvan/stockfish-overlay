@@ -9,7 +9,7 @@ Windows chessboard. Compare up to three Stockfish lines, follow their scores
 and save the position you want to revisit. The study board works without a
 screen capture, an account or a network connection after setup.
 
-**Local review build · 1.0.0-rc.8.** Work on this branch has no published
+**Local review build · 1.0.0-rc.9.** Work on this branch has no published
 1.0.0 release. The [release checklist](docs/development-status.md) separates
 local results from native desktop, clean installation, security and
 distribution checks that remain open. Use the program only for offline
@@ -141,10 +141,11 @@ was refused. These examples do not predict accuracy on another piece set.
 Use only with recorded material or an explicitly authorized local practice
 source. The study window above never needs access to another application.
 
-- **`run_auto.bat`** runs `auto_app.py` from this checkout. Choose a trusted
-  Stockfish executable and select the authorized display in either order.
-  Recognition starts when both are ready. **Start on this display when I
-  reopen the app** also confirms the displayed selection and remembers it
+- The [single Windows EXE](docs/windows.md) opens the compact tracker
+  with Stockfish 19 included. **`run_auto.bat`** runs the same `auto_app.py`
+  from this checkout with a trusted engine you choose. Select the authorized
+  display or press **Start automatic tracking** to accept the shown one.
+  **Start automatically on this display** confirms the selection and remembers it
   with the verified engine. This is optional. A different display setup or
   changed executable can require a fresh selection. The entire selected
   display can enter memory, including other windows. Keep unrelated content
@@ -157,8 +158,19 @@ source. The study window above never needs access to another application.
   the app, select the engine and display if needed, and leave the board
   visible. The app checks the saved log and fresh observations before
   continuing. A different window or an unexplained jump can require a
-  fresh confirmation. When changing games, even in the same tab, choose
-  **New game**. Identical positions can belong to different games.
+  fresh confirmation. For a different game in the same window, choose
+  **Settings → New game**. Identical positions can belong to different games.
+- Leave **Standard opening** checked for a fresh standard game. With a
+  configured source the exact starting layout or a unique first move and
+  reply can establish the opening automatically. Turn this off before
+  scanning an older recording that returns to an opening layout. A saved
+  ongoing game takes priority when the same window is recognized.
+- If a position stops updating, leave the current board visible and use
+  **Re-detect**. It checks fresh frames and restarts analysis. If the
+  tracker cannot verify the intervening moves, it preserves the log and
+  begins a separate section. Supply only the missing information from
+  the recording. **Settings** includes history, diagnostics, engine
+  options and manual correction. A correction opens inline when needed.
 - Keep one visible board fully inside the display. The tracker rechecks its
   location after movement, resizing or obstruction. A mismatch suspends
   suggestions. The legal placement, supported rank numbers and verified
@@ -178,9 +190,8 @@ source. The study window above never needs access to another application.
   The starting layout can recur. If the app asks for rights, enter
   only the rights that remain. For example, use `Qkq` if only White's
   h1 rook has moved, or `-` if neither side retains any castling rights.
-  A piece in the way can prevent castling without losing the right. Select
-  **New game** once to declare a fresh opening. The tracker can catch the
-  first move and reply even if they arrive during startup. With an
+  A piece in the way can prevent castling without losing the right. Let
+  both the king and rook finish moving before checking the score. With an
   unconfirmed starting layout it can follow those moves while waiting
   for rights, but holds analysis and logging until confirmation.
   Enter all corrections before submitting them. If the diagram or the

@@ -31,11 +31,12 @@ EMBED = set(
 )
 MODULES = """
     analysis app auto_app board_layout board_locator board_view board_visibility content_digest desktop engine game_history i18n
-    notation piece_templates positions preferences recognition release_info storage study study_app
+    notation piece_templates positions practice_overlay practice_startup preferences recognition release_info storage study study_app
     study_engine study_files study_import study_style study_widgets study_workspace tracker
 """.split()
 RESOURCES = (
     'assets/overlay.svg',
+    'assets/check.svg',
     'assets/chevron-down.svg',
     'assets/chevron-up.svg',
     'examples/italian-game.pgn',
@@ -96,8 +97,8 @@ NATIVE = {
     'qt': '6ab0685d1aa2c031ea0e513eece0647a8a1a398f035e539461b899334dd6b0f1',
 }
 # The compiled launcher embeds VERSION. Review both pins together on each release.
-RUNTIME_VERSION = '1.0.0-rc.8'
-RUNTIME_SHA256 = 'f02fb7953d4d3999e2d691e22603bb0aee71ccd253df38317dbc2efba4048c13'
+RUNTIME_VERSION = '1.0.0-rc.9'
+RUNTIME_SHA256 = '369a656f48bccfc0c2e36820e125ef20b375c58b79e58de320f594b12eebc6f4'
 
 
 def native(output: Destination, work: Path, component: str):

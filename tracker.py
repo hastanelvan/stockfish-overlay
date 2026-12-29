@@ -214,7 +214,7 @@ class BoardTracker:
         symbols = [p.symbol() if (p := placement.piece_at(self.square_at(i))) else None for i in range(64)]
         samples = self._piece_samples(image, symbols, features)
         if (not learned and self.fresh_game and evidence and placement.board_fen() != chess.STARTING_BOARD_FEN):
-            # New game explicitly established the root, but the first move
+            # Standard opening mode or New game established the root, but the first move
             # may already be visible at the second locator sample. Let the
             # normal two timer votes and trusted marks verify the actual path.
             self._set_position(chess.Board(), None, None, partial=False)
@@ -747,7 +747,7 @@ class BoardTracker:
         return result
 
     def _opening_successor(self, placement):
-        """Only an explicitly declared standard game can supply the missing root."""
+        """Only a configured standard opening can supply the missing root."""
         if placement.occupied.bit_count() != 32 or (placement.occupied ^ self.board.occupied).bit_count() > 4:
             return False
         occupancy = self.expected(placement)
@@ -1104,6 +1104,37 @@ class BoardTracker:
         return False
 
     @classmethod
+    def _castle_preview(cls, before, move, layout, side):
+        """Match only the two castling pieces along an already legal castle."""
+        if not before.is_castling(move):
+            return False
+        king = move.from_square
+        direction = 1 if move.to_square > king else -1
+        rook = king + (3 if direction > 0 else -4)
+        # A renderer can lift either piece, move them in either order or
+        # briefly put the king on the square it crosses. All other squares
+        # must still have their original identities, including the opponent.
+        moving = {
+            before.piece_at(king).symbol(): range(king, move.to_square + direction, direction),
+            before.piece_at(rook).symbol(): range(rook, king, -direction),
+        }
+        route = range(min(king, rook), max(king, rook) + 1)
+        found = {}
+        for i, symbol in enumerate(layout):
+            square = cls._image_square(i, side)
+            if square in route:
+                if symbol is not None:
+                    if symbol in found or square not in moving.get(symbol, ()):
+                        return False
+                    found[symbol] = square
+            else:
+                piece = before.piece_at(square)
+                if symbol != (piece.symbol() if piece else None):
+                    return False
+        positions = tuple(found.get(symbol) for symbol in moving)
+        return positions not in ((king, rook), (move.to_square, king + direction))
+
+    @classmethod
     def _path_step(cls, path, layout):
         for step, position in enumerate(path):
             for side in (False, True):
@@ -1122,6 +1153,12 @@ class BoardTracker:
                         if cls._matches(preview, layout, side):
                             return step, side, preview
             if step + 1 < len(path):
+                following = path[step + 1]
+                for side in (False, True):
+                    if cls._castle_preview(position, following.peek(), layout, side):
+                        # During animation the old marks can still be on
+                        # screen. Neither phase is a vote for the destination.
+                        return step + 1, side, None
                 # A dragged piece may be absent from its square. Treat only
                 # that exact missing source as a preview of the proposed ply.
                 lifted = position.copy(stack=False)
@@ -1173,6 +1210,13 @@ class BoardTracker:
             step, side, visible = match
             if step < reached:
                 return _PATH_CONFLICT
+            if visible is None:
+                previous = path[step - 1]
+                old = self._move_from_marks(cells, previous, side)
+                if old and self._expected_mark(previous, old):
+                    reached = step
+                    continue
+                visible = path[step]
             move = self._move_from_marks(cells, visible, side)
             if move and not self._expected_mark(path[step], move):
                 return _MARK_CONFLICT
@@ -1542,6 +1586,25 @@ class BoardTracker:
         self.streak += 1
         if self.streak < 2:
             return None
+        # Rf8 during ...O-O (or Kd1 during O-O-O) can itself be legal.
+        # Give competing layouts a short settling window. A standalone
+        # move can settle after five ticks unless trusted marks disagree.
+        castle_preview = False
+        if self.board.castling_rights and not self.turn_assumed:
+            sides = (self.black_bottom, not self.black_bottom) if self.auto_orientation else (self.black_bottom,)
+            for castle in self.board.generate_castling_moves():
+                for side in sides:
+                    if not self._castle_preview(self.board, castle, symbols, side):
+                        continue
+                    castle_preview = True
+                    if self.streak < 5:
+                        return None
+                    if marks:
+                        cells = {self._image_square(i, side) for i in marks}
+                        prior = self._move_from_marks(marks, self.board, side)
+                        if (cells == {castle.from_square, castle.to_square}
+                                or prior and self._expected_mark(self.board, prior)):
+                            return None
         # Retry with fresh visual evidence while occupancy stays unchanged.
         # A failed animation frame must never permanently lock this position.
         if self.streak > 2 and self.streak % 3 != 2:
@@ -1585,6 +1648,10 @@ class BoardTracker:
         finally:
             self.black_bottom = original
         if not ranked:
+            if castle_preview:
+                # Even a stalled king-only image is not a usable new
+                # position for Re-detect. Wait for the rook to arrive.
+                return None
             self._interrupted = True
             if self._possible_rewind or self._earlier_layout(symbols, orientations):
                 return self._confirm_rewind(image)

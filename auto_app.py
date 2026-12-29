@@ -9,12 +9,13 @@ import ctypes
 import sys
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import chess
 import numpy as np
 from PySide6.QtCore import QRect, QSettings, QSignalBlocker, QStandardPaths, Qt, QTimer, QUrl, Slot
-from PySide6.QtGui import QDesktopServices, QImage
+from PySide6.QtGui import QDesktopServices, QIcon, QImage
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -86,7 +88,7 @@ class PausedGame:
     window: int | None
     tracker: BoardTracker
     history: GameHistory
-    conflict: str | None
+    recover: bool
     identity: list[int] | None
 
 
@@ -98,10 +100,10 @@ class Reconnecting:
 
 
 class AutoWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, *, settings=None, data_dir=None):
         prepare_fonts()
         super().__init__()
-        self.settings = QSettings('OverlayLab', 'StockfishOverlay')
+        self.settings = QSettings('OverlayLab', 'StockfishOverlay') if settings is None else settings
         self.language = InterfaceLanguage(self.settings)
         self.language.bind(self.setWindowTitle, 'Stockfish Overlay — Automatic Training')
         self.overlay = PracticeOverlay()
@@ -122,6 +124,10 @@ class AutoWindow(QMainWindow):
         self.retry_answers = None
         self.retry_question = None
         self.correction_blocked = None
+        self.reacquiring = False
+        self.recovery_needed = False
+        self.segment_target = None
+        self.diagnostic_times = {}
         self.opening_rights_pending = False
         self.board_visible = False
         self.region = None
@@ -135,6 +141,7 @@ class AutoWindow(QMainWindow):
         self.tracker = None
         self.paused_game = None
         self.fresh_game = False
+        self.configured_opening = False
         self.deliberately_paused = False
         self.initial_bottom = None
         self.history = GameHistory()
@@ -158,43 +165,46 @@ class AutoWindow(QMainWindow):
         self.timer.timeout.connect(self.tick)
         self.timer.setInterval(100)
 
-        data_dir = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)
-        self.profile_path = Path(data_dir) / 'OverlayLab' / 'StockfishOverlay' / 'piece-theme.npz'
-        self.setMinimumWidth(580)
-        self.resize(640, 870)
+        if data_dir is None:
+            root = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)
+            data_dir = Path(root) / 'OverlayLab' / 'StockfishOverlay'
+        self.profile_path = Path(data_dir) / 'piece-theme.npz'
+        self.setMinimumWidth(352)
+        self.setWindowIcon(QIcon(str(Path(__file__).with_name('assets') / 'overlay.svg')))
         self.setStyleSheet("""
             QMainWindow, QScrollArea, QWidget#canvas { background: #0e131c; color: #dbe4f0; }
             QWidget { font-family: 'Segoe UI'; font-size: 13px; color: #dbe4f0; }
-            QLabel#title { font-size: 23px; font-weight: 700; color: #f4f8ff; }
+            QLabel#title { font-size: 17px; font-weight: 600; color: #f4f8ff; }
+            QLabel#state { font-weight: 600; color: #83e3bc; }
             QLabel#muted { color: #acbbcf; }
-            QFrame#card { background: #171f2c; border: 1px solid #28354a; border-radius: 14px; }
+            QFrame#card { background: #171f2c; border: 1px solid #28354a; border-radius: 9px; }
             QFrame#card QLabel { background: transparent; border: none; }
             QLabel#section { font-size: 15px; font-weight: 600; color: #f4f8ff; }
             QLineEdit, QComboBox, QDoubleSpinBox { background: #101824; border: 1px solid #34435b;
-                border-radius: 7px; padding: 10px; selection-background-color: #286b50; }
+                border-radius: 6px; padding: 6px; selection-background-color: #286b50; }
             QLineEdit:focus, QComboBox:focus, QDoubleSpinBox:focus { border-color: #78dca7; }
             QPushButton { background: #26344a; border: 1px solid #34435b; border-radius: 8px;
-                padding: 11px 14px; font-weight: 600; }
-            QPushButton:hover { background: #33465f; }
+                padding: 7px 10px; font-weight: 600; }
+            QPushButton:hover, QPushButton:checked { background: #33465f; }
             QPushButton#primary:enabled { background: #78dca7; color: #10271d; border: none; }
             QPushButton#primary:hover { background: #98ebbf; }
             QPushButton:disabled { background: #1b2533; color: #56677e; border-color: #28354a; }
-            QCheckBox { spacing: 9px; padding: 4px 0; }
+            QCheckBox { spacing: 7px; padding: 2px 0; }
             QCheckBox::indicator { width: 17px; height: 17px; border: 1px solid #53647d; border-radius: 4px; background: #101824; }
-            QCheckBox::indicator:checked { background: #78dca7; border-color: #78dca7; }
+            QCheckBox::indicator:checked { background: #78dca7; border-color: #78dca7; image: url("CHECK_ICON"); }
             QGroupBox { border: 1px solid #28354a; border-radius: 10px; margin-top: 14px; padding-top: 16px; }
             QGroupBox::title { subcontrol-origin: margin; left: 14px; padding: 0 7px; }
             QScrollArea { border: none; }
             QScrollBar:vertical { background: #101824; width: 8px; }
             QScrollBar::handle:vertical { background: #34435b; border-radius: 4px; min-height: 24px; }
-        """)
+        """.replace('CHECK_ICON', (Path(__file__).parent / 'assets/check.svg').as_posix()))
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         w = QWidget()
         w.setObjectName('canvas')
         lay = QVBoxLayout(w)
-        lay.setContentsMargins(18, 12, 18, 18)
-        lay.setSpacing(12)
+        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setSpacing(8)
 
         def label(text, name='muted', wrap=True):
             item = self.language.widget(QLabel, text)
@@ -202,23 +212,32 @@ class AutoWindow(QMainWindow):
             item.setWordWrap(wrap)
             return item
 
-        def card(title):
+        def card(title=None):
             frame = QFrame()
             frame.setObjectName('card')
             layout = QVBoxLayout(frame)
-            layout.setContentsMargins(16, 12, 16, 14)
-            layout.setSpacing(8)
-            layout.addWidget(label(title, 'section'))
+            layout.setContentsMargins(11, 9, 11, 9)
+            layout.setSpacing(6)
+            if title:
+                layout.addWidget(label(title, 'section'))
             lay.addWidget(frame)
             return layout
 
         header = QHBoxLayout()
+        icon = QLabel()
+        icon.setPixmap(self.windowIcon().pixmap(28))
+        header.addWidget(icon)
         header.addWidget(label('Stockfish Overlay', 'title'), 1)
+        self.settings_button = self.language.widget(QPushButton, 'Settings')
+        self.settings_button.setCheckable(True)
+        header.addWidget(self.settings_button)
         header.addWidget(self.language.toggle_button)
         lay.addLayout(header)
-        engine_card = card('01  Engine and tracking')
+        engine_card = card()
+        self.source_card = engine_card.parentWidget()
         # A plain settings path is only a file picker suggestion.
         self.bundled = bundled_engine()
+        self.engine_picked = self.bundled is not None
         self.engine = QLineEdit(str(self.bundled.path) if self.bundled else '')
         self.language.bind(self.engine.setPlaceholderText, 'Choose the Stockfish executable…')
         self.browse = self.language.widget(QPushButton, 'Choose file')
@@ -228,27 +247,32 @@ class AutoWindow(QMainWindow):
         row.addWidget(self.browse)
         engine_card.addLayout(row)
         self.display_source = QComboBox()
+        self.display_source.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.language.bind(self.display_source.setAccessibleName, 'Authorized practice display')
         self.display_source.activated.connect(self.display_selected)
         QApplication.instance().screenAdded.connect(self.refresh_displays)
         QApplication.instance().screenRemoved.connect(self.refresh_displays)
         engine_card.addWidget(label('Choose a display only for offline or explicitly permitted practice.'))
         engine_card.addWidget(self.display_source)
+        self.standard_start = self.language.widget(QCheckBox, 'Standard opening · White starts with KQkq')
+        self.standard_start.setChecked(self.settings.value('practice/standardStart', True, type=bool))
+        self.standard_start.toggled.connect(lambda checked: self.settings.setValue('practice/standardStart', checked))
+        self.language.bind(self.standard_start.setToolTip,
+                           'Recognize the standard start or its first two half-moves. Turn off for a replay of an older position.')
+        engine_card.addWidget(self.standard_start)
         self.evaluation_bar = self.language.widget(QCheckBox, 'Evaluation bar')
         self.evaluation_bar.setChecked(self.settings.value('practice/evaluationBar', True, type=bool))
         self.evaluation_bar.toggled.connect(self.toggle_bar)
-        display_options = QHBoxLayout()
-        display_options.addWidget(self.evaluation_bar)
-        self.reopen = self.language.widget(QCheckBox, 'Start on this display when I reopen the app')
+        self.reopen = self.language.widget(QCheckBox, 'Start automatically on this display')
         self.language.bind(self.reopen.setToolTip,
                            'Remember this engine and display. Pause prevents automatic scanning on the next launch.')
         self.reopen.toggled.connect(self.startup_changed)
-        display_options.addWidget(self.reopen)
-        engine_card.addLayout(display_options)
+        engine_card.addWidget(self.reopen)
         self.startup_warning = label('Choose the trusted engine and display again to enable automatic startup.')
         self.startup_warning.hide()
         engine_card.addWidget(self.startup_warning)
         options = QFormLayout()
+        options.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.strength = StrengthChooser(self.language)
         saved_elo = self.settings.value('elo', 0, type=int)
         if saved_elo and self.strength.findData(saved_elo) >= 0:
@@ -267,11 +291,7 @@ class AutoWindow(QMainWindow):
         self.black_bottom.toggled.connect(self.set_orientation)
         self.only_bottom = self.language.widget(QCheckBox, 'Show suggestions only on my turn')
         self.only_bottom.toggled.connect(self.sync_arrow_turn)
-        orientation_controls = QHBoxLayout()
-        orientation_controls.addWidget(self.auto_orientation)
-        orientation_controls.addWidget(self.black_bottom)
-        engine_card.addLayout(orientation_controls)
-        self.trust_highlights = self.language.widget(QCheckBox, 'Use this source’s last-move highlights for turn and en passant')
+        self.trust_highlights = self.language.widget(QCheckBox, 'Trust last-move highlights')
         self.language.bind(self.trust_highlights.setToolTip,
                            'Enable only for reliable last-move marks. Drawings or stale highlights can suggest the wrong turn.')
         self.seconds = QDoubleSpinBox()
@@ -280,7 +300,7 @@ class AutoWindow(QMainWindow):
         self.seconds.setSingleStep(.05)
         self.seconds.valueChanged.connect(self.search_changed)
         self.engine.textChanged.connect(self.search_changed)
-        self.engine.textEdited.connect(self.forget_engine)
+        self.engine.textEdited.connect(self.engine_edited)
         self.engine.returnPressed.connect(self.start_if_configured)
         self.language.bind(self.seconds.setSuffix, ' s')
         options.addRow(self.language.widget(QLabel, 'Analysis time per move'), self.seconds)
@@ -288,34 +308,40 @@ class AutoWindow(QMainWindow):
         self.start_button.setObjectName('primary')
         self.start_button.clicked.connect(self.start_tracking)
         self.stop_button = self.language.widget(QPushButton, 'Pause')
+        self.stop_button.setObjectName('primary')
         self.stop_button.clicked.connect(self.stop_tracking)
         self.stop_button.setEnabled(False)
+        self.redetect_button = self.language.widget(QPushButton, 'Re-detect')
+        self.redetect_button.setEnabled(False)
+        self.redetect_button.clicked.connect(self.redetect)
         actions = QHBoxLayout()
         actions.addWidget(self.start_button, 1)
-        actions.addWidget(self.stop_button)
+        actions.addWidget(self.stop_button, 1)
+        actions.addWidget(self.redetect_button)
         self.new_game_button = self.language.widget(QPushButton, 'New game')
         self.language.bind(self.new_game_button.setToolTip, 'Start a separate game and keep the previous move log.')
         self.new_game_button.clicked.connect(self.new_game)
-        actions.addWidget(self.new_game_button)
-        engine_card.addLayout(actions)
-
-        live_card = card('02  Live status')
+        live_card = card()
         legend = label(Message(
             '<span style="color:#27ca78">● 1</span> &nbsp; <span style="color:#ff982c">● 2</span>'
             ' &nbsp; <span style="color:#f4535f">● 3</span> &nbsp; {}',
             'Rank for the player to move. Scores favor White (+) or Black (−).'))
         self.language.bind(legend.setToolTip,
                            '+M3 means White can mate in three moves. −M3 favors Black. The bar shows advantage, not odds.')
-        live_card.addWidget(legend)
-        self.state_label = label(self.state.value)
-        live_card.addWidget(self.state_label)
+        summary = QHBoxLayout()
+        self.state_label = label(self.state.value, 'state')
+        summary.addWidget(self.state_label)
         self.turn_label = label('')
-        live_card.addWidget(self.turn_label)
+        self.turn_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        summary.addWidget(self.turn_label, 1)
+        live_card.addLayout(summary)
         self.status = self.language.widget(QLabel, 'Ready. Open a board and start automatic tracking.')
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
-        self.status.setMinimumHeight(36)
         live_card.addWidget(self.status)
+        self.recovery_hint = label('Use Re-detect to analyze this position. Earlier moves stay in the log.')
+        self.recovery_hint.hide()
+        live_card.addWidget(self.recovery_hint)
         self.capture_warning = label('Windows could not exclude arrows from capture. Suggestions are shown as text.')
         self.capture_warning.hide()
         live_card.addWidget(self.capture_warning)
@@ -337,23 +363,14 @@ class AutoWindow(QMainWindow):
         self.reference_needed.clicked.connect(self.choose_reference)
         self.reference_needed.hide()
         live_card.addWidget(self.reference_needed)
-        correction_index = live_card.count()
-        history_header = QHBoxLayout()
-        history_header.addWidget(label('Game history', 'section'), 1)
-        open_folder = self.language.widget(QPushButton, 'Open history folder')
-        open_folder.clicked.connect(self.open_history_folder)
-        history_header.addWidget(open_folder)
-        live_card.addLayout(history_header)
-        self.move_history = QPlainTextEdit()
-        self.move_history.setReadOnly(True)
-        self.move_history.setMaximumHeight(120)
-        self.move_history.setStyleSheet('background: #101824;')
-        self.language.bind(self.move_history.setPlaceholderText, 'No confirmed moves yet.')
-        live_card.addWidget(self.move_history)
         self.history_error = label('')
         self.history_error.hide()
         live_card.addWidget(self.history_error)
-        live_card.addWidget(label('Arrows disappear when the board is hidden. If the image is unclear, tracking keeps the last confirmed position and retries.'))
+        lay.addLayout(actions)
+        secondary = QHBoxLayout()
+        secondary.addWidget(self.evaluation_bar, 1)
+        secondary.addWidget(self.new_game_button)
+        lay.addLayout(secondary)
 
         recovery = QGroupBox()
         self.recovery_panel = recovery
@@ -361,9 +378,11 @@ class AutoWindow(QMainWindow):
         recovery.setCheckable(True)
         recovery.setChecked(False)
         recovery_layout = QVBoxLayout(recovery)
+        recovery_layout.setContentsMargins(8, 8, 8, 8)
         body = QWidget()
         recovery_layout.addWidget(body)
         body_layout = QVBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
         body_layout.addLayout(sides)
         self.fields = QWidget()
         fields_layout = QVBoxLayout(self.fields)
@@ -380,6 +399,7 @@ class AutoWindow(QMainWindow):
         self.language.bind(self.en_passant.setAccessibleName, 'En passant target')
         self.language.bind(self.en_passant.setToolTip, 'Enter the square the pawn passed over, or - for none.')
         self.correction_form = form = QFormLayout()
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         form.addRow(self.language.widget(QLabel, 'Side to move'), self.resync_turn)
         form.addRow(self.language.widget(QLabel, 'Remaining castling rights'), self.castling)
         form.addRow(self.language.widget(QLabel, 'En passant target'), self.en_passant)
@@ -394,20 +414,79 @@ class AutoWindow(QMainWindow):
         fields_layout.addWidget(self.resync_button)
         recovery.toggled.connect(body.setVisible)
         body.hide()
-        live_card.insertWidget(correction_index, recovery)
-        settings_card = card('03  Analysis settings')
+        lay.addWidget(recovery)
+        settings_card = card('Analysis settings')
+        self.advanced_card = settings_card.parentWidget()
         settings_card.addLayout(options)
         settings_card.addWidget(self.only_bottom)
+        settings_card.addWidget(self.auto_orientation)
+        settings_card.addWidget(self.black_bottom)
         settings_card.addWidget(self.trust_highlights)
+        settings_card.addWidget(legend)
         import_theme = self.language.widget(QPushButton, 'Choose a piece theme image…')
         import_theme.clicked.connect(self.choose_reference)
         settings_card.addWidget(import_theme)
         settings_card.addWidget(label('If pieces are not recognized, choose a separate image of this theme in the starting position. Your game can stay open.'))
+        settings_card.addWidget(label('Game history', 'section'))
+        self.move_history = QPlainTextEdit()
+        self.move_history.setReadOnly(True)
+        self.move_history.setFixedHeight(80)
+        self.move_history.setStyleSheet('background: #101824;')
+        self.language.bind(self.move_history.setPlaceholderText, 'No confirmed moves yet.')
+        settings_card.addWidget(self.move_history)
+        folders = QHBoxLayout()
+        open_folder = self.language.widget(QPushButton, 'Open history folder')
+        open_folder.clicked.connect(self.open_history_folder)
+        folders.addWidget(open_folder)
+        diagnostics = self.language.widget(QPushButton, 'Diagnostics folder')
+        diagnostics.clicked.connect(self.open_diagnostics)
+        folders.addWidget(diagnostics)
+        settings_card.addLayout(folders)
         lay.addStretch()
         scroll.setWidget(w)
         self.setCentralWidget(scroll)
+        self.settings_button.toggled.connect(self.sync_controls)
+        recovery.toggled.connect(self.sync_controls)
         self.refresh_displays()
         self.restore_configuration()
+        self.sync_controls()
+
+    def sync_controls(self):
+        """Only deliberate settings, setup and correction transitions resize the controls."""
+        advanced = self.settings_button.isChecked()
+        correcting = self.recovery_panel.isChecked()
+        setup = not self.running and not self.paused_game
+        self.source_card.setVisible(advanced or setup)
+        self.engine.setVisible(advanced or not self.bundled)
+        self.browse.setVisible(advanced or not self.bundled)
+        self.start_button.setVisible(not self.running)
+        self.stop_button.setVisible(self.running)
+        self.state_label.setVisible(self.running)
+        self.turn_label.setVisible(self.running)
+        self.redetect_button.setVisible(self.running)
+        self.new_game_button.setVisible(advanced or correcting)
+        self.recovery_panel.setVisible(advanced or correcting)
+        self.advanced_card.setVisible(advanced)
+        height = 344 if self.bundled else 380
+        if advanced:
+            height = 582
+        elif correcting:
+            height = 478
+        elif not setup:
+            height = 216
+        fit_window(self, 416, height)
+        if not advanced and not correcting:
+            self.centralWidget().verticalScrollBar().setValue(0)
+
+    def open_diagnostics(self):
+        folder = self.profile_path.parent
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            if QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder))):
+                return
+        except OSError:
+            pass
+        self.language.bind(self.status.setText, 'Could not open the diagnostics folder.')
 
     def restore_configuration(self):
         token = self.settings.value('practice/startup')
@@ -429,7 +508,8 @@ class AutoWindow(QMainWindow):
         else:
             QTimer.singleShot(0, self.start_if_configured)
 
-    def forget_engine(self):
+    def engine_edited(self):
+        self.engine_picked = True
         self.saved_engine = None
         self.settings.remove('practice/startup')
 
@@ -473,6 +553,8 @@ class AutoWindow(QMainWindow):
 
     def set_state(self, state, *, needs_reference=False, needs_orientation=False):
         # Showing an already visible button preserves focus across repeated scans.
+        self.recovery_hint.setVisible(self.running and self.recovery_needed and not self.correction_blocked
+                                      and state in (State.AMBIGUOUS, State.CONFIRM))
         self.reference_needed.setVisible(needs_reference)
         opening = needs_orientation and self.white_below.isHidden()
         self.white_below.setVisible(needs_orientation)
@@ -483,6 +565,32 @@ class AutoWindow(QMainWindow):
         if self.state != state:
             self.state = state
             self.language.bind(self.state_label.setText, state.value)
+            if self.running and state != State.VALIDATING:
+                self.diagnose(state.name)
+
+    def diagnose(self, event):
+        """Only fixed event names and counters. Never log images, paths, FENs or submitted text."""
+        now = time.monotonic()
+        if now - self.diagnostic_times.get(event, -60) < 10:
+            return
+        self.diagnostic_times[event] = now
+        board = self.tracker.board if self.tracker else None
+        turn = '-' if board is None or self.tracker.turn_assumed else 'w' if board.turn else 'b'
+        line = (f'{datetime.now():%Y-%m-%d %H:%M:%S} {event} generation={self.generation} '
+                f'visible={int(self.board_visible)} verified={int(self.last_capture_ok)} '
+                f'ply={len(board.move_stack) if board is not None else "-"} turn={turn} '
+                f'pending={int(self.pending_analysis)} overlay={int(self.overlay.isVisible())}\n')
+        path = self.profile_path.with_name('tracking.log')
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.is_symlink():
+                return
+            if path.exists() and path.stat().st_size >= 65536:
+                path.replace(path.with_suffix('.previous.log'))
+            with path.open('a', encoding='utf-8') as log:
+                log.write(line)
+        except OSError:
+            pass  # Diagnostics must never prevent recovery or shutdown.
 
     def refresh_displays(self):
         screens = QApplication.screens()
@@ -556,7 +664,8 @@ class AutoWindow(QMainWindow):
         side = 'White' if board.turn else 'Black'
         label = ('Side to move unknown.' if self.tracker.turn_assumed else Message('Side to move: {}{}', side, ''))
         if self.tracker.partial_state:
-            label = Message('{} · Earlier moves and clocks are unknown.', label)
+            label = Message(('{} · Current segment. Previous moves kept separately.' if self.history.text
+                             and not board.move_stack else '{} · Earlier moves and clocks are unknown.'), label)
         self.language.bind(self.turn_label.setText, label)
         if self.tracker.auto_orientation:
             with QSignalBlocker(self.black_bottom):
@@ -687,6 +796,7 @@ class AutoWindow(QMainWindow):
 
     def block_correction(self, message):
         self.fresh_game = False
+        self.configured_opening = False
         self.initial_bottom = None
         self.history.end_section()
         if self.tracker:
@@ -700,6 +810,8 @@ class AutoWindow(QMainWindow):
         self.clear_corrections()
         self.resync_retry = False
         self.correction_blocked = message
+        self.recovery_needed = True
+        self.diagnose('CORRECTION_BLOCKED')
         self.show_correction_panel()
         self.last_capture_ok = False
         self.invalidate_analysis()
@@ -763,7 +875,8 @@ class AutoWindow(QMainWindow):
             candidate = BoardTracker(image, black_bottom=orientation, turn=turn, castling=rights, en_passant=ep,
                                      profile_path=self.profile_path, remember_theme=False,
                                      trust_highlights=self.trust_highlights.isChecked(), require_metadata=True,
-                                     fresh_game=self.fresh_game and not self.opening_rights_pending)
+                                     fresh_game=(self.fresh_game or self.configured_opening)
+                                     and not self.opening_rights_pending)
             if candidate.learned_start:
                 # Symmetric exchanges can have exactly the opening occupancy.
                 # Never let these guesses replace a game or calibrate a later read.
@@ -785,6 +898,7 @@ class AutoWindow(QMainWindow):
                 raise CastlingConfirmation()
             candidate.auto_orientation = self.auto_orientation.isChecked()
             self.fresh_game = False
+            self.configured_opening = False
             self.tracker = candidate
             self.opening_rights_pending = False
         self.initial_bottom = None
@@ -812,6 +926,8 @@ class AutoWindow(QMainWindow):
 
     def resync_position(self):
         if self.running:
+            self.reacquiring = False
+            self.segment_target = None
             self.retry_question = None
             self.correction_blocked = None
             self.resync_retry = True
@@ -878,7 +994,7 @@ class AutoWindow(QMainWindow):
         path, _ = QFileDialog.getOpenFileName(self, self.language.text('Select a trusted Stockfish executable'),
                                               initial, self.language.text('Windows executables (*.exe)'))
         if path:
-            self.forget_engine()
+            self.engine_edited()
             self.engine.setText(path)
             self.settings.setValue('engine', path)
             QTimer.singleShot(0, self.start_if_configured)
@@ -992,6 +1108,7 @@ class AutoWindow(QMainWindow):
                     self.overlay.hide()
                     self.bar_warning.hide()
                     self.capture_warning.show()
+                    self.diagnose('TEXT_ONLY')
         if whole:
             pix = screen.grabWindow(0)
         else:
@@ -1070,6 +1187,7 @@ class AutoWindow(QMainWindow):
         self._interrupt_observation()
 
     def _interrupt_observation(self):
+        self.segment_target = None
         if self.tracker:
             self.tracker.interrupt()
         if self.reconnecting:
@@ -1192,6 +1310,12 @@ class AutoWindow(QMainWindow):
             self.paused_game = None
             self.history = GameHistory()
             self.move_history.clear()
+            # A configured source declares standard-start semantics once.
+            # A resumption, unknown diagram, correction or previous game
+            # must never acquire fresh rights from a mere repeat of pixels.
+            self.configured_opening = ((self.display_confirmed or self.engine_picked)
+                                       and self.standard_start.isChecked() and self.initial_bottom is None
+                                       and self.correction_values() == (None, None, None))
         self.recovery_panel.setEnabled(not resume)
         if not self.history.unsaved:
             self.history_error.hide()
@@ -1207,10 +1331,13 @@ class AutoWindow(QMainWindow):
         self.start_button.setEnabled(False)
         self.language.bind(self.start_button.setText, 'Tracking')
         self.stop_button.setEnabled(True)
+        self.redetect_button.setEnabled(True)
         self.engine.setEnabled(False)
         self.browse.setEnabled(False)
         self.display_source.setEnabled(False)
+        self.standard_start.setEnabled(False)
         self.trust_highlights.setEnabled(False)
+        self.sync_controls()
         self.set_state(State.SEARCHING)
         self.language.bind(self.status.setText, 'Searching the screen for a board.')
         self.timer.start()
@@ -1225,10 +1352,10 @@ class AutoWindow(QMainWindow):
         self.history = saved.history
         self.tracker.trust_highlights = self.trust_highlights.isChecked()
         self.tracker.set_orientation(self.black_bottom.isChecked(), automatic=self.auto_orientation.isChecked())
-        self.correction_blocked = saved.conflict
+        # The tracker still owns every continuity veto. Never restore a UI
+        # latch that prevents us from comparing the freshly captured board.
+        self.reacquiring = self.reacquiring or saved.recover
         self._prompt_missing_fields()
-        if saved.conflict:
-            self.show_correction_panel()
         self.update_position_labels()
         self.revalidating = 2
         self.invalidate_analysis()
@@ -1252,6 +1379,10 @@ class AutoWindow(QMainWindow):
             return
         self.reconnecting = Reconnecting(*saved)
         candidate = self.reconnecting.tracker
+        # An ongoing verified session always takes priority. An incompatible
+        # position in the same game cannot silently become a fresh opening.
+        if game_outcome(candidate.board) is None:
+            self.configured_opening = False
         candidate.trust_highlights |= self.trust_highlights.isChecked()
         if not self.auto_orientation.isChecked():
             candidate.set_orientation(self.black_bottom.isChecked())
@@ -1287,6 +1418,7 @@ class AutoWindow(QMainWindow):
         if candidate.votes < 2 and not (flipped or seen):
             return False
         self.tracker, self.history = tracker, candidate.history
+        self.configured_opening = False
         self._forget_game()
         self.recovery_panel.setEnabled(True)
         self.trust_highlights.setChecked(tracker.trust_highlights)
@@ -1295,6 +1427,44 @@ class AutoWindow(QMainWindow):
         self.revalidating = 0
         self.invalidate_analysis()
         return True
+
+    def redetect(self):
+        """Refresh acquisition without granting new-game rights or discarding the log."""
+        if not self.running:
+            return
+        if self.tracker and self.resync_retry:
+            self.history.resume(self.tracker.board)
+        self.clear_corrections()
+        self.correction_blocked = self.initial_bottom = None
+        self.resync_retry = False
+        self.reacquiring = True
+        self.recovery_panel.setChecked(False)
+        self.locator_generation += 1
+        self.locator = BoardLocator()
+        self.region = None
+        self.last_detection = 0.
+        self.last_tick = time.monotonic()
+        self.suspend_tracking()
+        if self.retiring_session and not self.retire_engine():
+            return
+        self.set_state(State.RECOVERING)
+        self.language.bind(self.status.setText, 'Checking the current position…')
+        self.diagnose('REDETECT')
+        self.begin_detection()
+
+    def _recover_segment(self, image):
+        """Use the correction path after a stable, irreconcilable observation."""
+        self.reacquiring = self.recovery_needed = False
+        self.segment_target = self.verified_board = None
+        self.clear_corrections()
+        self.history.pause()
+        self.resync_retry = True
+        self.retry_answers = self.correction_values()
+        self.last_capture_ok = False
+        self.revalidating = 2
+        self.invalidate_analysis()
+        self.diagnose('CURRENT_POSITION')
+        self.try_reread(image)
 
     def new_game(self):
         if not self.finish_history():
@@ -1313,6 +1483,7 @@ class AutoWindow(QMainWindow):
         if restart:
             self.start_tracking()
         else:
+            self.sync_controls()
             self.retire_engine()
 
     def stop_tracking(self):
@@ -1326,18 +1497,22 @@ class AutoWindow(QMainWindow):
         """Stop accepting work even when shutdown needs another attempt."""
         self.timer.stop()
         if self.running and self.tracker is not None:
-            verified = self.verified_board is self.tracker.board and not self.resync_retry and not self.correction_blocked
+            recover = bool(self.recovery_needed or self.reacquiring or self.correction_blocked)
+            verified = self.verified_board is self.tracker.board and not self.resync_retry and not recover
             self.tracker.interrupt()
             if self.resync_retry:
                 self.history.resume(self.tracker.board)
             self.paused_game = PausedGame(self.selected_display, self.board_window, self.tracker,
-                                          self.history, self.correction_blocked, self.board_identity if verified else None)
+                                          self.history, recover, self.board_identity if verified else None)
+        self.reacquiring = self.recovery_needed = False
+        self.segment_target = None
         self.reconnecting = None
         self.verified_board = None
         self.board_identity = None
         self.board_window = None
         self.initial_bottom = None
         self.fresh_game = False
+        self.configured_opening = False
         if self.running or self.corrections_pending or self.resync_retry:
             self.clear_corrections()
         self.locator = BoardLocator()
@@ -1363,13 +1538,16 @@ class AutoWindow(QMainWindow):
         self.engine.setEnabled(True)
         self.browse.setEnabled(True)
         self.display_source.setEnabled(True)
+        self.standard_start.setEnabled(True)
         self.trust_highlights.setEnabled(True)
         self.start_button.setEnabled(True)
         self.language.bind(self.start_button.setText, 'Resume' if self.paused_game else 'Start automatic tracking')
         self.stop_button.setEnabled(False)
+        self.redetect_button.setEnabled(False)
         self.pending_analysis = False
         self.last_analyzed_fen = None
         self.set_state(State.PAUSED)
+        self.sync_controls()
         self.language.bind(self.status.setText, 'Analysis paused.')
 
     def retire_engine(self):
@@ -1456,6 +1634,18 @@ class AutoWindow(QMainWindow):
                 return
         elif preview and (self.expire_capture_gap() or tracker.last_position_matches):
             return
+        if self.reacquiring and not preview and self.segment_target is not None:
+            # A cached rejection is not a fresh vote. Recheck the visible
+            # target and require two further timer frames after any reread.
+            if not tracker.last_position_matches and tracker.correction_key(image) == self.segment_target:
+                self._recover_segment(image)
+                return
+            self.segment_target = None
+        if seen is not None and not seen.moves and (seen.needs_confirmation or tracker.last_candidate is not None):
+            self.recovery_needed = True
+            self.diagnose('CONTINUITY_VETO' if seen.needs_confirmation else 'NO_UNIQUE_PATH')
+            if self.reacquiring:
+                self.segment_target = tracker.correction_key(image)
         if self.tracker.black_bottom != previous_orientation:
             # Tracker confirmed the rotated mapping on two frames.
             self.revalidating = 0
@@ -1511,6 +1701,8 @@ class AutoWindow(QMainWindow):
                 self.last_capture_ok = False
                 return
             uncertain = self.tracker.turn_assumed or self.tracker.ep_options or self.tracker.castling_options
+            self.reacquiring = self.recovery_needed = False
+            self.segment_target = None
             self.set_state(State.CONFIRM if uncertain else State.READY)
             if not uncertain:
                 self.verified_board = self.tracker.board
@@ -1534,6 +1726,8 @@ class AutoWindow(QMainWindow):
             return
         board = self.tracker.board
         if self.tracker.turn_assumed or self.tracker.ep_options or self.tracker.castling_options:
+            if not self.corrections_pending:
+                self._prompt_missing_fields()
             self.set_state(State.CONFIRM)
             self.pending_analysis = False
             self.overlay.set_snapshot(None)
@@ -1584,6 +1778,7 @@ class AutoWindow(QMainWindow):
         self.overlay.set_snapshot(None, pending=True)
         self._sync_overlay()
         self.language.bind(self.status.setText, 'Stockfish is analyzing…')
+        self.diagnose('SEARCH_REQUESTED')
         self.worker.start()
 
     def current_worker(self):
@@ -1607,6 +1802,7 @@ class AutoWindow(QMainWindow):
         self.invalidate_analysis()
         self.pending_analysis = False
         self.retry_engine.show()
+        self.diagnose('ENGINE_ERROR')
         self.language.bind(self.status.setText, Message('Engine error: {}', error))
 
     @Slot(object)
@@ -1614,6 +1810,8 @@ class AutoWindow(QMainWindow):
         if (not self.current_worker() or not self.board_visible or not self.last_capture_ok
                 or not self.tracker or snapshot.fen != self.worker.position.fen()
                 or self.tracker.board.fen() != snapshot.fen):
+            if self.running:
+                self.diagnose('STALE_RESULT')
             return  # Stale engine result from an earlier position.
         if self._engine_monitor.has_exited():
             self._show_engine_error('The engine closed unexpectedly.')
@@ -1623,6 +1821,7 @@ class AutoWindow(QMainWindow):
             return
         self.last_analyzed_fen = snapshot.fen
         self._present_result(snapshot)
+        self.diagnose('RESULT_PRESENTED')
 
     def _present_result(self, snapshot):
         candidates = self.show_candidates()

@@ -1,5 +1,22 @@
 # Current engineering checkpoint
 
+**29 December 2026 · Compact automatic tracker · rc.9 build input**
+
+At `554a33c` the owner confirmed stable arrows and Windows behavior,
+two-turn evaluation, pause and same-session reopen. The original failure
+frames are unavailable. Synthetic captures reproduced missing opening
+rights, an animation veto, an early rook-only commit and a blocked
+continuation beyond two half-moves. The configured opening now uses the
+standard root once. Re-detect revalidates the current position, preserves
+the log and separates a gap without inventing history. The compact window
+keeps unresolved fields accessible. Local diagnostics omit images and FENs.
+
+67 distinct targeted tests passed on Windows x64 CPython 3.15 offscreen,
+zero skips, including three with verified Stockfish 19 and one with a
+UCI test process. The new automatic package diagnostic passed its source
+preflight. Next build and smoke-test the unsigned single EXE from a
+clean checkpoint. One native owner test remains. Hold publication.
+
 **29 December 2026 · Automatic overlay · Opening and reconnection**
 
 At `c06745f` the owner confirmed orientation, ranked colors, stable arrows
@@ -17,9 +34,7 @@ zero skips. Three used the configured digest-checked Stockfish (10.09 s),
 including both turns and shutdown. The strength refresh check passed again
 after its pending-bar change (3.00 s). The other 63 include the UCI fixture,
 reconnection, stale evidence, history, colors, geometry and both languages.
-Next run one combined owner check through [`run_auto.bat`](../README.md#optional-practice-tools)
-for the opening, both turns, reopen, appearance and native Windows behavior.
-Keep packaging and publication on hold.
+The owner's follow-up is recorded above.
 
 **29 December 2026 · Midgame startup on `b9a6135` · Owner verified.**
 In the automatic tracker, a synthetic Sicilian diagram passed visibility
@@ -34,8 +49,8 @@ and subsequent move tracking. Publication stays on hold.
 
 **Windows x64 · qualification and release preparation · 27 December 2026**
 
-Local branch `feature/v0.2.0-quality`. **Hold publication.** The last
-private build is [rc.8 at `a4198fa`](evidence/hold-a4198fa.json).
+Local branch `feature/v0.2.0-quality`. **Hold publication.** The previous
+private build was [rc.8 at `a4198fa`](evidence/hold-a4198fa.json).
 The [build and review](engineering-log.md#27-december--hold-windows-rc8)
 confirmed the castling fixes but reproduced lost repetition history.
 No later build can inherit these results.
@@ -53,7 +68,7 @@ The 24-hour test was skipped at the owner's request. The four separate
 runs on `51330ea` and `f40ec69` were cancelled. Do not restart them.
 See the [preserved evidence](engineering-log.md#27-december--owner-requested-stop).
 The last code checkpoint on 27 December was `0b4016a`. The experimental image filter
-and launcher preflight stayed outside the checkout. There is no rc.9 package.
+and launcher preflight stayed outside the checkout.
 
 ## Resume here
 
@@ -62,7 +77,8 @@ and launcher preflight stayed outside the checkout. There is no rc.9 package.
   fixes and review records are in the [engineering log](engineering-log.md).
 * Keep Python and Qt with a separate Stockfish UCI process. The
   [architecture decision](architecture.md) records the measured trade-offs.
-  Study is the default offline window. Practice requires a selected source.
+  The single EXE opens the tracker. The ZIP launcher opens Study by default.
+  Practice requires a selected source.
 * The [testing procedure](testing.md) uses isolated environments, software
   rendering and synthetic input. Raw evidence for this run is under
   `%LOCALAPPDATA%\Temp\sfo-v1-944164b8`. Keep failures, logs, private

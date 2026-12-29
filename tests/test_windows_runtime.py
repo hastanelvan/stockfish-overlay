@@ -116,6 +116,9 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(PTH.splitlines(), ['python315.zip', '.', r'Lib\site-packages', r'..\app'])
         for name in MODULES:
             self.assertTrue((ROOT / (name + '.py')).is_file())
+        self.assertTrue({'practice_overlay', 'practice_startup'} <= set(MODULES))
+        self.assertEqual(windows_runtime.PROJECT_FILES['app/assets/check.svg'], 'assets/check.svg')
+        self.assertTrue({'windows/portable.c', 'tools/windows_standalone.py'} <= set(REQUIRED))
         self.assertNotIn('install', MODULES)
         self.assertTrue(all('tests/' not in path for path in QT))
         for prefix, original, expected in (

@@ -25,7 +25,7 @@ from practice_startup import GAME_KEY, GAME_LIFETIME, load_game, restore_startup
 from recognition import State
 
 
-class PracticeTests(unittest.TestCase):
+class PracticeHarness(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
@@ -78,6 +78,7 @@ class PracticeTests(unittest.TestCase):
         overlay.render(image)
         return image
 
+class PracticeTests(PracticeHarness):
     def test_ranked_overlay_pixels_bar_toggle_scaling_and_orientation(self):
         w = self.window
         board = chess.Board()

@@ -4,6 +4,24 @@ For offline study, training and explicitly permitted analysis only.
 Engine assistance in restricted games is prohibited. Publication of this
 unsigned build is on hold. License rights are unchanged. Keep Windows protections on.
 
+Single EXE
+
+Verify the EXE against the trusted SHA256SUMS. Double-click it to open the
+compact automatic tracker with Stockfish 19 included. Choose the authorized
+display or start with the one shown. Keep Standard opening enabled for a
+fresh game. Turn it off for a later return to the starting layout.
+Pause and Resume keep the session. Re-detect checks the visible position
+again. If a gap cannot be verified, confirm the missing fields from the
+recording. Earlier moves stay in their own section. Open Settings for
+history, diagnostics, New game and advanced options.
+
+The EXE checks a private copy of its files in %LOCALAPPDATA%\OverlayLab\Portable
+on a local fixed drive. Keep space for this copy. The EXE accepts --study
+for offline study and --manual for manual practice. To use replacement
+libraries, use the accompanying portable ZIP and the procedure in the notices.
+
+Portable ZIP
+
 1. Check the archive SHA-256 against a trusted copy of the checksum file.
 2. Extract the entire ZIP to a new, short, local folder with write access.
    Retain app, runtime, engine and licenses alongside Stockfish Overlay.exe.
@@ -23,7 +41,7 @@ the side to move. A lower rank does not mean the move is a mistake.
 The bar is a display scale. It does not measure winning probability.
 
 The study board does not capture the desktop. For authorized practice only,
-the optional --manual and --tracking arguments open the legacy tools. Select
+the ZIP launcher accepts --manual and --tracking to open practice tools. Select
 a source deliberately. A display source can include other windows. Clear
 unrelated content and confirm that the selected environment permits analysis.
 The --self-test argument uses a temporary directory and offscreen rendering.
@@ -49,6 +67,25 @@ Yalnızca çevrimdışı çalışma, eğitim ve açıkça izin verilen analiz i�
 kullanın. Motor desteğinin yasak olduğu oyunlarda kullanmayın. Bu sürüm
 imzasızdır. Dağıtım incelemesi sürüyor. Lisans hakları saklıdır.
 Windows korumalarını açık tutun.
+
+Tek EXE
+
+EXE dosyasının SHA-256 değerini güvenilir SHA256SUMS ile karşılaştırın.
+Çift tıklayın. Küçük takip penceresi Stockfish 19 ile açılır. İzin verilen
+ekranı seçin veya gösterilen ekranda takibi başlatın. Yeni bir oyun için
+Standart açılış seçili kalsın. Kayıtta başlangıç dizilimine sonradan
+dönüyorsanız bu seçeneği kapatın. Duraklatıp devam ettiğinizde oturum
+korunur. Yeniden algıla, görünen konumu tekrar denetler. Eksik hamleler
+doğrulanamıyorsa yalnızca sorulan bilgileri kayıttan kontrol edip girin.
+Önceki hamleler ayrı bir bölümde saklanır. Geçmiş, tanılama, Yeni oyun
+ve gelişmiş seçenekler için Ayarlar'ı açın.
+
+EXE, %LOCALAPPDATA%\OverlayLab\Portable altındaki kopyasını her açılışta
+doğrular. Yerel sabit diskte bu kopya için yer ayırın. Çevrimdışı çalışma
+için --study, elle analiz için --manual kullanabilirsiniz. Kütüphaneleri
+değiştirmek için eşleşen taşınabilir ZIP'i ve lisans yönergelerini kullanın.
+
+Taşınabilir ZIP
 
 Arşivin SHA-256 değerini güvenilir bir kopyayla karşılaştırın. ZIP'in tamamını
 yeni ve kısa bir yerel klasöre çıkarın. Stockfish Overlay.exe dosyasını açın.

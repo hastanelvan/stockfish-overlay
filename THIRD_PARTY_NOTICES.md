@@ -4,6 +4,12 @@ This Windows review build is for local evaluation. Public redistribution is
 on hold pending the checks below. A checksum is useful for comparing files.
 It does not grant distribution rights or authenticate a publisher.
 
+The single-file Windows candidate embeds the same portable tree, including
+the licenses and notices. It checks the extracted files against its embedded
+copies at launch. Use the matching portable ZIP for the library replacement
+procedure below. Keep that ZIP and the matching source companion available
+with the single-file build.
+
 ## Project and chess rules
 
 The original Stockfish Overlay code is © 2026 Utku Yiğit Güneş and contributors.

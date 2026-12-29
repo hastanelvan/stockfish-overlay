@@ -88,6 +88,7 @@ def diagnostic(directory: Path, scratch: Path):
         profile='round-trip',
         game='italian-game.pgn',
         child_exit=0,
+        tracking='opening-e4-both-turns',
         app_local_crt=6,
     )
     if not required.items() <= details.items() or not 1 <= details['depth'] <= 10:

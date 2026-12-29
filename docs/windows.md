@@ -1,6 +1,6 @@
 # Windows review builds
 
-## Run an extracted build
+## Run a local review build
 
 Use only a trusted local build. No public 1.0.0 binary has been published by
 this work. The review files are unsigned. If Windows blocks a file, keep the
@@ -10,7 +10,20 @@ replace its checksum.
 
 Target a serviced Windows 10 or 11 x64 desktop with the inbox
 [ICU library](https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-)
-required by Qt. Extract the whole portable ZIP into a new, short, local folder. Launch
+required by Qt.
+
+**Single-file EXE.** Double-click `Stockfish-Overlay-1.0.0-rc.9-windows-x64.exe`
+to launch automatic tracking. It carries the portable files as Windows
+resources and prepares its own cache under
+`%LOCALAPPDATA%\OverlayLab\Portable\<inventory prefix>` on a fixed drive.
+Each launch compares the cache with the embedded bytes and refuses
+unexpected entries or reparse points. If the cache was changed, close the
+application and move just that cache directory aside before relaunching
+the verified EXE. The separate settings and game history are unaffected.
+Use `--study` or `--manual` for the other modes. Use the matching ZIP to
+replace compatible libraries as described in the notices.
+
+**Portable ZIP.** Extract the whole ZIP into a new, short, local folder. Launch
 **Stockfish Overlay.exe** for offline study. It includes Stockfish 19,
 a private CPython 3.15.3 runtime, Qt and the application. There is no Python,
 Rust, account or network prerequisite for study. See
@@ -19,8 +32,9 @@ The program is portable. Settings and practice histories are per-user data.
 Back up studies and personal files before replacing a copy.
 
 The optional `--self-test` command exercises only private temporary data,
-a generated image, the included example, three candidate moves and engine
-shutdown with offscreen Qt. Wait for its exit code. For a JSON diagnostic
+generated board images, the included example, three candidate moves,
+automatic opening recognition, both turns, move history and engine shutdown
+with offscreen Qt. Wait for its exit code. For a JSON diagnostic
 run the interpreter directly in a PowerShell session in the extracted folder.
 
 ```powershell
@@ -180,6 +194,9 @@ if ($LASTEXITCODE) { throw "See $npWork\logs" }
 & $python -I -B -X utf8 tools/windows_bundle.py --cache $cache --vision "$work\cv" --qt $qtWork --numpy $npWork --work "$work\bundle"
 if ($LASTEXITCODE) { throw 'See bundle\native and bundle\checks' }
 Get-Content -LiteralPath "$work\bundle\artifacts\SHA256SUMS"
+& $python -I -B -X utf8 tools/windows_standalone.py --payload "$work\bundle\portable" --work "$work\single"
+if ($LASTEXITCODE) { throw 'See single\native' }
+Get-Content -LiteralPath "$work\single\artifacts\SHA256SUMS"
 ```
 
 Only the separate cache preparation command can download build inputs.

@@ -54,7 +54,7 @@ def version_header(version: str) -> str:
     return f'#define RELEASE_VERSION {",".join(match.groups())}\n#define RELEASE_DISPLAY "{version}\\0"\n'
 
 
-def build(work: Path) -> Path:
+def build(work: Path, *, payload: Path | None = None) -> Path:
     from release_info import VERSION
 
     work = new_folder(work)
@@ -62,6 +62,11 @@ def build(work: Path) -> Path:
     compiler, sdk, *_ = map(Path, env['PATH'].split(os.pathsep))
     for source in ('launcher.c', 'launcher.rc'):
         shutil.copyfile(ROOT / 'windows' / source, work / source)
+    if payload is not None:
+        from tools.windows_standalone import embed
+
+        embed(payload, work)
+        shutil.copyfile(ROOT / 'windows/portable.c', work / 'portable.c')
     (work / 'version.h').write_text(version_header(VERSION), encoding='ascii', newline='\n')
     (work / 'overlay.ico').write_bytes(icon_bytes(ROOT / 'assets/overlay.svg'))
     steps = [
@@ -80,6 +85,7 @@ def build(work: Path) -> Path:
             '/sdl',
             '/guard:cf',
             '/Brepro',
+            *(['/DSTANDALONE'] if payload is not None else []),
             'launcher.c',
         ],
         [
