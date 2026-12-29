@@ -1,24 +1,25 @@
 # Current engineering checkpoint
 
-**29 December 2026 · Automatic overlay · Combined owner check pending**
+**29 December 2026 · Automatic overlay · Opening and reconnection**
 
-Local `ca05312` preserves the owner's tested midgame, move tracking, capture
-exclusion, taskbar and obstruction recovery fixes. A synthetic Sicilian
-reproduced loss of Black's turn, KQkq and the move stack on Stop/Start.
-The same probe retains all three with the new in-memory Pause/Resume.
-The app supports opt-in startup, rank-number orientation, confirmation
-of missing state, and one ranked analysis for the bar, arrows and text.
-New game explicitly separates recordings. Closing ends the in-memory game.
+At `c06745f` the owner confirmed orientation, ranked colors, stable arrows
+and taskbar, unchanged Pause/Resume and Alt-Tab recovery in their scenario.
+Offscreen reproduction separated a blocked opening and a missed first
+locator move from a correctly tracked opponent turn with no search.
+The automatic app now validates the opening or its first two plies, keeps
+unresolved rights explicit, and evaluates both turns with one engine.
+The thinner bar shows an ellipsis until the new score arrives. Clean close
+can save a protected 12-hour candidate for the same board window and log.
 
-[Focused command](testing.md#automatic-overlay-checks) on Windows x64
-CPython 3.15.2 offscreen took 18.62 s including discovery. **52 passed,
-3 skipped** because `STOCKFISH_TEST_ENGINE` was unset. The Sicilian fixture
-exercised the locator, timer, real UCI test child and overlay through Resume.
-Checked English/Turkish controls and synthetic board pixels. No native
-desktop, packaging or release exercise. Next run the [source tracker](../README.md#optional-practice-tools)
-through `run_auto.bat` once for combined owner acceptance, including actual
-Stockfish, Windows exclusion, taskbar, focus, movement and scaling.
-Keep publication on hold.
+[Focused checks](testing.md#automatic-overlay-checks) on Windows x64,
+CPython 3.15.2 offscreen passed 66 distinct tests across bounded batches,
+zero skips. Three used the configured digest-checked Stockfish (10.09 s),
+including both turns and shutdown. The strength refresh check passed again
+after its pending-bar change (3.00 s). The other 63 include the UCI fixture,
+reconnection, stale evidence, history, colors, geometry and both languages.
+Next run one combined owner check through [`run_auto.bat`](../README.md#optional-practice-tools)
+for the opening, both turns, reopen, appearance and native Windows behavior.
+Keep packaging and publication on hold.
 
 **29 December 2026 · Midgame startup on `b9a6135` · Owner verified.**
 In the automatic tracker, a synthetic Sicilian diagram passed visibility

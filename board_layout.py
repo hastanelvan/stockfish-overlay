@@ -67,6 +67,11 @@ class Layout:
     def pitch(self) -> float:
         return self.board.width() / 8
 
+    def head_length(self, length, width):
+        if self.external:
+            return min(length * .38, max(width * 2.1, self.pitch * .14))
+        return min(length * .43, max(width * 1.9, self.pitch * .18))
+
     def square(self, col: int, row: int) -> chess.Square:
         return chess.square(7 - col, row) if self.flipped else chess.square(col, 7 - row)
 
@@ -147,7 +152,7 @@ class Layout:
             shift = normal * (lane * min(self.pitch * 0.22, width * 1.7))
             start = origin + direction * (self.pitch * 0.18) + shift
             tip = end - direction * (self.pitch * 0.10) + shift
-            head = min((distance - self.pitch * 0.28) * 0.43, max(width * 1.9, self.pitch * 0.18))
+            head = self.head_length(distance - self.pitch * 0.28, width)
             base = tip - direction * head
             protected.extend((tip, start, base + normal * (0.65 * head), base - normal * (0.65 * head)))
             shafts.extend(start + (tip - start) * (j / 12) for j in range(1, 12))
@@ -164,8 +169,10 @@ class Layout:
         )
         # Keep the requested text size. On small boards reserve just
         # enough height for the rank disc and the fixed score alphabet.
-        compact = self.pitch < max(48, 2 * metrics.height())
+        compact = self.external or self.pitch < max(48, 2 * metrics.height())
         height = max(16, ceil(options.label_size * 1.2)) if compact else ceil(metrics.height()) + 8
+        if self.external:
+            height = max(height, ceil(metrics.height()) + 3)
 
         def arrange(ordered):
             markers, costs = [], []

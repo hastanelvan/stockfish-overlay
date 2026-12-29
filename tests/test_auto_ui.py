@@ -180,6 +180,20 @@ class AutoFlowTests(unittest.TestCase):
         self.until(lambda: window.last_analyzed_fen == board.fen())
         self.assertEqual(window.worker.position.move_stack, board.move_stack)
         self.assertEqual(saved.read_text(encoding='utf-8').strip(), '1. e4 e5 2. Nf3 Nc6')
+        # With the arrow filter on, the same Stockfish still evaluates both turns.
+        engine = window.engine_session.engine
+        self.assertIsNotNone(engine)
+        for move in ('Bb5', 'a6'):
+            board.push_san(move)
+            self.display(render(board), 50, 180, 400)
+            self.until(lambda: window.last_analyzed_fen == board.fen())
+            self.assertIs(window.engine_session.engine, engine)
+            self.assertEqual(window.worker.position.move_stack, board.move_stack)
+            self.assertTrue(window.overlay.isVisible())
+            self.assertFalse(window.overlay.bar.isEmpty())
+            self.assertEqual(window.overlay.snapshot.fen, board.fen())
+            self.assertIsNotNone(window.overlay.snapshot.evaluation)
+            self.assertEqual(len(window.overlay.moves), 3 if board.turn else 0)
 
     def test_midgame_strength_change_and_jump(self):
         window = self.window

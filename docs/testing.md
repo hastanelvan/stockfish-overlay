@@ -30,6 +30,8 @@ From the source root, run just the focused checks for `run_auto.bat` in a
 separate PowerShell session. The display and game are synthetic. The Sicilian
 fixture runs both workers with a local UCI test child. Three other checks
 require a verified `STOCKFISH_TEST_ENGINE` and skip when unset.
+This command groups the distinct checks from the opening and reconnection
+pass. During development they ran in smaller batches with the same timeout.
 
 ```powershell
 $env:QT_QPA_PLATFORM = 'offscreen'
@@ -37,13 +39,14 @@ $env:PYTHONUTF8 = '1'
 @'
 import subprocess, sys
 filters = """
-test_practice_overlay test_auto_ui DisplayTests LanguageTests GuiSmokeTests
-midgame_start_waits initial_detection_does rank_coordinates_in_tile_corners repeated_prompt_preserves
-stable_arrow_captures rejected_capture_exclusion idle_exit_hides hidden_board_rejects auto_resync_invalidates
-periodic_crop_clears queued_engine_result_delivered retirement_failure_during_restart
-first_read_conflict_survives turn_only_edit_cannot blank_reset_after_a_conflict resumed_read_keeps_user_rights
-fading_startup_marks a_different_diagram_does entered_rights_survive ep_confirmation_retains
-no_history_or_analysis_while rejected_rights_do_not new_theme_must_not view_only_flip_preserves
+test_practice_overlay test_auto_ui GuiSmokeTests LanguageTests
+game_history.GameHistoryTests.test_paused_history_ game_history.GameHistoryTests.test_repeated_pause
+midgame_start_waits initial_detection_does entered_rights_survive no_history_or_analysis_while
+view_only_flip_preserves stable_arrow_captures rejected_capture_exclusion new_theme_must_not
+first_read_conflict_survives turn_only_edit_cannot blank_reset_after_a_conflict fading_startup_marks
+a_different_diagram_does blank_read_keeps_a_fivefold resumed_read_keeps_user_rights
+periodic_crop_clears delayed_observation_cannot queued_engine_result_delivered
+retirement_failure_during_restart settings_after_a_gap failed_close_cannot auto_resync_invalidates
 signed_bar_rank missing_stale_terminal lanes_and_crowded
 """.split()
 args = [arg for key in filters for arg in ('-k', key)]
@@ -51,6 +54,11 @@ result = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s
 sys.exit(result.returncode)
 '@ | .\.venv\Scripts\python.exe -B -
 ```
+
+For broader display and recovery changes the earlier selection also included
+`DisplayTests`, `rank_coordinates_in_tile_corners`, `repeated_prompt_preserves`,
+`idle_exit_hides`, `hidden_board_rejects`, `ep_confirmation_retains` and
+`rejected_rights_do_not`.
 
 Use an isolated Windows desktop for the separate owner test. Offscreen rendering
 cannot verify native capture exclusion, focus, taskbar behavior or live DPI changes.

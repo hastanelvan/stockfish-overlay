@@ -117,6 +117,7 @@ TURKISH = {
     'Dark theme': 'Koyu tema',
     'Show evaluation bar': 'Değerlendirme çubuğunu göster',
     'Evaluation bar': 'Değerlendirme çubuğu',
+    'Evaluation for White: {}': 'Beyaz açısından değerlendirme: {}',
     'Rank for the player to move. Scores favor White (+) or Black (−).':
         'Sıralama oynayacak taraf içindir. (+) Beyaz, (−) Siyah üstün.',
     '+M3 means White can mate in three moves. −M3 favors Black. The bar shows advantage, not odds.':
@@ -301,6 +302,8 @@ TURKISH = {
     'Keep the position you want to analyze visible. Tracking starts there.': 'Analiz etmek istediğin konumu ekranda açık tut. Takip bu konumdan başlar.',
     'Start automatic tracking': 'Otomatik takibi başlat',
     'New game': 'Yeni oyun',
+    'Observed {}. Choose New game if this was the opening.':
+        '{} izlendi. Oyun bu hamlelerle başladıysa Yeni oyun seçeneğini kullan.',
     'Choose New game for a fresh start, or confirm the recording below.':
         'Başlangıç konumu için Yeni oyun seçeneğini kullan veya aşağıda kayıttaki durumu doğrula.',
     'Start a separate game and keep the previous move log.':
@@ -315,6 +318,7 @@ TURKISH = {
     '02  Live status': '02  Canlı durum',
     '03  Analysis settings': '03  Analiz ayarları',
     'Tracking': 'Takip açık',
+    'Checking the previous game…': 'Önceki oyun kontrol ediliyor…',
     'Selected move': 'Seçilen hamle',
     'Second and third choices': '2. ve 3. alternatif',
     'Ready. Open a board and start automatic tracking.': 'Hazır. Tahtayı açıp otomatik takibi başlat.',

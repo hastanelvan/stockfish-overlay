@@ -57,6 +57,14 @@ other windows and notifications. Keep unrelated content off the source.
 The program does not save desktop captures. Custom calibration stores
 derived piece features. Tracking writes local game histories.
 
+On a normal close, automatic practice can store one Windows user-protected
+record in Qt settings (`practice/lastGame`). It includes the position,
+orientation, display and window identity, reference fingerprint, and a
+link and digest for the local move log. It confers no permission to launch
+an engine or capture a display. Reconnection requires fresh checks and
+expires after 12 hours. **New game** clears the candidate while leaving
+saved move logs intact.
+
 Windows stores application data in `%LOCALAPPDATA%\OverlayLab\StockfishOverlay`
 and per-user Qt settings. The practice tool can remember a path. Studies,
 exports, backups and installer logs can identify people or their files.

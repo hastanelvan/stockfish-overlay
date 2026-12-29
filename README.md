@@ -151,9 +151,14 @@ source. The study window above never needs access to another application.
   off that display. The app writes no capture files.
 - **Pause** stops scanning and suppresses automatic startup until you start
   again. **Resume** in the same app keeps the verified game and log, checks
-  the board again and requests fresh analysis. Keep the recording in the
-  same window. When switching games, even in the same window or tab, use
-  **New game**. Closing the app ends the in-memory game.
+  the board again and requests fresh analysis. On a normal close, Windows
+  can retain the last verified game for reconnection for up to 12 hours.
+  Keep the recording open in the same window on the same display. Reopen
+  the app, select the engine and display if needed, and leave the board
+  visible. The app checks the saved log and fresh observations before
+  continuing. A different window or an unexplained jump can require a
+  fresh confirmation. When changing games, even in the same tab, choose
+  **New game**. Identical positions can belong to different games.
 - Keep one visible board fully inside the display. The tracker rechecks its
   location after movement, resizing or obstruction. A mismatch suspends
   suggestions. The legal placement, supported rank numbers and verified
@@ -174,8 +179,10 @@ source. The study window above never needs access to another application.
   only the rights that remain. For example, use `Qkq` if only White's
   h1 rook has moved, or `-` if neither side retains any castling rights.
   A piece in the way can prevent castling without losing the right. Select
-  **New game** to declare a fresh opening. A still image of the starting
-  layout alone cannot establish that all four rights remain.
+  **New game** once to declare a fresh opening. The tracker can catch the
+  first move and reply even if they arrive during startup. With an
+  unconfirmed starting layout it can follow those moves while waiting
+  for rights, but holds analysis and logging until confirmation.
   Enter all corrections before submitting them. If the diagram or the
   fields change during a retry, check the current position and submit
   again. A blank reread keeps the move history if the same verified
@@ -199,8 +206,10 @@ source. The study window above never needs access to another application.
   cycles that return to the same layout, can leave no visible evidence.
   Import the PGN to replay the exact game.
 - **Evaluation bar** / **Değerlendirme çubuğu** is on by default and remembers
-  your choice. Leave about 60 logical pixels of free space beside the board
-  inside its window. The bar flips with the board. Its height shows relative
+  your choice. Leave about 50 logical pixels of free space beside the board
+  inside its window. The bar flips with the board and evaluates both turns,
+  even with **Show suggestions only on my turn** enabled. An ellipsis means
+  the current score is pending. The bar's height shows relative
   advantage. It does not predict the chance of winning. If Windows cannot
   exclude the overlay from capture, the app warns you and shows text only.
 - The automatic overlay ranks up to three moves for the player to move.

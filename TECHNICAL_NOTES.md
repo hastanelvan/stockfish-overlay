@@ -51,8 +51,9 @@ beyond a recorded resignation or agreement.
 pictures. It never starts screen capture. Optional automatic practice starts
 on a deliberately selected authorized display when an engine is ready.
 The user can opt in to [remembering this engine and display](SECURITY.md).
-Pause suppresses startup across launches. The live game stays in memory
-only while the automatic application is open.
+Pause suppresses startup across launches. Clean shutdown can save a
+protected [reconnection record](SECURITY.md) for up to 12 hours. Only a
+freshly checked board in the same source can resume the logged game.
 A full search can see everything on the display. A crop is checked again
 before presenting analysis. Changing the display requires a new selection.
 The manual tool accepts an explicit board area and FEN.
@@ -84,8 +85,9 @@ turns and suspends analysis if the turn is only a placeholder. Optional
 last-move evidence is disabled by default. A trusted, plausible last double
 push can establish an en passant target. Automatic practice withholds
 analysis while a possible castling right or legal en passant capture
-remains unresolved. **New game** declares an unmarked standard opening
-fresh. Otherwise the same layout may have lost rights. A change of theme
+remains unresolved. **New game** declares the standard root and supports
+the first move or pair arriving during detection. Without this declaration
+the opening may have lost rights. A change of theme
 or fading marks cannot clear this question for the same opening.
 
 **Transitions.** Two independently valid frames must agree. A unique legal

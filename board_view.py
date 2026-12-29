@@ -279,7 +279,8 @@ def paint_bar(p, view, fraction, text, dark=True):
     bar = view.bar
     p.save()
     clip = QPainterPath()
-    clip.addRoundedRect(bar, 8, 8)
+    radius = 4 if view.external else 8
+    clip.addRoundedRect(bar, radius, radius)
     p.setClipPath(clip)
     if fraction is None:
         p.fillRect(bar, QColor('#2c3845' if dark else '#dbe2df'))
@@ -296,11 +297,12 @@ def paint_bar(p, view, fraction, text, dark=True):
     p.setPen(QPen(QColor('#718085'), 1))
     p.drawPath(clip)
     y = max(bar.top() + 15, min(y, bar.bottom() - 15))
-    badge = QRectF(bar.left() - 2, round(y) - 12, bar.width() + 4, 24)
+    badge = (QRectF(bar.left() - 6, round(y) - 10, bar.width() + 12, 20) if view.external
+             else QRectF(bar.left() - 2, round(y) - 12, bar.width() + 4, 24))
     p.setPen(QPen(QColor('#63757b'), 1))
     p.setBrush(QColor('#253138'))
-    p.drawRoundedRect(badge, 6, 6)
-    for size in range(14, 7, -1):
+    p.drawRoundedRect(badge, 4 if view.external else 6, 4 if view.external else 6)
+    for size in range(12 if view.external else 14, 7, -1):
         p.setFont(font(size))
         if p.fontMetrics().horizontalAdvance(text) + 4 <= badge.width():
             break
@@ -318,7 +320,7 @@ def paint_candidates(p, view, labels, options):
         direction = vec / length
         normal = QPointF(-direction.y(), direction.x())
         width = marker.width
-        head = min(length * 0.43, max(width * 1.9, view.pitch * 0.18))
+        head = view.head_length(length, width)
         base = marker.tip - direction * head
         # Paint a single silhouette so translucent heads have no dark seams.
         polygon = QPolygonF(
@@ -335,7 +337,7 @@ def paint_candidates(p, view, labels, options):
         p.setPen(
             QPen(
                 QColor('#18332f'),
-                1.4,
+                .8 if view.external else 1.4,
                 Qt.PenStyle.SolidLine,
                 Qt.PenCapStyle.RoundCap,
                 Qt.PenJoinStyle.RoundJoin,
@@ -347,8 +349,8 @@ def paint_candidates(p, view, labels, options):
     for marker in reversed(labels):
         color = QColor(options.colors[marker.rank - 1])
         box = marker.label
-        p.setPen(QPen(color, 1.5))
-        p.setBrush(QColor('#182228'))
+        p.setPen(QPen(color, 1 if view.external else 1.5))
+        p.setBrush(QColor('#eb151f26' if view.external else '#182228'))
         p.drawRoundedRect(box, box.height() / 2, box.height() / 2)
         inset = 2 if box.height() <= options.label_size + 8 else 3
         diameter = box.height() - 2 * inset
@@ -361,5 +363,6 @@ def paint_candidates(p, view, labels, options):
         p.drawText(chip.adjusted(0, -inset, 0, inset), Qt.AlignmentFlag.AlignCenter, str(marker.rank))
         p.setFont(font(options.label_size))
         p.setPen(QColor('#ffffff'))
-        p.drawText(box.adjusted(box.height(), 0, -7, 0), Qt.AlignmentFlag.AlignCenter, marker.text)
+        p.drawText(box.adjusted(box.height(), 0, -4 if view.external else -7, 0),
+                   Qt.AlignmentFlag.AlignCenter, marker.text)
     p.restore()

@@ -1,6 +1,7 @@
 """Recognize the visible chess position and track subsequent legal moves."""
 from __future__ import annotations
 
+import hashlib
 import tempfile
 import zipfile
 import zlib
@@ -95,12 +96,7 @@ class BoardTracker:
     with a known opening. Both application entry points disable that cache.
     """
 
-    def __init__(self, image: np.ndarray, black_bottom: bool | None = False, *, turn=None,
-                 castling=None, en_passant=None, templates=None, profile_path=None, trust_highlights=True, remember_theme=True,
-                 require_metadata=False, fresh_game=False, _reference=False):
-        # An invalid answer cannot be resolved by changing orientation or theme.
-        if castling is not None and not valid_castling(castling):
-            raise InvalidCorrection(_BAD_RIGHTS)
+    def _initialize(self, black_bottom, trust_highlights, require_metadata, fresh_game):
         self.auto_orientation = black_bottom is None
         self.trust_highlights = trust_highlights
         self.black_bottom = bool(black_bottom)
@@ -109,12 +105,23 @@ class BoardTracker:
         self.last_candidate = None
         self.missed = 0
         self.turn_assumed = False
+        self.castling_options = ''
+        self.ep_options = ()
         self.require_metadata = require_metadata
         self.fresh_game = fresh_game
+        self.opening_pending = False
         self.partial_state = False
         self._rejected_frame = None
         self.transition_cache = {}
         self.last_position_matches = False
+
+    def __init__(self, image: np.ndarray, black_bottom: bool | None = False, *, turn=None,
+                 castling=None, en_passant=None, templates=None, profile_path=None, trust_highlights=True, remember_theme=True,
+                 require_metadata=False, fresh_game=False, _reference=False):
+        # An invalid answer cannot be resolved by changing orientation or theme.
+        if castling is not None and not valid_castling(castling):
+            raise InvalidCorrection(_BAD_RIGHTS)
+        self._initialize(black_bottom, trust_highlights, require_metadata, fresh_game)
         features = self.features(image)
         from piece_templates import rank_orientation, template_sets
         saved = self.load_profile(profile_path, reference_only=not remember_theme)
@@ -149,6 +156,9 @@ class BoardTracker:
                     # Highlights can be stale or user-drawn. They cannot
                     # disambiguate two otherwise plausible orientations.
                     evidence = int(standard)
+                    if (self.fresh_game and not standard and turn is None and castling is None
+                            and en_passant is None and self._opening_successor(placement)):
+                        evidence = 1
                     matches.append((evidence, error, placement, bank, orientation))
                 except CalibrationError as exc:
                     last_error = exc
@@ -203,7 +213,14 @@ class BoardTracker:
             learned = True
         symbols = [p.symbol() if (p := placement.piece_at(self.square_at(i))) else None for i in range(64)]
         samples = self._piece_samples(image, symbols, features)
-        self._adopt(placement, image, turn, castling, en_passant, samples)
+        if (not learned and self.fresh_game and evidence and placement.board_fen() != chess.STARTING_BOARD_FEN):
+            # New game explicitly established the root, but the first move
+            # may already be visible at the second locator sample. Let the
+            # normal two timer votes and trusted marks verify the actual path.
+            self._set_position(chess.Board(), None, None, partial=False)
+            self.observe(image, preview=True)
+        else:
+            self._adopt(placement, image, turn, castling, en_passant, samples)
         self.fresh_game = False
         self.learned_start = learned
         if learned and remember_theme and saved is None:
@@ -211,6 +228,44 @@ class BoardTracker:
                 self.save_profile(profile_path, bank)
             except OSError:
                 pass  # Continue tracking the current game if the cache is read-only.
+
+    @staticmethod
+    def _theme_id(bank):
+        digest = hashlib.sha256()
+        for symbol in sorted(bank):
+            samples = np.asarray(bank[symbol], np.float32)
+            digest.update(f'{symbol}{len(samples)}'.encode())
+            digest.update(samples.tobytes())
+        return digest.hexdigest()
+
+    def checkpoint(self):
+        if (self.learned_start or self.turn_assumed or self.castling_options or self.ep_options
+                or self._conflict or self._possible_rewind or self._pending_frames):
+            raise ValueError('Position needs confirmation')
+        return (self.black_bottom, self.partial_state, self.trust_highlights,
+                self._initial_mark.uci() if self._initial_mark else None, self._theme_id(self.templates))
+
+    @classmethod
+    def from_checkpoint(cls, board, record, profile_path):
+        """Build a candidate without any cached pixels, votes or prior clearance to analyze."""
+        from piece_templates import template_sets
+
+        flipped, partial, trust, mark, theme = record
+        if any(type(field) is not bool for field in (flipped, partial, trust)):
+            raise ValueError('Invalid tracking state')
+        saved = cls.load_profile(profile_path, reference_only=True)
+        banks = (saved, *template_sets(cls.features))
+        bank = next((b for b in banks if b and cls._theme_id(b) == theme), None)
+        if bank is None:
+            raise ValueError('Reference changed')
+        tracker = cls.__new__(cls)
+        tracker._initialize(flipped, trust, True, False)
+        tracker.auto_orientation = True
+        tracker._set_templates(bank)
+        tracker.learned_start = False
+        tracker._set_position(board, chess.Move.from_uci(mark) if mark else None, None, partial=partial)
+        tracker.interrupt()
+        return tracker
 
     def _set_templates(self, bank):
         self.templates = bank
@@ -690,6 +745,15 @@ class BoardTracker:
                 board.push(move)
             result.append((moves, board))
         return result
+
+    def _opening_successor(self, placement):
+        """Only an explicitly declared standard game can supply the missing root."""
+        if placement.occupied.bit_count() != 32 or (placement.occupied ^ self.board.occupied).bit_count() > 4:
+            return False
+        occupancy = self.expected(placement)
+        return any(candidate.piece_map() == placement.piece_map()
+                   for depth in (1, 2)
+                   for _, candidate in self._matching_transitions(occupancy, depth, chess.WHITE))
 
     @staticmethod
     def _central_ink(features):
@@ -1203,6 +1267,13 @@ class BoardTracker:
             elif last_piece and last_piece.piece_type == chess.ROOK:
                 possible.castling_rights &= ~chess.BB_SQUARES[last_move.to_square]
             self.castling_options = possible.castling_xfen().strip('-')
+        self.opening_pending = standard and unknown_rights and not last_move
+        self.turn_assumed = assumed
+        partial = not fresh or bool(last_move) or board.fen() != chess.STARTING_FEN
+        self._set_position(board, last_move, samples, partial=partial)
+        return board.copy()
+
+    def _set_position(self, board, last_move, samples, *, partial):
         self.board = board
         self._initial_mark = last_move
         self._conflict = None
@@ -1211,15 +1282,13 @@ class BoardTracker:
         self._possible_rewind = False
         self._confirmed_frame = self._rejected_frame = None
         self._verified_pieces = samples
-        self.partial_state = not fresh or bool(last_move) or board.fen() != chess.STARTING_FEN
-        self.turn_assumed = assumed
+        self.partial_state = partial
         self.last_observed = self.expected(board)
-        self.last_position_matches = True
+        self.last_position_matches = samples is not None
         self.missed = 0
         self.transition_cache.clear()
         self.streak = 0
         self.last_candidate = None
-        return board.copy()
 
     def correction_key(self, image):
         """Identify the target of an interrupted reread, without accepting it."""
@@ -1262,6 +1331,21 @@ class BoardTracker:
         sides = (self.black_bottom, not self.black_bottom) if self.auto_orientation else (self.black_bottom,)
         direction = next((side for side in sides if self._matches(self.board, reading[0], side)), None)
         if direction is not None and not self._path_error(self.board, (), reading[0], direction, self._marks(image)):
+            if (self.opening_pending and self.board.move_stack and castling is not None
+                    and turn in (None, self.board.turn) and en_passant is None):
+                # These observed plies are legal with every subset of the
+                # starting rights. Commit the section only after confirmation.
+                if not valid_castling(castling):
+                    raise InvalidCorrection(_BAD_RIGHTS)
+                root = self.board.root()
+                root.set_castling_fen(castling)
+                for move in self.board.move_stack:
+                    root.push(move)
+                self.black_bottom = direction
+                self.castling_options = ''
+                self.opening_pending = False
+                self._set_position(root, None, samples, partial=True)
+                return self.board.copy()
             if not self.turn_assumed and turn is None and castling is None and en_passant is None:
                 # A view-only reread preserves the complete verified stack.
                 self.set_orientation(direction, automatic=self.auto_orientation)
@@ -1462,7 +1546,10 @@ class BoardTracker:
         # A failed animation frame must never permanently lock this position.
         if self.streak > 2 and self.streak % 3 != 2:
             return None
-        if (self.ep_options or self.castling_options) and not (
+        # No king or rook can move on either side's first turn from the
+        # opening layout. Those two plies do not depend on castling rights.
+        waiting = self.castling_options and not (self.opening_pending and len(self.board.move_stack) < 2)
+        if (self.ep_options or waiting) and not (
                 self.auto_orientation and self._matches(self.board, symbols, not self.black_bottom)):
             self.interrupt()
             self._rejected_frame = image.copy()
@@ -1518,6 +1605,8 @@ class BoardTracker:
                 self._rejected_frame = image.copy()
             return Recognition(self.board.copy(), [], 'Image unclear. Waiting for the pieces to settle.')
         _, moves, candidate, orientation = best
+        if self.opening_pending and len(candidate.move_stack) > 2:
+            return self._confirm_evidence(image, _PATH_CONFLICT)
         error = self._path_error(candidate, moves, symbols, orientation, marks)
         if error:
             return self._confirm_evidence(image, error)

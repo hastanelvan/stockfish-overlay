@@ -1,14 +1,18 @@
-"""Opt-in startup for one authorized display and one explicitly selected Windows engine."""
+"""Opt-in startup and separate, short-lived continuity for a verified practice board."""
 from __future__ import annotations
 
 import ctypes as c
 import json
 import sys
+import time
 from dataclasses import replace
 from pathlib import Path
 
 from content_digest import file_sha256
 from release_info import selected_engine
+
+GAME_KEY = 'practice/lastGame'
+GAME_LIFETIME = 12 * 60 * 60
 
 
 class _Blob(c.Structure):
@@ -43,6 +47,39 @@ def _user_data(data: bytes, *, protect: bool) -> bytes:
 def _identity(display):
     return [display.name(), display.manufacturer(), display.model(), display.serialNumber(),
             list(display.geometry().getRect()), display.devicePixelRatio()]
+
+
+def save_game(settings, display, source, tracker, history):
+    """A protected record cannot authorize capture or start an executable."""
+    if not source:
+        return
+    try:
+        record = ['game-v1', int(time.time()), _identity(display), source,
+                  tracker.checkpoint(), history.checkpoint(tracker.board)]
+        token = _user_data(json.dumps(record).encode(), protect=True)
+    except (OSError, ValueError, RuntimeError, TypeError):
+        settings.remove(GAME_KEY)
+        return
+    settings.setValue(GAME_KEY, token.hex())
+
+
+def load_game(token, display, source, profile_path, directory):
+    """Return only a candidate. The timer must still validate the visible position."""
+    from game_history import GameHistory
+    from tracker import BoardTracker
+
+    if not source or not isinstance(token, str) or not 0 < len(token) <= 16384:
+        return None
+    try:
+        record = json.loads(_user_data(bytes.fromhex(token), protect=False))
+        version, when, screen, owner, visual, chess_state = record
+        if (version != 'game-v1' or not 0 <= time.time() - when <= GAME_LIFETIME
+                or screen != _identity(display) or owner != source):
+            return None
+        history, board = GameHistory.from_checkpoint(directory, chess_state)
+        return BoardTracker.from_checkpoint(board, visual, profile_path), history
+    except (ValueError, TypeError, OSError, RuntimeError, IndexError):
+        return None
 
 
 def _local_exe(path):

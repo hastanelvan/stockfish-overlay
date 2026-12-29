@@ -21,7 +21,7 @@ from board_locator import BoardRegion
 from engine import Analyzer
 from piece_templates import rank_orientation
 from practice_overlay import source_window
-from practice_startup import restore_startup
+from practice_startup import GAME_KEY, GAME_LIFETIME, load_game, restore_startup
 from recognition import State
 
 
@@ -116,7 +116,8 @@ class PracticeTests(unittest.TestCase):
                 w.worker.snapshot.emit(snapshot)
                 self.assertTrue(view.bar.right() < view.board_area.left())
             self.assertEqual(view.black_bottom, flipped)
-            self.assertEqual(view.width(), view.board_area.width()+56)
+            self.assertEqual(view.bar.width(), 24)
+            self.assertEqual(view.width(), view.board_area.width()+41)
             self.assertEqual(view.height(), view.board_area.height())
             self.assertEqual([m.text for m in view.markers], ['+1.4', '+1.1', '+0.3'])
             self.assertEqual([m.rank for m in view.markers], [1, 2, 3])
@@ -127,7 +128,10 @@ class PracticeTests(unittest.TestCase):
             bottom = image.pixelColor(round(bar.center().x()*scale), round((bar.height()-40)*scale))
             self.assertEqual(top.lightness() > bottom.lightness(), flipped)
             for marker, color in zip(view.markers, ('#27ca78', '#ff982c', '#f4535f'), strict=True):
-                chip = QPointF(marker.label.left()+6, marker.label.center().y()) * scale
+                self.assertLessEqual(marker.width, 4)
+                self.assertLessEqual(marker.label.height(), 19)
+                # Sample inside the compact rank circle, left of its glyph.
+                chip = QPointF(marker.label.left()+4, marker.label.center().y()) * scale
                 self.assertEqual(image.pixelColor(chip.toPoint()).name(), color)
                 tip = chess.Move.from_uci(view.moves[marker.rank-1]).to_square
                 self.assertTrue(view.layout_info.cell(tip).contains(marker.tip))
@@ -219,7 +223,7 @@ class PracticeTests(unittest.TestCase):
         # reserved strip on the left. Only the board window may host a bar.
         display = Mock()
         display.geometry.return_value = QRect(-1280, -216, 1280, 720)
-        display.availableGeometry.return_value = QRect(-1240, -216, 1240, 720)
+        display.availableGeometry.return_value = QRect(-1228, -216, 1228, 720)
         display.devicePixelRatio.return_value = 1.5
         board = QRect(-1190, -116, 480, 480)
         overlay = self.window.overlay
@@ -243,6 +247,11 @@ class PracticeTests(unittest.TestCase):
             overlay.place(board, display, 12, True, QRect())
             self.assertTrue(overlay.bar.isEmpty())
             self.assertEqual(overlay.geometry(), board)
+            user.GetAncestor.return_value = 12
+            display.availableGeometry.return_value = QRect(-1240, -216, 1240, 720)
+            overlay.place(board, display, 12, True, QRect())
+            self.assertLess(overlay.bar.right(), board.left())
+            self.assertTrue(display.availableGeometry().contains(overlay.geometry()))
 
     def test_one_uci_search_supplies_coherent_ranked_result_after_partial_sweep(self):
         w = self.window
@@ -259,6 +268,208 @@ class PracticeTests(unittest.TestCase):
         self.search.assert_called_once()
         w.stop_tracking()
         self.assertIsNone(w.engine_session.engine)
+
+    def test_opening_reply_and_continuous_bar_on_either_bottom_side(self):
+        w = self.window
+        w.only_bottom.setChecked(True)
+        for flip in (False, True):
+            with self.subTest(flip=flip):
+                w.new_game_button.click()
+                board = chess.Board()
+                before = self.search.call_count
+                self.start(render_svg(board, flip))
+                view = w.overlay
+                self.assertTrue(view.isVisible())
+                self.assertTrue(view.pending)
+                w.worker.snapshot.emit(example(board))
+                self.assertEqual(bool(view.moves), not flip)
+                self.assertEqual(view.snapshot.evaluation.cp, 140)
+                geometry = view.geometry()
+                with (
+                    patch.object(view, 'show', wraps=view.show) as show,
+                    patch.object(view, 'hide', wraps=view.hide) as hide,
+                    patch.object(view, 'setGeometry', wraps=view.setGeometry) as resize,
+                ):
+                    for san, reply, cp in [('e4', 'c7c5', -24), ('c5', 'g1f3', 35), ('Nf3', 'd7d6', -40)]:
+                        old = w.worker
+                        previous = view.snapshot
+                        board.push_san(san)
+                        frame = render_svg(board, flip)
+                        self.observe(frame, 1)
+                        self.assertIsNone(view.snapshot)
+                        self.assertFalse(view.moves)
+                        self.assertTrue(view.pending)
+                        self.assertTrue(view.isVisible())
+                        self.assertNotIn(previous.evaluation.signed_text, w.status.text())
+                        self.assertEqual(len(w.tracker.board.move_stack), len(board.move_stack)-1)
+                        old.snapshot.emit(previous)
+                        self.assertIsNone(view.snapshot)
+                        self.observe(frame, 1)
+                        self.assertEqual(w.tracker.board.move_stack, board.move_stack)
+                        self.assertEqual(w.worker.position.fen(en_passant='fen'), board.fen(en_passant='fen'))
+                        self.assertTrue(view.pending)
+                        self.assertEqual(view.geometry(), geometry)
+                        value = example(board, (reply,), (cp,))
+                        w.worker.snapshot.emit(value)
+                        self.observe(frame, 1)
+                        self.assertIs(view.snapshot, value)
+                        self.assertFalse(view.pending)
+                        self.assertTrue(view.isVisible())
+                        self.assertIn(value.evaluation.signed_text, w.status.text())
+                        self.assertEqual(view.moves, [reply] if board.turn != flip else [])
+                        self.assertEqual(bool(view.markers), bool(view.moves))
+                        self.assertEqual(self.search.call_count, before + len(board.move_stack) + 1)
+                    w.only_bottom.click()
+                    self.assertTrue(view.moves)
+                    w.only_bottom.click()
+                    self.assertEqual(bool(view.moves), flip)
+                    self.assertEqual(self.search.call_count, before + 4)
+                    show.assert_not_called()
+                    hide.assert_not_called()
+                    resize.assert_not_called()
+                self.assertEqual(w.history.text, '1. e4 c5 2. Nf3')
+                self.observe(frame * 0, 1)
+                self.assertFalse(view.isVisible())
+                self.assertIsNone(view.snapshot)
+                w.stop_button.click()
+
+    def test_first_move_between_locator_samples_and_reply_during_engine_startup(self):
+        w = self.window
+        w.new_game_button.click()
+        w.start_button.click()
+        w.timer.stop()
+        board = chess.Board()
+        screen = w.selected_display
+        rect = screen.geometry()
+        w.detect_geometry = (rect, rect.width(), rect.height(), screen.devicePixelRatio())
+        region = BoardRegion(24, 28, 480)
+        with patch.object(w, '_screenshot', return_value=render_svg(board, True)):
+            w.detection_done(region, w.locator_generation)
+        self.assertIsNone(w.tracker)
+        board.push_san('e4')
+        frame = render_svg(board, True)
+        self.locate(frame)
+        self.observe(frame, 1)
+        self.assertFalse(w.turn_label.text())
+        self.assertFalse(w.history.text)
+        self.search.assert_not_called()
+        self.observe(frame, 2)
+        self.assertEqual(w.history.text, '1. e4')
+        self.assertEqual(w.worker.position.move_stack, board.move_stack)
+        self.assertTrue(w.tracker.black_bottom)
+        old = w.worker
+        with patch.object(old, 'isRunning', return_value=True):
+            board.push_san('c5')
+            frame = render_svg(board, True)
+            self.observe(frame, 2)
+            self.assertTrue(w.pending_analysis)
+            self.assertTrue(w.overlay.pending)
+            old.snapshot.emit(example(old.position, ('c7c5',), (-42,)))
+            self.assertIsNone(w.overlay.snapshot)
+            self.search.assert_called_once()
+        old.finished.emit()
+        self.app.processEvents()
+        self.observe(frame)
+        self.assertEqual(w.history.text, '1. e4 c5')
+        self.assertEqual(w.worker.position.move_stack, board.move_stack)
+        self.assertEqual(self.search.call_count, 2)
+
+    def test_unconfirmed_opening_tracks_a_pair_without_assigning_rights(self):
+        w = self.window
+        board = chess.Board()
+        self.start(render_svg(board))
+        for san in ('e4', 'c5'):
+            board.push_san(san)
+            frame = render_svg(board)
+            self.observe(frame)
+            self.assertEqual(w.tracker.board.move_stack, board.move_stack)
+            self.assertEqual(w.tracker.board.turn, board.turn)
+            self.assertFalse(w.tracker.turn_assumed)
+            self.assertFalse(w.tracker.board.castling_rights)
+            self.assertEqual(w.tracker.castling_options, 'KQkq')
+            self.assertTrue(w.resync_turn.isHidden())
+            self.assertFalse(w.castling.isHidden())
+            self.assertFalse(w.history.text)
+            self.search.assert_not_called()
+        w.castling.setText('Qkq')
+        with patch.object(w, '_screenshot', return_value=frame):
+            w.resync_button.click()
+        self.observe(frame)
+        self.assertEqual(w.worker.position.move_stack, board.move_stack)
+        self.assertEqual(w.worker.position.castling_xfen(), 'Qkq')
+        self.assertEqual(w.history.text.count('1. e4 c5'), 1)
+        self.search.assert_called_once()
+
+    def test_new_game_after_first_move_catches_reply_without_rewinding(self):
+        w = self.window
+        board = chess.Board()
+        self.start(render_svg(board))
+        board.push_san('d4')
+        self.observe(render_svg(board))
+        self.assertTrue(w.tracker.opening_pending)
+        self.assertFalse(w.history.text)
+        w.new_game_button.click()
+        w.timer.stop()
+        # The reply arrived during the locator interval. Never show the opening again.
+        board.push_san('Nf6')
+        frame = render_svg(board)
+        self.locate(frame)
+        self.observe(frame, 1)
+        self.search.assert_not_called()
+        self.observe(frame, 2)
+        self.assertEqual(w.worker.position.move_stack, board.move_stack)
+        self.assertEqual(w.worker.position.fen(), board.fen())
+        self.assertEqual(w.history.text, '1. d4 Nf6')
+        self.assertFalse(w.tracker.partial_state)
+        self.assertFalse(w.recovery_panel.isChecked())
+        self.search.assert_called_once()
+
+    def test_strength_change_keeps_bar_pending_and_rejects_old_score_at_same_fen(self):
+        w = self.window
+        w.new_game_button.click()
+        board = chess.Board()
+        self.start(render_svg(board))
+        old = w.worker
+        previous = example(board)
+        old.snapshot.emit(previous)
+        with (patch.object(w.overlay, 'hide', wraps=w.overlay.hide) as hide,
+              patch.object(w.overlay, 'show', wraps=w.overlay.show) as show):
+            w.strength.setCurrentIndex(w.strength.findData(2500))
+            self.assertIsNot(w.worker, old)
+            old.snapshot.emit(previous)
+            self.assertTrue(w.overlay.isVisible())
+            self.assertTrue(w.overlay.pending)
+            self.assertIsNone(w.overlay.snapshot)
+            self.assertFalse(w.overlay.moves)
+            current = example(board, ('g1f3',), (35,))
+            w.worker.snapshot.emit(current)
+            self.assertIs(w.overlay.snapshot, current)
+            hide.assert_not_called()
+            show.assert_not_called()
+
+    def test_enabling_bar_during_filtered_turn_starts_only_the_missing_search(self):
+        w = self.window
+        w.evaluation_bar.click()
+        w.only_bottom.click()
+        w.new_game_button.click()
+        board = chess.Board()
+        self.start(render_svg(board, True))
+        self.search.assert_not_called()
+        self.assertFalse(w.overlay.isVisible())
+        w.evaluation_bar.click()
+        self.assertTrue(w.overlay.pending)
+        self.assertTrue(w.overlay.isVisible())
+        value = example(board)
+        w.worker.snapshot.emit(value)
+        self.assertFalse(w.overlay.moves)
+        w.language.toggle_button.click()
+        self.assertIn('Beyaz açısından', w.status.text())
+        w.evaluation_bar.click()
+        self.assertFalse(w.overlay.isVisible())
+        w.evaluation_bar.click()
+        self.assertTrue(w.overlay.isVisible())
+        self.assertIs(w.overlay.snapshot, value)
+        self.search.assert_called_once()
 
     def test_pause_preserves_black_turn_stack_and_history_on_both_sides(self):
         w = self.window
@@ -395,6 +606,247 @@ class PracticeTests(unittest.TestCase):
         self.observe(frame)
         self.assertEqual(w.worker.position.fen(), target.fen())
         self.assertEqual(w.state, State.READY)
+
+    def mock_source(self):
+        # Use a synthetic source identity. These tests never query a desktop window.
+        self.enterContext(patch('auto_app.source_window', return_value=405))
+        self.identity = self.enterContext(patch('auto_app.window_identity', return_value=[405, 104, 24]))
+
+    def save_recording(self, moves, *, flip=False, pause=False):
+        self.mock_source()
+        w = self.window
+        board = chess.Board()
+        w.new_game_button.click()
+        self.start(render_svg(board, flip))
+        for san in moves.split():
+            board.push_san(san)
+            self.observe(render_svg(board, flip))
+        self.assertEqual(w.tracker.board.move_stack, board.move_stack)
+        if pause:
+            w.stop_button.click()
+        self.assertTrue(w.close())
+        self.assertTrue(self.settings.contains(GAME_KEY))
+        return board
+
+    def reopen_recording(self):
+        w = self.window = self.open_window()
+        w.engine.setText(__file__)
+        self.assertFalse(w.running)
+        self.assertIsNone(w.tracker)
+        self.assertFalse(w.history.text)
+        return w
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows per-user game record')
+    def test_automatic_start_revalidates_saved_game_and_honors_explicit_pause(self):
+        self.mock_source()
+        exe = self.home / 'fixture.exe'
+        exe.write_bytes(b'inert input, never executed')
+        w = self.window
+        w.engine.setText(str(exe))
+        w.new_game_button.click()
+        w.show()
+        w.reopen.click()
+        self.app.processEvents()
+        self.assertTrue(w.running)
+        w.timer.stop()
+        board = chess.Board()
+        self.locate(render_svg(board))
+        self.observe(render_svg(board))
+        board.push_san('e4')
+        frame = render_svg(board)
+        self.observe(frame)
+        self.assertTrue(w.close())
+        w = self.window = self.open_window()
+        w.show()
+        self.app.processEvents()
+        self.assertTrue(w.running)
+        w.timer.stop()
+        self.assertIsNone(w.tracker)
+        self.locate(frame)
+        self.observe(frame)
+        self.assertEqual(w.worker.position.move_stack, board.move_stack)
+        self.assertEqual(w.history.text, '1. e4')
+        w.stop_button.click()
+        self.assertTrue(w.close())
+        w = self.window = self.open_window()
+        w.show()
+        self.app.processEvents()
+        self.assertFalse(w.running)
+        self.assertIsNone(w.tracker)
+        self.start(frame)
+        self.assertEqual(w.worker.position.move_stack, board.move_stack)
+        self.assertEqual(w.history.text, '1. e4')
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows per-user game record')
+    def test_reopen_confirmed_midgame_without_a_move_log_or_coordinate_labels(self):
+        self.mock_source()
+        board = chess.Board('rn1qkb1r/1p3ppp/p2pbn2/4p3/4P3/1NN1B3/PPP2PPP/R2QKB1R b Kq - 2 8')
+        w = self.window
+        self.start(coordinate_board(board, True))
+        w.resync_turn.setCurrentIndex(2)
+        w.castling.setText('Kq')
+        frame = render_svg(board, True)
+        with patch.object(w, '_screenshot', return_value=frame):
+            w.resync_button.click()
+        self.observe(frame)
+        self.assertIsNone(w.history.path)
+        self.assertEqual(w.worker.position.fen().split()[:4], board.fen().split()[:4])
+        verified = w.worker.position.fen()
+        self.assertTrue(w.close())
+        w = self.reopen_recording()
+        self.start(frame)
+        self.assertEqual(w.worker.position.fen(), verified)
+        self.assertTrue(w.tracker.black_bottom)
+        self.assertTrue(w.tracker.partial_state)
+        self.assertFalse(w.tracker.board.move_stack)
+        self.assertFalse(w.recovery_panel.isChecked())
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows per-user game record')
+    def test_reopen_interrupted_before_confirmation_restarts_validation(self):
+        board = self.save_recording('e4 c5')
+        w = self.reopen_recording()
+        frame = render_svg(board)
+        calls = self.search.call_count
+        w.start_button.click()
+        w.timer.stop()
+        self.locate(frame)
+        self.observe(frame, 1)
+        self.assertIsNone(w.tracker)
+        w.stop_button.click()
+        self.assertTrue(self.settings.contains(GAME_KEY))
+        w.start_button.click()
+        w.timer.stop()
+        self.locate(frame)
+        covered = frame.copy()
+        covered[68:112, 68:112] = 128
+        self.observe(covered, 2)
+        self.assertIsNone(w.tracker)
+        self.assertFalse(w.overlay.isVisible())
+        self.assertFalse(w.history.text)
+        self.locate(frame)
+        self.observe(frame, 1)
+        self.assertEqual(self.search.call_count, calls)
+        self.observe(frame, 1)
+        self.assertEqual(w.worker.position.move_stack, board.move_stack)
+        self.assertEqual(w.history.text, '1. e4 c5')
+        self.assertEqual(self.search.call_count, calls + 1)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows per-user game record')
+    def test_reopen_requires_fresh_votes_and_replays_the_same_repetition_history(self):
+        board = self.save_recording('Nf3 Nf6 Ng1 Ng8 Nf3', flip=True, pause=True)
+        prior = self.window.history
+        requests = self.search.call_count
+        w = self.reopen_recording()
+        frame = render_svg(board, True)
+        w.start_button.click()
+        w.timer.stop()
+        self.locate(frame)
+        self.observe(frame, 1)
+        self.assertIsNone(w.tracker)
+        self.assertFalse(w.history.text)
+        self.assertFalse(w.overlay.isVisible())
+        self.assertEqual(self.search.call_count, requests)
+        self.observe(frame, 1)
+        self.assertEqual(w.state, State.READY)
+        self.assertTrue(w.tracker.black_bottom)
+        self.assertEqual(w.worker.position.fen(), board.fen())
+        self.assertTrue(w.worker.position.is_repetition(2))
+        self.assertEqual(w.worker.position.move_stack, board.move_stack)
+        self.assertEqual(w.history.path, prior.path)
+        self.assertEqual(w.move_history.toPlainText(), prior.text)
+        self.assertFalse(w.recovery_panel.isChecked())
+        self.assertEqual(self.search.call_count, requests + 1)
+        board.push_san('d5')
+        self.observe(render_svg(board, True))
+        self.assertEqual(w.history.text, prior.text + ' d5')
+        self.assertEqual(w.history.path.read_text().strip(), w.history.text)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows per-user game record')
+    def test_reopen_validates_disconnected_capture_and_reply_across_a_flip(self):
+        board = self.save_recording('e4 a6 e5 d5')
+        self.assertTrue(board.has_legal_en_passant())
+        w = self.reopen_recording()
+        board.push_san('exd6')
+        board.push_san('cxd6')
+        self.start(cv2.resize(render_svg(board, True), (400, 400)))
+        self.assertTrue(w.tracker.black_bottom)
+        self.assertEqual(w.worker.position.move_stack, board.move_stack)
+        self.assertEqual(w.worker.position.fen(), board.fen())
+        self.assertEqual(w.history.text, '1. e4 a6 2. e5 d5 3. exd6 cxd6')
+        self.assertFalse(w.recovery_panel.isChecked())
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows per-user game record')
+    def test_reopen_rejects_unrelated_source_expired_record_or_changed_history(self):
+        board = self.save_recording('e4 c5')
+        token = self.settings.value(GAME_KEY)
+        prior = self.window.history
+        w = self.reopen_recording()
+        args = (w.selected_display, self.identity.return_value, w.profile_path, w.history_directory)
+        self.assertIsNone(load_game('invalid', *args))
+        with patch('practice_startup.time.time', return_value=10**10 + GAME_LIFETIME):
+            self.assertIsNone(load_game(token, *args))
+        original = prior.path.read_bytes()
+        altered = original.replace(b'c5', b'e5')
+        self.assertNotEqual(original, altered)
+        prior.path.write_bytes(altered)
+        self.assertIsNone(load_game(token, *args))
+        prior.path.write_bytes(original)
+        self.assertIsNotNone(load_game(token, *args))
+        self.identity.return_value = [405, 85, 10]  # same handle, another owner
+        calls = self.search.call_count
+        self.start(render_svg(board))
+        self.assertEqual(self.search.call_count, calls)
+        self.assertEqual(w.state, State.CONFIRM)
+        self.assertTrue(w.tracker.turn_assumed)
+        self.assertEqual(w.tracker.castling_options, 'KQkq')
+        self.assertFalse(w.history.text)
+        self.assertFalse(w.overlay.moves)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows per-user game record')
+    def test_reopen_conflicting_trusted_pawn_marks_veto_identical_placement(self):
+        self.window.trust_highlights.setChecked(True)
+        board = self.save_recording('e4 c5')
+        calls = self.search.call_count
+        w = self.reopen_recording()
+        # c6-c5 ends on the same square as c7-c5 but contradicts the saved game.
+        frame = render_svg(board, lastmove=chess.Move.from_uci('c6c5'))
+        self.start(frame)
+        self.observe(frame)
+        self.assertEqual(self.search.call_count, calls)
+        self.assertFalse(w.overlay.isVisible())
+        self.assertFalse(w.history.text)
+        self.assertFalse(w.tracker and w.tracker.board.move_stack)
+        self.assertFalse(self.settings.contains(GAME_KEY))
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows per-user game record')
+    def test_reopen_rejects_an_unexplained_jump_in_the_same_window(self):
+        self.save_recording('e4 c5 Nf3 d6')
+        previous = self.window.history
+        calls = self.search.call_count
+        w = self.reopen_recording()
+        frame = render_svg(chess.Board())
+        self.start(frame)
+        self.observe(frame)
+        self.assertEqual(self.search.call_count, calls)
+        self.assertFalse(w.history.text)
+        self.assertFalse(w.tracker.board.move_stack)
+        self.assertFalse(w.tracker.board.castling_rights)
+        self.assertEqual(w.state, State.CONFIRM)
+        self.assertFalse(w.overlay.isVisible())
+        self.assertEqual(previous.path.read_text().strip(), previous.text)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows per-user game record')
+    def test_new_game_discards_saved_candidate_even_with_identical_pixels(self):
+        self.save_recording('Nf3 Nf6 Ng1 Ng8')
+        prior = self.window.history
+        w = self.reopen_recording()
+        w.new_game_button.click()
+        self.assertFalse(self.settings.contains(GAME_KEY))
+        self.start(render_svg(chess.Board()))
+        self.assertEqual(w.worker.position.fen(), chess.STARTING_FEN)
+        self.assertFalse(w.worker.position.move_stack)
+        self.assertFalse(w.history.text)
+        self.assertEqual(prior.path.read_text().strip(), prior.text)
 
     def test_cold_starting_layout_is_not_proof_of_a_fresh_game(self):
         w = self.window

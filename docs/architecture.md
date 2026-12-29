@@ -165,6 +165,11 @@ a flip against the known board and legal sequences. Last-move highlights may
 only establish the turn for a source the user trusts. The automatic application
 requires confirmation of unresolved turn, possible castling rights and legal
 en passant opportunities. A diagram cannot reveal clocks or repetitions.
+After **New game**, a unique opening move or pair already visible at
+acquisition goes through the same two timer votes as a later move. A cold
+starting layout can record the first two plies provisionally because
+neither king nor rook can move that early. Analysis and writing those moves
+to the log wait for the missing rights or a fresh-game declaration.
 The user can correct the side and rights, supply a theme reference or use exact FEN.
 The UI suspends engine presentation on the first mismatch. Legal changes require
 two independently classified observations with matching piece identities.
@@ -213,8 +218,20 @@ center](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-w
 and its [top-level ancestor](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getancestor).
 This is a veto on window changes. Tabs or two games in one window can look
 identical. Use New game when changing games. The same source still needs two
-timer observations. The overlay consumes one current worker snapshot after
-checking generation and FEN. Its geometry is the board plus an optional side
+timer observations.
+
+Clean close can protect one 12-hour candidate using the existing Windows
+settings mechanism. The display, window handle, process and thread must
+match. A trusted reference fingerprint, history digest, replay of the last
+SAN section and six-field FEN check guard the saved state. A confirmed
+midgame without moves can resume from its position alone after the source
+and fresh frames agree. No cached frames, scores or startup authorization
+come from this record.
+
+The overlay consumes one current worker snapshot after checking generation
+and FEN. The turn filter controls candidates. With the bar enabled a new
+search runs for either turn, with a neutral pending bar until a result
+arrives. Its geometry is the board plus an optional side
 strip inside the available screen area. The strip avoids the controls and
 checks the window at its corners and center. Windows capture exclusion can
 also omit the overlay from other recordings. A failure leaves text only.
