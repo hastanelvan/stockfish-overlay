@@ -24,8 +24,16 @@ Older betas and local candidates have no guaranteed support period.
 * Selecting a UCI engine runs a local executable with your permissions. It
   receives the position and can receive the move history. A third-party
   executable can access other files or the network. Select only a verified
-  engine from a location you control. A saved practice path is a suggestion
-  for the file picker. The private build checks the bundled engine against
+  engine from a location you control. A plain saved practice path is a
+  suggestion for the file picker. Enabling **Start on this display when I
+  reopen the app** authorizes future capture and execution. The automatic
+  tracker stores the chosen path, SHA-256 and display identity together using
+  [Windows per-user data protection](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata).
+  It checks the file on restore and again before process creation. This
+  checks continuity of an initial choice. It cannot verify the publisher or
+  defend against malicious code running as the same user. Uncheck the
+  option to remove this authorization. **Pause** suspends automatic startup.
+  The private build checks the bundled engine against
   its expected SHA-256. Selecting another name for the same file, including
   a hard link, keeps the bundled path and digest across engine restarts.
   If a custom path becomes an alias of the packaged file, select it again.

@@ -141,16 +141,26 @@ was refused. These examples do not predict accuracy on another piece set.
 Use only with recorded material or an explicitly authorized local practice
 source. The study window above never needs access to another application.
 
-- **`run_auto.bat`** opens the tracker. Choose a trusted engine, then select
-  the authorized display. Selecting a display with an engine ready starts
-  recognition. **Start automatic tracking** also starts the current selection.
-  The entire selected display can enter memory, including other windows.
-  Keep unrelated content off that display. The app writes no capture files.
-- Automatic orientation and position search run again after movement, resizing
-  or obstruction. Keep a single board fully inside the display. A mismatch
-  suspends suggestions. If recognition remains uncertain, clear the board
-  area, correct the bottom side or use **Read again and resume** with the
-  known turn and castling rights. Only enable last-move highlights for a
+- **`run_auto.bat`** runs `auto_app.py` from this checkout. Choose a trusted
+  Stockfish executable and select the authorized display in either order.
+  Recognition starts when both are ready. **Start on this display when I
+  reopen the app** also confirms the displayed selection and remembers it
+  with the verified engine. This is optional. A different display setup or
+  changed executable can require a fresh selection. The entire selected
+  display can enter memory, including other windows. Keep unrelated content
+  off that display. The app writes no capture files.
+- **Pause** stops scanning and suppresses automatic startup until you start
+  again. **Resume** in the same app keeps the verified game and log, checks
+  the board again and requests fresh analysis. Keep the recording in the
+  same window. When switching games, even in the same window or tab, use
+  **New game**. Closing the app ends the in-memory game.
+- Keep one visible board fully inside the display. The tracker rechecks its
+  location after movement, resizing or obstruction. A mismatch suspends
+  suggestions. The legal placement, supported rank numbers and verified
+  moves can establish the bottom side. If ambiguous, select it in **Correct
+  or reread the position**. Confirm any unknown turn and possible castling
+  rights there and use **Read again and resume**. A side at the bottom can
+  be waiting for the other side to move. Only enable last-move highlights for a
   source that reliably marks the actual move. A conflicting mark or
   intermediate diagram pauses analysis. Check the recording, enter
   the known turn, castling and en passant information and read again.
@@ -163,15 +173,16 @@ source. The study window above never needs access to another application.
   The starting layout can recur. If the app asks for rights, enter
   only the rights that remain. For example, use `Qkq` if only White's
   h1 rook has moved, or `-` if neither side retains any castling rights.
-  A piece in the way can prevent castling without losing the right. An unmarked
-  opening on a new source assumes a new game. Check that assumption
-  against the recording before using the analysis.
+  A piece in the way can prevent castling without losing the right. Select
+  **New game** to declare a fresh opening. A still image of the starting
+  layout alone cannot establish that all four rights remain.
   Enter all corrections before submitting them. If the diagram or the
   fields change during a retry, check the current position and submit
   again. A blank reread keeps the move history if the same verified
   position and moves survive, including after the board flips. An accepted
   correction starts a separate section even if you entered the existing
-  rights. For a new game, stop tracking and select the source again.
+  rights. Earlier clocks and repetitions are unknown when joining a game
+  partway through. In that case the move log counts from the observed section.
 - Clear notifications and floating controls before reading a recording.
   Small translucent marks sometimes survive recognition. [Synthetic
   trials](docs/benchmarks.md#new-paint-inside-one-piece) still missed
@@ -187,11 +198,20 @@ source. The study window above never needs access to another application.
   can catch up by at most two half-moves. Hidden moves, including
   cycles that return to the same layout, can leave no visible evidence.
   Import the PGN to replay the exact game.
-- Practice uses the selected strength and optional **Human-like moves**.
-  The green recommendation may differ from the highest-scored variation.
+- **Evaluation bar** / **Değerlendirme çubuğu** is on by default and remembers
+  your choice. Leave about 60 logical pixels of free space beside the board
+  inside its window. The bar flips with the board. Its height shows relative
+  advantage. It does not predict the chance of winning. If Windows cannot
+  exclude the overlay from capture, the app warns you and shows text only.
+- The automatic overlay ranks up to three moves for the player to move.
+  **1 green**, **2 orange** and **3 red** each show their own evaluation.
+  A third choice can still be good. Positive values favor White. `+M3` means
+  White can force mate in three moves and `-M3` means Black can. A dash means
+  the score is unavailable. The bar uses the first candidate's score. With
+  limited strength or **Human-like moves**, the panel lists the practice
+  choice separately because it may differ from the highest-ranked line.
   **Game history** records both sides even when suggestions are restricted to
-  one side. **Open history folder** shows timestamped text files. Stop and
-  start a new session when switching games.
+  one side. **Open history folder** shows timestamped text files.
 - **`run.bat`** opens manual mode for a chosen area and a supplied position.
   See the [legacy preview](docs/overlay-preview.png) for the earlier practice
   presentation. Its arrow colors differ from the study board.

@@ -47,7 +47,7 @@ class EngineBinary:
             with path.open('rb') as source:
                 actual = file_sha256(source)
             if actual != self.expected_sha256:
-                raise ValueError('Bundled engine verification failed. Reinstall from a verified package.')
+                raise ValueError('Engine verification failed. Select a verified copy of the engine.')
         return str(path)
 
 

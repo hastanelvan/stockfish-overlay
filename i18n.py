@@ -116,6 +116,16 @@ TURKISH = {
     'Engine': 'Motor',
     'Dark theme': 'Koyu tema',
     'Show evaluation bar': 'Değerlendirme çubuğunu göster',
+    'Evaluation bar': 'Değerlendirme çubuğu',
+    'Rank for the player to move. Scores favor White (+) or Black (−).':
+        'Sıralama oynayacak taraf içindir. (+) Beyaz, (−) Siyah üstün.',
+    '+M3 means White can mate in three moves. −M3 favors Black. The bar shows advantage, not odds.':
+        '+M3 Beyazın, −M3 Siyahın üç hamlede mat edebileceğini gösterir. Çubuk konum üstünlüğünü gösterir, kazanma olasılığını ölçmez.',
+    '{} · Practice choice: {}': '{} · Antrenman tercihi: {}',
+    'Leave room beside the board for the evaluation bar.':
+        'Değerlendirme çubuğu için tahtanın yanında boşluk bırak.',
+    'Return to the original board window or choose New game.':
+        'Önceki tahta penceresine dön veya Yeni oyun seçeneğini kullan.',
     'Place the bar on the right': 'Çubuğu sağa yerleştir',
     'Bar width': 'Çubuk genişliği',
     'White is positive. Bar height is a visual scale, not a win probability.': 'Pozitif değerler beyazın üstünlüğünü gösterir. Çubuğun yüksekliği kazanma olasılığını belirtmez.',
@@ -138,7 +148,7 @@ TURKISH = {
     'Select a trusted Windows executable (.exe).': 'Güvenilir bir Windows programı (.exe) seç.',
     'Engine path changed. Select the engine again for verification.': 'Motor yolu değişti. Doğrulamak için motoru yeniden seç.',
     'Windows executables (*.exe)': 'Windows programları (*.exe)',
-    'Bundled engine verification failed. Reinstall from a verified package.': 'Yerleşik motor doğrulanamadı. Doğrulanmış bir paketten yeniden yükle.',
+    'Engine verification failed. Select a verified copy of the engine.': 'Motor doğrulanamadı. Motorun doğrulanmış bir kopyasını seç.',
     'Studies and images (*.sfo *.pgn *.fen *.txt *.png *.jpg *.jpeg *.bmp *.webp *.gif)': 'Çalışmalar ve görüntüler (*.sfo *.pgn *.fen *.txt *.png *.jpg *.jpeg *.bmp *.webp *.gif)',
     'Game histories (*.txt)': 'Oyun geçmişleri (*.txt)',
     'Saved study (*.sfo)': 'Kayıtlı çalışma (*.sfo)',
@@ -276,6 +286,11 @@ TURKISH = {
     '01  Engine and tracking': '01  Motor ve takip',
     'Choose the Stockfish executable…': 'Stockfish dosyasını seç…',
     'Choose file': 'Dosya seç',
+    'Start on this display when I reopen the app': 'Uygulamayı yeniden açtığımda bu ekranda başlat',
+    'Remember this engine and display. Pause prevents automatic scanning on the next launch.':
+        'Bu motoru ve ekranı hatırla. Duraklatırsan sonraki açılışta otomatik tarama başlamaz.',
+    'Choose the trusted engine and display again to enable automatic startup.':
+        'Otomatik başlatma için güvendiğin motoru ve ekranı yeniden seç.',
     'Engine strength': 'Motor gücü',
     'Favor development and castling when evaluations are close.': 'Yakın değerlendirmeli hamlelerde doğal gelişim ve rok gibi tercihleri öne çıkarır.',
     'Playing style': 'Oyun tarzı',
@@ -285,8 +300,21 @@ TURKISH = {
     ' s': ' sn',
     'Keep the position you want to analyze visible. Tracking starts there.': 'Analiz etmek istediğin konumu ekranda açık tut. Takip bu konumdan başlar.',
     'Start automatic tracking': 'Otomatik takibi başlat',
+    'New game': 'Yeni oyun',
+    'Choose New game for a fresh start, or confirm the recording below.':
+        'Başlangıç konumu için Yeni oyun seçeneğini kullan veya aşağıda kayıttaki durumu doğrula.',
+    'Start a separate game and keep the previous move log.':
+        'Önceki hamle kaydını koruyarak ayrı bir oyun başlat.',
+    'Edit all fields': 'Tüm alanları düzenle',
+    'Side to move unknown.': 'Hamle sırası bilinmiyor.',
+    '{} · Earlier moves and clocks are unknown.': '{} · Önceki hamleler ve sayaçlar bilinmiyor.',
+    'Confirm the side to move.': 'Hamle sırasını doğrula.',
+    'Enter remaining castling rights (possible: {}) or - for none.':
+        'Kalan rok haklarını (olası haklar: {}) yaz. Hak yoksa - gir.',
     'Stop': 'Durdur',
     '02  Live status': '02  Canlı durum',
+    '03  Analysis settings': '03  Analiz ayarları',
+    'Tracking': 'Takip açık',
     'Selected move': 'Seçilen hamle',
     'Second and third choices': '2. ve 3. alternatif',
     'Ready. Open a board and start automatic tracking.': 'Hazır. Tahtayı açıp otomatik takibi başlat.',

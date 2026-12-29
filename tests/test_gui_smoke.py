@@ -22,6 +22,7 @@ from recognition import State
 class GuiSmokeTests(unittest.TestCase):
     def begin_synthetic_search(self, window, folder):
         window.profile_path = folder / 'theme.npz'
+        window.new_game()
         window.running = window.board_visible = True
         image = render(chess.Board())
         window.read_position(image)

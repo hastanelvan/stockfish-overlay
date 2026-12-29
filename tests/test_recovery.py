@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 from PySide6.QtCore import QPoint, QRect, QSettings
 from PySide6.QtWidgets import QApplication
+from test_board_view import example
 from test_tracker import render, render_svg
 
 from auto_app import AutoWindow
@@ -969,13 +970,14 @@ class RecoveryTests(unittest.TestCase):
             self.window = AutoWindow()
         self.addCleanup(self.window.close)
         self.window.profile_path = folder / 'theme.npz'
+        self.window.new_game()
         self.window.running = self.window.board_visible = True
         self.window.read_position(render_svg(chess.Board()))
         self.window.last_capture_ok = True
         self.enterContext(patch.object(self.window, 'begin_detection'))
         self.start = self.enterContext(patch.object(Analyzer, 'start'))
         self.window.request_analysis()
-        self.window.worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+        self.window.worker.snapshot.emit(example(self.window.worker.position, ('e2e4',), (40,)))
         self.assertTrue(self.window.overlay.isVisible())
 
     def synthetic_display(self):
@@ -1024,7 +1026,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertTrue(overlay.isHidden())
         self.assertEqual(overlay.geometry(), QRect(-1180, 70, 480, 480))
         self.assertEqual(overlay.square_center('e2'), QPoint(270, 390))
-        worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+        worker.snapshot.emit(example(worker.position, ('e2e4',), (40,)))
         self.assertFalse(overlay.moves)
 
     def test_rejected_capture_exclusion_keeps_text_without_flashing(self):
@@ -1049,8 +1051,8 @@ class RecoveryTests(unittest.TestCase):
         initial = window.tracker.board.fen(), window.history.text
         window.engine_session.engine = peer = MagicMock()
         peer.returncode = Future()
-        result = [dict(uci='e2e4', san='e4', score='+0.4')]
-        window.worker.variations.emit(result)
+        result = example(window.worker.position, ('e2e4',), (40,))
+        window.worker.snapshot.emit(result)
         window.worker.finished.emit()
         self.assertTrue(window.overlay.isVisible())
         starts = self.start.call_count
@@ -1066,7 +1068,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.start.call_count, starts)
         window.retry_engine.click()
         self.assertEqual(self.start.call_count, starts + 1)
-        window.worker.variations.emit(result)
+        window.worker.snapshot.emit(result)
         self.assertTrue(window.overlay.isHidden())
         self.assertFalse(window.retry_engine.isHidden())
 
@@ -1219,6 +1221,7 @@ class RecoveryTests(unittest.TestCase):
         geometry = screen.geometry()
         for flipped in (False, True):
             with self.subTest(flipped=flipped):
+                window.new_game_button.click()
                 window.auto_orientation.setChecked(True)
                 window.start_tracking()
                 window.timer.stop()
@@ -1234,7 +1237,7 @@ class RecoveryTests(unittest.TestCase):
                 self.assertIsNone(window.tracker)
                 self.assertFalse(window.white_below.isHidden())
                 self.assertFalse(window.black_below.isHidden())
-                stale.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+                stale.snapshot.emit(example(stale.position, ('e2e4',), (40,)))
                 self.assertFalse(window.overlay.moves)
                 window.language.toggle_button.click()
                 self.assertEqual(window.white_below.text(), 'White at the bottom' if flipped else 'Beyaz altta')
@@ -1266,6 +1269,7 @@ class RecoveryTests(unittest.TestCase):
     def test_initial_detection_does_not_carry_the_turn_across_an_unreadable_frame(self):
         window = self.window
         window.stop_tracking()
+        window.new_game_button.click()
         window.engine.setText(__file__)
         window.only_bottom.setChecked(False)
         window.resync_turn.setCurrentIndex(2)
@@ -1543,6 +1547,7 @@ class RecoveryTests(unittest.TestCase):
         window.stop_tracking()
         self.assertIsNone(window.resync_turn.currentData())
         self.assertFalse(window.castling.text())
+        window.new_game()
         window.read_position(render_svg(chess.Board()))
         self.assertEqual(window.tracker.board.fen(), chess.STARTING_FEN)
 

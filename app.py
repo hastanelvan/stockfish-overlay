@@ -51,9 +51,9 @@ class StrengthChooser(QComboBox):
 
 
 class Overlay(QWidget):
-    """Click-through, frameless overlay spanning the primary monitor."""
+    """Click-through, non-activating overlay. Manual selection uses the primary screen."""
 
-    def __init__(self):
+    def __init__(self, *, full_screen=True):
         super().__init__(None)
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -68,7 +68,8 @@ class Overlay(QWidget):
         self.uci: str | None = None
         self.moves = []
         self.black_bottom = False
-        self.setGeometry(QApplication.primaryScreen().geometry())
+        if full_screen:
+            self.setGeometry(QApplication.primaryScreen().geometry())
         self.hide()
 
     def set_board(self, rectangle: QRect):

@@ -50,6 +50,9 @@ beyond a recorded resignation or agreement.
 **Source.** Study uses the local board, selected documents and recorded
 pictures. It never starts screen capture. Optional automatic practice starts
 on a deliberately selected authorized display when an engine is ready.
+The user can opt in to [remembering this engine and display](SECURITY.md).
+Pause suppresses startup across launches. The live game stays in memory
+only while the automatic application is open.
 A full search can see everything on the display. A crop is checked again
 before presenting analysis. Changing the display requires a new selection.
 The manual tool accepts an explicit board area and FEN.
@@ -59,6 +62,10 @@ regularity, refits boundaries and rejects competing boards. Two stable
 detections establish the automatic crop. The application maps physical
 pixels to the chosen display's logical geometry. A full-image digest
 prevents the fast path from ignoring changes beyond the previous region.
+The click-through overlay covers the board and, where the window has
+room, one narrow side strip. Windows capture exclusion avoids feeding the
+painted recommendations back into recognition. If unavailable, the window
+stays hidden and the automatic panel reports text-only suggestions.
 
 **Pieces.** `BoardTracker` measures 24 × 24 silhouettes and brightness
 against Cburnett or a separately confirmed custom reference. It checks the
@@ -69,18 +76,17 @@ must be calibrated from an intact starting position. Similar occupancy
 alone cannot identify each piece. White must be lighter than Black in an
 unfamiliar set. The cache contains features and a reference-format marker.
 
-**Orientation and turn.** A known opening, legal diagrams and continuity
-can identify the bottom side. If both directions fit, the user must choose.
+**Orientation and turn.** A known opening, legal diagrams, consistent
+inset rank labels and continuity can identify the bottom side. If both
+directions still fit, the user must choose.
 A file import asks for the turn when necessary. The tracker considers both
 turns and suspends analysis if the turn is only a placeholder. Optional
 last-move evidence is disabled by default. A trusted, plausible last double
-push can establish an en passant target. A fresh midgame read assumes no
-castling rights unless supplied. A view-only change preserves the game.
-The starting layout alone cannot prove that the rooks stayed put.
-A cold unmarked opening assumes a fresh game. Trusted evidence of play,
-a conflicting read or known lost rights can require the user to supply
-the remaining rights before a reset. A change of theme or fading marks
-cannot clear this question for the same opening.
+push can establish an en passant target. Automatic practice withholds
+analysis while a possible castling right or legal en passant capture
+remains unresolved. **New game** declares an unmarked standard opening
+fresh. Otherwise the same layout may have lost rights. A change of theme
+or fading marks cannot clear this question for the same opening.
 
 **Transitions.** Two independently valid frames must agree. A unique legal
 one- or two-ply sequence can advance the board. If two different promotion
@@ -98,12 +104,12 @@ exercise both sides and reopened histories.
 
 **Engine.** A serial UCI session performs bounded searches. The owning
 worker holds a board copy. A new request invalidates previous replies.
-The study board uses a coherent MultiPV sweep with White-perspective
+Study and the automatic overlay use a coherent MultiPV sweep with White-perspective
 scores, sorted for the player to move. The candidate list, bar and labels
 share that result. A bound or missing score cannot stand in for an exact
 value. Mate in one for the mover requires an actual checkmate. Manual
-analysis and automatic practice can instead emphasize the engine's
-strength-adjusted choice.
+analysis can emphasize the strength-adjusted choice. The automatic panel
+lists this choice separately from its ranked candidates.
 
 **Practice strength.** Numeric targets use the engine's advertised UCI Elo
 range. Stockfish 19 advertises 1320–3190 here. Selecting 3500 on an engine
@@ -120,8 +126,11 @@ The tracker records both sides in SAN. A compatible reread can keep a
 continuous section. An explicit state correction, incompatible turn, change
 of castling rights or a different legal en passant opportunity begins a
 new section on the next move. Earlier sections stay in the file. A new
-tracking session gets a distinct filename. A failed write keeps the
-unsaved record for retry.
+game gets a distinct filename. A failed write keeps the unsaved record
+for retry. A diagram acquired midgame uses section-relative FEN counters
+starting at 0 and 1. It cannot recover earlier repetitions or clock values.
+Pause retains the complete verified stack and history. Resume rechecks
+the source and requires fresh frames before a new search can start.
 
 Study sessions retain the PGN, game, route through variations, cursor and
 orientation. Save the study explicitly. FEN export alone cannot preserve

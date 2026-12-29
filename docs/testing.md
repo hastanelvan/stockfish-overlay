@@ -24,6 +24,37 @@ These are UTF-8 bytes, not tokenizer measurements. Inspect warnings and the raw 
 every failed run. The installer tests use disposable projects with offline pip fixtures.
 Test child engines run from a local script under the current Python and exit at cleanup.
 
+## Automatic overlay checks
+
+From the source root, run just the focused checks for `run_auto.bat` in a
+separate PowerShell session. The display and game are synthetic. The Sicilian
+fixture runs both workers with a local UCI test child. Three other checks
+require a verified `STOCKFISH_TEST_ENGINE` and skip when unset.
+
+```powershell
+$env:QT_QPA_PLATFORM = 'offscreen'
+$env:PYTHONUTF8 = '1'
+@'
+import subprocess, sys
+filters = """
+test_practice_overlay test_auto_ui DisplayTests LanguageTests GuiSmokeTests
+midgame_start_waits initial_detection_does rank_coordinates_in_tile_corners repeated_prompt_preserves
+stable_arrow_captures rejected_capture_exclusion idle_exit_hides hidden_board_rejects auto_resync_invalidates
+periodic_crop_clears queued_engine_result_delivered retirement_failure_during_restart
+first_read_conflict_survives turn_only_edit_cannot blank_reset_after_a_conflict resumed_read_keeps_user_rights
+fading_startup_marks a_different_diagram_does entered_rights_survive ep_confirmation_retains
+no_history_or_analysis_while rejected_rights_do_not new_theme_must_not view_only_flip_preserves
+signed_bar_rank missing_stale_terminal lanes_and_crowded
+""".split()
+args = [arg for key in filters for arg in ('-k', key)]
+result = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests', '-v', *args], timeout=175)
+sys.exit(result.returncode)
+'@ | .\.venv\Scripts\python.exe -B -
+```
+
+Use an isolated Windows desktop for the separate owner test. Offscreen rendering
+cannot verify native capture exclusion, focus, taskbar behavior or live DPI changes.
+
 ## Tool choices
 
 PowerShell 7.6.11, Git 2.56.1, Codex CLI 0.180.0, GitHub CLI 2.106.0, Rust and Cargo

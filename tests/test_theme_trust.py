@@ -13,6 +13,7 @@ from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+from test_board_view import example
 from test_tracker import render, render_svg
 
 from auto_app import AutoWindow
@@ -56,6 +57,7 @@ class ThemeTrustTests(unittest.TestCase):
             self.window = AutoWindow()
         self.addCleanup(self.window.close)
         self.window.profile_path = self.cache
+        self.window.new_game()
         self.window.running = self.window.board_visible = True
         self.enterContext(patch.object(self.window, 'begin_detection'))
         self.enterContext(patch.object(self.window, '_capture', side_effect=AssertionError('No capture')))
@@ -362,7 +364,7 @@ class ThemeTrustTests(unittest.TestCase):
         self.window.request_analysis()
         self.assertEqual(self.start.call_count, 1)
         old = self.window.worker
-        old.variations.emit([dict(uci='e7e5', san='e5', score='+0.2')])
+        old.snapshot.emit(example(old.position, ('e7e5',), (20,)))
         self.assertTrue(self.window.overlay.moves)
         with patch.object(self.window, '_screenshot', return_value=self.picture):
             self.window.resync_position()
@@ -370,7 +372,7 @@ class ThemeTrustTests(unittest.TestCase):
         self.assertIs(self.window.tracker, tracker)
         self.assertEqual(self.window.state, State.CONFIRM)
         self.assertFalse(self.window.last_capture_ok)
-        old.variations.emit([dict(uci='e7e5', san='e5', score='+0.2')])
+        old.snapshot.emit(example(old.position, ('e7e5',), (20,)))
         self.assertFalse(self.window.overlay.moves)
         self.assertEqual(self.window.history.text, '1. e4')
         self.assertEqual(history.read_text().strip(), '1. e4')

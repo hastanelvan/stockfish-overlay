@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 import chess
 from PySide6.QtCore import QRect, QSettings
 from PySide6.QtWidgets import QApplication
+from test_board_view import example
 from test_tracker import render
 
 from app import Analyzer, MainWindow
@@ -43,6 +44,7 @@ class PositionSafetyTests(unittest.TestCase):
         self.addCleanup(window.close)
         self.enterContext(patch.object(window, '_capture', side_effect=AssertionError('No display capture')))
         window.profile_path = self.path / 'theme.npz'
+        window.new_game()
         reference = BoardTracker.learn_reference(render(chess.Board(), flipped=True), black_bottom=True)
         BoardTracker.save_profile(window.profile_path, reference, reference=True)
         window.running = window.board_visible = True
@@ -188,7 +190,7 @@ class PositionSafetyTests(unittest.TestCase):
             window.request_analysis()
         window.detection_done(None, window.locator_generation)
         status = window.status.text()
-        window.worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.2')])
+        window.worker.snapshot.emit(example(window.worker.position, ('e2e4',), (20,)))
         window.worker.failure.emit('late error')
         self.assertEqual(status, window.status.text())
         self.assertIsNone(window.last_analyzed_fen)

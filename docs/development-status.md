@@ -1,19 +1,24 @@
 # Current engineering checkpoint
 
-**29 December 2026 · Automatic overlay · Owner scenario verified.**
-Two board grabs and one display grab of a fixed synthetic position produced
-three hide/show cycles and five show calls before the correction. The same
-offscreen probe now produces neither, with one engine start in both cases.
-The automatic overlay uses the board bounds and requests Windows capture
-exclusion for its own window as in `a38983f`. This may also omit arrows
-from other screen recordings. If exclusion fails, suggestions remain in
-the status panel and a warning explains why arrows are unavailable.
-Eleven focused offscreen tests passed on CPython 3.15, zero skipped.
-The owner observed stable arrows, normal taskbar behavior and recovery
-after covering the board in their scenario. A separate offscreen probe
-reproduced loss of Black's turn, KQkq and the stack after Stop/Start on
-the same Sicilian diagram. Next preserve the verified game across pause,
-then integrate startup, orientation and ranked scores in `auto_app.py`.
+**29 December 2026 · Automatic overlay · Combined owner check pending**
+
+Local `ca05312` preserves the owner's tested midgame, move tracking, capture
+exclusion, taskbar and obstruction recovery fixes. A synthetic Sicilian
+reproduced loss of Black's turn, KQkq and the move stack on Stop/Start.
+The same probe retains all three with the new in-memory Pause/Resume.
+The app supports opt-in startup, rank-number orientation, confirmation
+of missing state, and one ranked analysis for the bar, arrows and text.
+New game explicitly separates recordings. Closing ends the in-memory game.
+
+[Focused command](testing.md#automatic-overlay-checks) on Windows x64
+CPython 3.15.2 offscreen took 18.62 s including discovery. **52 passed,
+3 skipped** because `STOCKFISH_TEST_ENGINE` was unset. The Sicilian fixture
+exercised the locator, timer, real UCI test child and overlay through Resume.
+Checked English/Turkish controls and synthetic board pixels. No native
+desktop, packaging or release exercise. Next run the [source tracker](../README.md#optional-practice-tools)
+through `run_auto.bat` once for combined owner acceptance, including actual
+Stockfish, Windows exclusion, taskbar, focus, movement and scaling.
+Keep publication on hold.
 
 **29 December 2026 · Midgame startup on `b9a6135` · Owner verified.**
 In the automatic tracker, a synthetic Sicilian diagram passed visibility
@@ -46,7 +51,7 @@ soak, endurance and stress tests are excluded from release requirements.
 The 24-hour test was skipped at the owner's request. The four separate
 runs on `51330ea` and `f40ec69` were cancelled. Do not restart them.
 See the [preserved evidence](engineering-log.md#27-december--owner-requested-stop).
-The last code checkpoint is `0b4016a`. The experimental image filter
+The last code checkpoint on 27 December was `0b4016a`. The experimental image filter
 and launcher preflight stayed outside the checkout. There is no rc.9 package.
 
 ## Resume here

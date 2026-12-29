@@ -65,10 +65,10 @@ Require independent review and parity of the regression suite before replacing c
   A versioned study contains standard game text, game and variation selection,
   cursor and orientation. It accepts no executable, plugin, network or file reference.
 * `analysis.py` turns individual MultiPV records into immutable White-perspective
-  evaluations, side-relative ranks and principal lines. For comparisons the study
-  board uses a complete, scored sweep when available. A newer best move may
+  evaluations, side-relative ranks and principal lines. For comparisons Study
+  and automatic practice use a complete, scored sweep when available. A newer best move may
   first appear just as time expires. It remains unscored in the earlier snapshot
-  unless the rules prove an immediate outcome. The separate practice view can
+  unless the rules prove an immediate outcome. The manual overlay can
   show the newer partial sweep with the selected move. Each view uses a single
   depth. With no complete sweep, a bound or missing score retains its
   reported slot. Sort comparable scores from the mover's perspective,
@@ -154,12 +154,17 @@ Before decoding PNG, follow chunk boundaries to reject the
 decoder's frame count for GIF and WebP. When opening a recording,
 export the intended frame as a still first.
 
-Selecting a display with a configured engine starts a search. Nothing is captured on
-application launch. Location needs two agreeing samples. The opening or a unique
-valid placement can establish orientation. After initialization the tracker also
-tries a view flip against the known board and legal sequences. Last-move highlights
-may only establish the turn for a source the user trusts. A midgame image defaults
-to no castling rights without evidence. It cannot reveal clocks or repetitions.
+After explicit source and engine selection, automatic practice starts scanning.
+On launch it can only do this with an opted-in, unpaused [startup record](../SECURITY.md).
+Its [Windows decryption](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptunprotectdata),
+unique display match and executable check must succeed. An ordinary path from
+settings never suffices. Location needs two agreeing samples. An opening, a
+unique valid placement or at least five consistent, recognizable corner rank
+numbers can establish orientation. After initialization the tracker also tries
+a flip against the known board and legal sequences. Last-move highlights may
+only establish the turn for a source the user trusts. The automatic application
+requires confirmation of unresolved turn, possible castling rights and legal
+en passant opportunities. A diagram cannot reveal clocks or repetitions.
 The user can correct the side and rights, supply a theme reference or use exact FEN.
 The UI suspends engine presentation on the first mismatch. Legal changes require
 two independently classified observations with matching piece identities.
@@ -199,6 +204,20 @@ A loss of visibility clears transient evidence, preserves
 the last verified position, and requires revalidation. No legal match or tied
 sequences keep suggestions suspended. Explicit corrections create a history boundary.
 A theme or orientation change alone never resets the move stack.
+
+**Pause and presentation.** Pause retires the worker session and invalidates
+detector and analysis generations. It keeps the tracker, stack, conflicts,
+history, selected display and board window in memory. Resume checks the new
+crop against this state. On Windows the app samples the [window at the board
+center](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-windowfrompoint)
+and its [top-level ancestor](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getancestor).
+This is a veto on window changes. Tabs or two games in one window can look
+identical. Use New game when changing games. The same source still needs two
+timer observations. The overlay consumes one current worker snapshot after
+checking generation and FEN. Its geometry is the board plus an optional side
+strip inside the available screen area. The strip avoids the controls and
+checks the window at its corners and center. Windows capture exclusion can
+also omit the overlay from other recordings. A failure leaves text only.
 
 **Interrupted corrections.** A manual read pauses appending to history
 and snapshots the submitted turn, castling and en passant fields, including

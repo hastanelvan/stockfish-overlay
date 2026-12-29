@@ -8,6 +8,7 @@ import chess
 from PySide6.QtCore import QEvent, QPoint, QRect, QSettings, Qt, QThread, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+from test_board_view import example
 from test_tracker import render
 
 from app import Analyzer, MainWindow
@@ -85,6 +86,7 @@ class UiRegressionTests(unittest.TestCase):
             window = AutoWindow()
         self.addCleanup(window.close)
         window.profile_path = Path(directory.name) / 'theme.npz'
+        window.new_game()
         window.running = window.board_visible = True
         initial = render(chess.Board())
         BoardTracker.save_profile(window.profile_path, BoardTracker.learn_reference(initial), reference=True)
@@ -96,8 +98,8 @@ class UiRegressionTests(unittest.TestCase):
         with patch.object(window, '_screenshot', return_value=initial * 0):
             window.resync_position()
             status = window.status.text()
-            results = [dict(uci='e2e4', san='e4', score='+0.2')]
-            worker.variations.emit(results)
+            results = example(worker.position, ('e2e4',), (20,))
+            worker.snapshot.emit(results)
             worker.failure.emit('stale error')
             self.assertTrue(window.resync_retry)
             self.assertFalse(window.last_capture_ok)
@@ -118,9 +120,9 @@ class UiRegressionTests(unittest.TestCase):
         with patch.object(Analyzer, 'start'):
             window.request_analysis()
         self.assertIsNot(window.worker, worker)
-        worker.variations.emit(results)
+        worker.snapshot.emit(results)
         self.assertIsNone(window.overlay.uci)
-        window.worker.variations.emit(results)
+        window.worker.snapshot.emit(results)
         self.assertEqual(window.overlay.uci, 'e2e4')
         self.assertTrue(window.overlay.isVisible())
 
@@ -132,6 +134,7 @@ class UiRegressionTests(unittest.TestCase):
                     window = AutoWindow()
                 try:
                     window.profile_path = Path(directory) / 'theme.npz'
+                    window.new_game()
                     window.running = window.board_visible = True
                     bank = BoardTracker.learn_reference(render(chess.Board()))
                     BoardTracker.save_profile(window.profile_path, bank, reference=True)

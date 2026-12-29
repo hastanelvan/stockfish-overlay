@@ -45,6 +45,10 @@ class OrientationError(CalibrationError):
     pass
 
 
+class InvalidCorrection(CalibrationError):
+    """The submitted fields need an edit, not another frame."""
+
+
 class LastMoveConflict(CalibrationError):
     """A correction contradicts the source. A faded highlight cannot resolve it."""
 
@@ -93,10 +97,10 @@ class BoardTracker:
 
     def __init__(self, image: np.ndarray, black_bottom: bool | None = False, *, turn=None,
                  castling=None, en_passant=None, templates=None, profile_path=None, trust_highlights=True, remember_theme=True,
-                 _reference=False):
+                 require_metadata=False, fresh_game=False, _reference=False):
         # An invalid answer cannot be resolved by changing orientation or theme.
         if castling is not None and not valid_castling(castling):
-            raise CalibrationError(_BAD_RIGHTS)
+            raise InvalidCorrection(_BAD_RIGHTS)
         self.auto_orientation = black_bottom is None
         self.trust_highlights = trust_highlights
         self.black_bottom = bool(black_bottom)
@@ -105,12 +109,14 @@ class BoardTracker:
         self.last_candidate = None
         self.missed = 0
         self.turn_assumed = False
+        self.require_metadata = require_metadata
+        self.fresh_game = fresh_game
         self.partial_state = False
         self._rejected_frame = None
         self.transition_cache = {}
         self.last_position_matches = False
         features = self.features(image)
-        from piece_templates import template_sets
+        from piece_templates import rank_orientation, template_sets
         saved = self.load_profile(profile_path, reference_only=not remember_theme)
         banks = (templates,) if templates is not None else template_sets(self.features)
         if saved:
@@ -159,6 +165,10 @@ class BoardTracker:
                 damaged_reference = True
         learned = False
         if matches:
+            if self.auto_orientation and len({m[4] for m in matches}) > 1:
+                direction = rank_orientation(image)
+                if direction is not None:
+                    matches = [m for m in matches if m[4] == direction]
             matches.sort(key=lambda m: (-m[0], m[1]))
             evidence, error, placement, bank, self.black_bottom = matches[0]
             for other in matches[1:]:
@@ -194,6 +204,7 @@ class BoardTracker:
         symbols = [p.symbol() if (p := placement.piece_at(self.square_at(i))) else None for i in range(64)]
         samples = self._piece_samples(image, symbols, features)
         self._adopt(placement, image, turn, castling, en_passant, samples)
+        self.fresh_game = False
         self.learned_start = learned
         if learned and remember_theme and saved is None:
             try:
@@ -1117,28 +1128,30 @@ class BoardTracker:
 
     def _adopt(self, board, image, turn, castling, en_passant, samples):
         standard = board.board_fen() == chess.STARTING_BOARD_FEN
+        fresh = standard and (not self.require_metadata or self.fresh_game)
+        unknown_rights = self.require_metadata and castling is None and not fresh
         last_move = self._move_from_marks(self._marks(image), board, self.black_bottom)
         if standard and last_move and castling is None:
             # Even at first sight, a trusted return is evidence of play.
             raise CastlingConfirmation()
         if castling is None:
-            castling = 'KQkq' if standard else '-'
+            castling = 'KQkq' if fresh else '-'
         if not valid_castling(castling):
-            raise CalibrationError(_BAD_RIGHTS)
+            raise InvalidCorrection(_BAD_RIGHTS)
         board.ep_square = None
         try:
             board.set_castling_fen(castling)
         except ValueError as exc:
-            raise CalibrationError(_BAD_RIGHTS) from exc
+            raise InvalidCorrection(_BAD_RIGHTS) from exc
         last_piece = board.piece_at(last_move.to_square) if last_move else None
         assumed = False
         if en_passant not in (None, '-'):
             if (not isinstance(en_passant, str) or len(en_passant) != 2
                     or en_passant[0] not in 'abcdefgh' or en_passant[1] not in '36'):
-                raise CalibrationError('Enter an en passant target such as d6 or - for none.')
+                raise InvalidCorrection('Enter an en passant target such as d6 or - for none.')
             required_turn = en_passant[1] == '6'
             if turn is not None and turn != required_turn:
-                raise CalibrationError('The en passant target conflicts with the side to move.')
+                raise InvalidCorrection('The en passant target conflicts with the side to move.')
             turn = required_turn
             board.ep_square = chess.parse_square(en_passant)
         if turn is None:
@@ -1153,7 +1166,7 @@ class BoardTracker:
                 turn = not last_piece.color
             else:
                 turn = chess.WHITE
-                assumed = not standard
+                assumed = not fresh
         board.turn = turn
         if last_piece:
             marked_ep = None
@@ -1173,12 +1186,23 @@ class BoardTracker:
             board.ep_square = marked_ep
         if not valid_diagram(board):
             if board.ep_square is not None:
-                raise CalibrationError('This position cannot follow that double pawn move.')
+                raise InvalidCorrection('This position cannot follow that double pawn move.')
             raise CalibrationError('Invalid position. Check the side to move and the image.')
         # Never infer mate, stalemate or a best line while a legal capture
         # depends on history missing from this single diagram.
         unknown_ep = en_passant is None and not last_piece and not assumed and not standard
         self.ep_options = possible_ep_targets(board) if unknown_ep else ()
+        self.castling_options = ''
+        if unknown_rights:
+            # A home rook and king make the right possible, never certain.
+            # A trusted return by either piece rules out the corresponding rights.
+            possible = board.copy(stack=False)
+            possible.castling_rights = chess.BB_CORNERS
+            if last_piece and last_piece.piece_type == chess.KING:
+                possible.castling_rights &= ~possible.occupied_co[last_piece.color]
+            elif last_piece and last_piece.piece_type == chess.ROOK:
+                possible.castling_rights &= ~chess.BB_SQUARES[last_move.to_square]
+            self.castling_options = possible.castling_xfen().strip('-')
         self.board = board
         self._initial_mark = last_move
         self._conflict = None
@@ -1187,7 +1211,7 @@ class BoardTracker:
         self._possible_rewind = False
         self._confirmed_frame = self._rejected_frame = None
         self._verified_pieces = samples
-        self.partial_state = not standard or bool(last_move) or board.fen() != chess.STARTING_FEN
+        self.partial_state = not fresh or bool(last_move) or board.fen() != chess.STARTING_FEN
         self.turn_assumed = assumed
         self.last_observed = self.expected(board)
         self.last_position_matches = True
@@ -1216,6 +1240,8 @@ class BoardTracker:
         """Apply the same reset rule even when a different theme was recognized."""
         if castling is not None or board.board_fen() != chess.STARTING_BOARD_FEN:
             return
+        if self.castling_options and self.board.board_fen() == chess.STARTING_BOARD_FEN:
+            return  # Still unresolved. A partial answer must not restore any rights.
         # Allow a deliberate return to the recorded opening only if
         # its rights are still intact and no other position intervened.
         if (self.board.castling_rights != chess.BB_CORNERS or self._conflict
@@ -1225,7 +1251,7 @@ class BoardTracker:
             if not any(self._matches(board, layout, side) for side in (False, True)):
                 raise CastlingConfirmation()
 
-    def resync(self, image, turn=None, castling=None, *, en_passant=None):
+    def resync(self, image, turn=None, castling=None, *, en_passant=None, orientation=None):
         """Rebuild from visible pieces and any available last-move evidence."""
         features = self.features(image)
         try:
@@ -1233,26 +1259,35 @@ class BoardTracker:
         except ObscuredFrame:
             self.interrupt()
             raise
-        # Explicit state corrections start a fresh section, even when the
-        # supplied rights happen to match the last position.
-        if not self.turn_assumed and turn is None and castling is None and en_passant is None:
-            # A repeat read, including an image-only flip, need not discard
-            # authoritative move stacks, clocks, en passant or castling rights.
-            for flip in ((False, True) if self.auto_orientation else (False,)):
-                try:
-                    visible, _ = self._placement(reading, reverse=flip)
-                except CalibrationError:
-                    continue
-                if (visible.board_fen() == self.board.board_fen()
-                        and not self._path_error(self.board, (), reading[0], self.black_bottom ^ flip, self._marks(image))):
-                    self.set_orientation(self.black_bottom ^ flip, automatic=self.auto_orientation)
-                    self._verified_pieces = samples
-                    self._conflict = None
-                    self._pending_frames.clear()
-                    self.last_position_matches = True
-                    return self.board.copy()
+        sides = (self.black_bottom, not self.black_bottom) if self.auto_orientation else (self.black_bottom,)
+        direction = next((side for side in sides if self._matches(self.board, reading[0], side)), None)
+        if direction is not None and not self._path_error(self.board, (), reading[0], direction, self._marks(image)):
+            if not self.turn_assumed and turn is None and castling is None and en_passant is None:
+                # A view-only reread preserves the complete verified stack.
+                self.set_orientation(direction, automatic=self.auto_orientation)
+                self._verified_pieces = samples
+                self._conflict = None
+                self._pending_frames.clear()
+                self.last_position_matches = True
+                return self.board.copy()
+            # An explicit correction starts a new section, but filling in
+            # one field need not lose the others on this verified diagram.
+            if self.require_metadata:
+                if castling is None and not self.castling_options:
+                    # An explicit reset of a played opening still needs the
+                    # remaining rights. Completing a pending turn is different.
+                    if not self.turn_assumed:
+                        self.check_reset_rights(self.board, castling)
+                    castling = self.board.castling_xfen()
+                if not self.turn_assumed:
+                    if turn is None:
+                        turn = self.board.turn
+                    if turn == self.board.turn and en_passant is None and not self.ep_options:
+                        ep = self.board.ep_square
+                        en_passant = chess.square_name(ep) if ep is not None else '-'
         if self.auto_orientation:
-            candidate = BoardTracker(image, None, turn=turn, castling=castling, templates=self.templates,
+            candidate = BoardTracker(image, direction if direction is not None else orientation,
+                                     turn=turn, castling=castling, templates=self.templates,
                                      en_passant=en_passant, trust_highlights=self.trust_highlights)
             board = candidate.board
         else:
@@ -1427,13 +1462,14 @@ class BoardTracker:
         # A failed animation frame must never permanently lock this position.
         if self.streak > 2 and self.streak % 3 != 2:
             return None
-        if self.ep_options and not (self.auto_orientation
-                                    and self._matches(self.board, symbols, not self.black_bottom)):
+        if (self.ep_options or self.castling_options) and not (
+                self.auto_orientation and self._matches(self.board, symbols, not self.black_bottom)):
             self.interrupt()
             self._rejected_frame = image.copy()
             return Recognition(
                 self.board.copy(), [],
-                'Confirm en passant on the previous position or read the new position again.',
+                ('Confirm en passant on the previous position or read the new position again.'
+                 if self.ep_options else 'Position changed. Check the recording and enter the correction again.'),
                 needs_confirmation=True,
             )
         turns = [self.board.turn]

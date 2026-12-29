@@ -12,6 +12,7 @@ import chess
 import cv2
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication
+from test_board_view import example
 from test_tracker import render, render_svg
 
 from auto_app import AutoWindow
@@ -41,6 +42,7 @@ class TrackingGapTests(unittest.TestCase):
         self.shows = self.enterContext(patch.object(window.overlay, 'show'))
         window.profile_path = self.home / 'theme.npz'
         window.engine.setText(__file__)
+        window.new_game()
         window.start_tracking()
         window.timer.stop()
         self.board = chess.Board()
@@ -90,7 +92,7 @@ class TrackingGapTests(unittest.TestCase):
         self.relocalize()
         self.sample(2)
         window = self.window
-        window.worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+        window.worker.snapshot.emit(example(window.worker.position, ('e2e4',), (40,)))
         self.assertEqual(window.overlay.moves, ['e2e4'])
         self.assertIn('+0.4', window.status.text())
 
@@ -109,7 +111,7 @@ class TrackingGapTests(unittest.TestCase):
         self.assertEqual(window.state, State.VALIDATING)
         self.assertFalse(window.overlay.moves)
         self.assertNotIn('+0.4', window.status.text())
-        worker.variations.emit([dict(uci='g1f3', san='Nf3', score='+0.2')])
+        worker.snapshot.emit(example(worker.position, ('g1f3',), (20,)))
         self.assertFalse(window.overlay.moves)
         self.assertNotIn('+0.2', window.status.text())
         self.assertFalse(window.history.text)
@@ -217,6 +219,7 @@ class TrackingGapTests(unittest.TestCase):
         self.sample(2)
         self.assertEqual(window.state, State.CONFIRM)
         self.assertEqual(self.starts.call_count, count)
+        window.resync_turn.setCurrentIndex(1)
         window.castling.setText(self.board.castling_xfen())
         with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
             window.resync_position()
@@ -262,6 +265,7 @@ class TrackingGapTests(unittest.TestCase):
         self.assertEqual(window.tracker.board.fen(), verified.fen())
         self.assertEqual(window.tracker.board.move_stack, verified.move_stack)
         self.assertEqual(window.history.path.read_bytes(), saved)
+        window.resync_turn.setCurrentIndex(1)
         window.castling.setText('Qkq')
         with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
             window.resync_button.click()
@@ -300,6 +304,7 @@ class TrackingGapTests(unittest.TestCase):
     def offer_marked_opening(self):
         window = self.window
         window.stop_tracking()
+        window.new_game_button.click()
         window.trust_highlights.setChecked(True)
         window.start_tracking()
         window.timer.stop()
@@ -327,6 +332,7 @@ class TrackingGapTests(unittest.TestCase):
             self.assertIsNone(window.tracker)
             self.assertFalse(window.resync_retry)
             self.assertEqual(self.starts.call_count, requests)
+        window.resync_turn.setCurrentIndex(1)
         window.castling.setText('Qkq')
         with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
             window.resync_button.click()
@@ -338,6 +344,7 @@ class TrackingGapTests(unittest.TestCase):
         self.offer_marked_opening()
         window = self.window
         window.stop_tracking()
+        window.new_game_button.click()
         window.start_tracking()
         window.timer.stop()
         self.board = chess.Board()
@@ -351,6 +358,15 @@ class TrackingGapTests(unittest.TestCase):
         window = self.window
         self.board.push_san('e4')
         window.resync_turn.setCurrentIndex(2)
+        with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
+            window.resync_button.click()
+        self.sample(2)
+        self.assertFalse(window.opening_rights_pending)
+        self.assertEqual(window.tracker.board.board_fen(), self.board.board_fen())
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertEqual(window.tracker.castling_options, 'KQkq')
+        self.assertFalse(window.overlay.moves)
+        window.castling.setText('-')
         with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
             window.resync_button.click()
         self.sample(2)
@@ -518,6 +534,7 @@ class TrackingGapTests(unittest.TestCase):
     def test_first_read_conflict_survives_relocation_until_manual_confirmation(self):
         window = self.window
         window.stop_tracking()
+        window.new_game_button.click()
         window.trust_highlights.setChecked(True)
         window.resync_turn.setCurrentIndex(1)
         window.en_passant.setText('-')
@@ -540,6 +557,7 @@ class TrackingGapTests(unittest.TestCase):
         self.assertIn('son hamle', window.status.text())
         self.assertTrue(window.resync_button.isEnabled())
         window.en_passant.setText('d6')
+        window.castling.setText(self.board.castling_xfen())
         with patch.object(window, '_screenshot', return_value=render_svg(self.board)):
             window.resync_button.click()
         self.sample(2)
@@ -550,6 +568,7 @@ class TrackingGapTests(unittest.TestCase):
     def test_unusable_first_capture_cannot_leave_settings_for_a_different_board(self):
         window = self.window
         window.stop_tracking()
+        window.new_game_button.click()
         window.resync_turn.setCurrentIndex(2)
         window.castling.setText('-')
         window.start_tracking()
@@ -612,7 +631,7 @@ class TrackingGapTests(unittest.TestCase):
         window = self.window
         old = window.worker
         self.now += 60
-        old.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+        old.snapshot.emit(example(old.position, ('e2e4',), (40,)))
         self.assertFalse(window.overlay.moves)
         self.shows.assert_not_called()
         self.assertIsNone(window.last_analyzed_fen)
@@ -684,7 +703,7 @@ class TrackingGapTests(unittest.TestCase):
 
     def test_delayed_observation_cannot_restore_previous_overlay(self):
         window = self.window
-        window.worker.variations.emit([dict(uci='e2e4', san='e4', score='+0.4')])
+        window.worker.snapshot.emit(example(window.worker.position, ('e2e4',), (40,)))
         self.assertEqual(self.shows.call_count, 1)
         observe = window.tracker.observe
 

@@ -191,7 +191,8 @@ class BoardView(QWidget):
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
             p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
             if not view.bar.isEmpty():
-                self._bar(p, view.bar)
+                score = self.snapshot.evaluation if self.snapshot else None
+                paint_bar(p, view, self.fraction, score.text if score else '—', self.options.dark)
             if event.rect().intersects(view.board.adjusted(-22, -4, 4, 24).toAlignedRect()):
                 focus = self.cursor if self.hasFocus() else None
                 self._squares(p, view, focus)
@@ -204,7 +205,7 @@ class BoardView(QWidget):
                     p.drawRoundedRect(rect, 3, 3)
                 # Never draw the focus outline through a rank or score.
                 if self.snapshot is not None and self.options.candidates_visible:
-                    self._candidates(p, view)
+                    paint_candidates(p, view, self.markers, self.options)
 
     def _coordinate(self, p, bounds, text, focused):
         # The two margins remain visible even when an arrow or a wide
@@ -273,92 +274,92 @@ class BoardView(QWidget):
                     p.drawEllipse(rect.center(), radius, radius)
                     p.restore()
 
-    def _bar(self, p, bar):
-        score = self.snapshot.evaluation if self.snapshot else None
-        p.save()
-        clip = QPainterPath()
-        clip.addRoundedRect(bar, 8, 8)
-        p.setClipPath(clip)
-        if score is None or self.fraction is None:
-            p.fillRect(bar, QColor('#2c3845' if self.options.dark else '#dbe2df'))
-            y = bar.center().y()
-        else:
-            p.fillRect(bar, QColor('#151922'))
-            height = self.fraction * bar.height()
-            y = bar.top() + height if self.flipped else bar.bottom() - height
-            p.fillRect(
-                QRectF(bar.left(), bar.top() if self.flipped else y, bar.width(), height), QColor('#fafbf8')
-            )
-        p.restore()
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor('#718085'), 1))
-        p.drawPath(clip)
-        y = max(bar.top() + 15, min(y, bar.bottom() - 15))
-        badge = QRectF(bar.left() - 2, round(y) - 12, bar.width() + 4, 24)
-        p.setPen(QPen(QColor('#63757b'), 1))
-        p.setBrush(QColor('#253138'))
-        p.drawRoundedRect(badge, 6, 6)
-        text = score.text if score else '—'
-        for size in range(14, 7, -1):
-            p.setFont(font(size))
-            if p.fontMetrics().horizontalAdvance(text) + 4 <= badge.width():
-                break
-        p.setPen(QColor('#f8fafa'))
-        p.drawText(badge, Qt.AlignmentFlag.AlignCenter, text)
 
-    def _candidates(self, p, view):
-        p.save()
-        p.setClipRect(view.board)
-        labels = self.markers
-        p.setOpacity(self.options.opacity / 100)
-        for marker in reversed(labels):
-            vec = marker.tip - marker.start
-            length = hypot(vec.x(), vec.y())
-            direction = vec / length
-            normal = QPointF(-direction.y(), direction.x())
-            width = marker.width
-            head = min(length * 0.43, max(width * 1.9, view.pitch * 0.18))
-            base = marker.tip - direction * head
-            # Paint a single silhouette so translucent heads have no dark seams.
-            polygon = QPolygonF(
-                [
-                    marker.start + normal * (width / 2),
-                    base + normal * (width / 2),
-                    base + normal * (0.65 * head),
-                    marker.tip,
-                    base - normal * (0.65 * head),
-                    base - normal * (width / 2),
-                    marker.start - normal * (width / 2),
-                ]
+def paint_bar(p, view, fraction, text, dark=True):
+    bar = view.bar
+    p.save()
+    clip = QPainterPath()
+    clip.addRoundedRect(bar, 8, 8)
+    p.setClipPath(clip)
+    if fraction is None:
+        p.fillRect(bar, QColor('#2c3845' if dark else '#dbe2df'))
+        y = bar.center().y()
+    else:
+        p.fillRect(bar, QColor('#151922'))
+        height = fraction * bar.height()
+        y = bar.top() + height if view.flipped else bar.bottom() - height
+        p.fillRect(
+            QRectF(bar.left(), bar.top() if view.flipped else y, bar.width(), height), QColor('#fafbf8')
+        )
+    p.restore()
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(QColor('#718085'), 1))
+    p.drawPath(clip)
+    y = max(bar.top() + 15, min(y, bar.bottom() - 15))
+    badge = QRectF(bar.left() - 2, round(y) - 12, bar.width() + 4, 24)
+    p.setPen(QPen(QColor('#63757b'), 1))
+    p.setBrush(QColor('#253138'))
+    p.drawRoundedRect(badge, 6, 6)
+    for size in range(14, 7, -1):
+        p.setFont(font(size))
+        if p.fontMetrics().horizontalAdvance(text) + 4 <= badge.width():
+            break
+    p.setPen(QColor('#f8fafa'))
+    p.drawText(badge, Qt.AlignmentFlag.AlignCenter, text)
+
+
+def paint_candidates(p, view, labels, options):
+    p.save()
+    p.setClipRect(view.board)
+    p.setOpacity(options.opacity / 100)
+    for marker in reversed(labels):
+        vec = marker.tip - marker.start
+        length = hypot(vec.x(), vec.y())
+        direction = vec / length
+        normal = QPointF(-direction.y(), direction.x())
+        width = marker.width
+        head = min(length * 0.43, max(width * 1.9, view.pitch * 0.18))
+        base = marker.tip - direction * head
+        # Paint a single silhouette so translucent heads have no dark seams.
+        polygon = QPolygonF(
+            [
+                marker.start + normal * (width / 2),
+                base + normal * (width / 2),
+                base + normal * (0.65 * head),
+                marker.tip,
+                base - normal * (0.65 * head),
+                base - normal * (width / 2),
+                marker.start - normal * (width / 2),
+            ]
+        )
+        p.setPen(
+            QPen(
+                QColor('#18332f'),
+                1.4,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap,
+                Qt.PenJoinStyle.RoundJoin,
             )
-            p.setPen(
-                QPen(
-                    QColor('#18332f'),
-                    1.4,
-                    Qt.PenStyle.SolidLine,
-                    Qt.PenCapStyle.RoundCap,
-                    Qt.PenJoinStyle.RoundJoin,
-                )
-            )
-            p.setBrush(QColor(self.options.colors[marker.rank - 1]))
-            p.drawPolygon(polygon)
-        p.setOpacity(1)
-        for marker in reversed(labels):
-            color = QColor(self.options.colors[marker.rank - 1])
-            box = marker.label
-            p.setPen(QPen(color, 1.5))
-            p.setBrush(QColor('#182228'))
-            p.drawRoundedRect(box, box.height() / 2, box.height() / 2)
-            inset = 2 if box.height() <= self.options.label_size + 8 else 3
-            diameter = box.height() - 2 * inset
-            chip = QRectF(box.left() + inset, box.top() + inset, diameter, diameter)
-            p.setBrush(color)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.drawEllipse(chip)
-            p.setFont(font(self.options.label_size, QFont.Weight.Bold))
-            p.setPen(QColor('#0a1415'))
-            p.drawText(chip.adjusted(0, -inset, 0, inset), Qt.AlignmentFlag.AlignCenter, str(marker.rank))
-            p.setFont(font(self.options.label_size))
-            p.setPen(QColor('#ffffff'))
-            p.drawText(box.adjusted(box.height(), 0, -7, 0), Qt.AlignmentFlag.AlignCenter, marker.text)
-        p.restore()
+        )
+        p.setBrush(QColor(options.colors[marker.rank - 1]))
+        p.drawPolygon(polygon)
+    p.setOpacity(1)
+    for marker in reversed(labels):
+        color = QColor(options.colors[marker.rank - 1])
+        box = marker.label
+        p.setPen(QPen(color, 1.5))
+        p.setBrush(QColor('#182228'))
+        p.drawRoundedRect(box, box.height() / 2, box.height() / 2)
+        inset = 2 if box.height() <= options.label_size + 8 else 3
+        diameter = box.height() - 2 * inset
+        chip = QRectF(box.left() + inset, box.top() + inset, diameter, diameter)
+        p.setBrush(color)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.drawEllipse(chip)
+        p.setFont(font(options.label_size, QFont.Weight.Bold))
+        p.setPen(QColor('#0a1415'))
+        p.drawText(chip.adjusted(0, -inset, 0, inset), Qt.AlignmentFlag.AlignCenter, str(marker.rank))
+        p.setFont(font(options.label_size))
+        p.setPen(QColor('#ffffff'))
+        p.drawText(box.adjusted(box.height(), 0, -7, 0), Qt.AlignmentFlag.AlignCenter, marker.text)
+    p.restore()

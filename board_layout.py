@@ -47,6 +47,7 @@ class Layout:
     board: QRectF
     bar: QRectF
     flipped: bool
+    external: bool = False
 
     @classmethod
     def fit(cls, width: int, height: int, options: Options, flipped: bool) -> Layout:
@@ -80,9 +81,9 @@ class Layout:
         col, row = chess.square_file(square), 7 - chess.square_rank(square)
         if self.flipped:
             col, row = 7 - col, 7 - row
-        return QRectF(
-            self.board.left() + col * self.pitch, self.board.top() + row * self.pitch, self.pitch, self.pitch
-        )
+        # Independent logical edge rounding can differ by a pixel at mixed DPI.
+        height = self.board.height() / 8
+        return QRectF(self.board.left() + col * self.pitch, self.board.top() + row * height, self.pitch, height)
 
     def markers(
         self, snapshot: Snapshot | None, options: Options, metrics: QFontMetricsF, occupied=()
@@ -170,7 +171,7 @@ class Layout:
             markers, costs = [], []
             for i, start, tip, width, direction, group in ordered:
                 value = lines[i].evaluation
-                text = value.text if value is not None else '—'
+                text = '—' if value is None else (value.signed_text if self.external else value.text)
                 if moves[i].promotion:
                     text = f'={chess.piece_symbol(moves[i].promotion).upper()} {text}'
                 length = ceil(metrics.horizontalAdvance(text)) + height + (7 if compact else 13)
@@ -211,6 +212,10 @@ class Layout:
             group_height = group_size * (height + 4) - 4
             top = max(bounds.top(), min(bounds.bottom() - group_height, ey - group_height / 2))
             candidates.append((x, top + group_index * (height + 4) + height / 2 - ey))
+        if self.external:
+            # Prefer the upper right of the tip. The collision checks below
+            # still protect nearby pieces, other labels and the board edges.
+            candidates.append((half, -offset))
         candidates.extend(
             [
                 (0, offset * side),

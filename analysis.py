@@ -44,6 +44,11 @@ class Evaluation:
         return f'{self.cp / 100:+.2f}' if abs(self.cp) < 10 else f'{self.cp / 100:+.1f}'
 
     @property
+    def signed_text(self) -> str:
+        """Compact overlay notation, with an explicit sign for either mating side."""
+        return f'+M{self.mate}' if self.mate is not None and self.mate > 0 else self.text
+
+    @property
     def white_fraction(self) -> float:
         """Bounded display scale. This is not a probability."""
         if self.result:

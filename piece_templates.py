@@ -8,10 +8,83 @@ import chess.svg
 import cv2
 import numpy as np
 from PySide6.QtCore import QByteArray, QRectF, Qt
-from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
 from i18n import Message
+
+
+def _digit_vector(mask):
+    x, y, w, h = cv2.boundingRect(mask)
+    scaled = cv2.resize(mask[y:y+h, x:x+w], (12, 18), interpolation=cv2.INTER_AREA)
+    vector = scaled.ravel().astype(np.float32)
+    return vector / max(1., float(np.linalg.norm(vector)))
+
+
+@lru_cache(maxsize=2)
+def _rank_templates(use_fonts):
+    """Small, upright rank numerals in the corners of the outer file."""
+    rows = []
+    for digit in '12345678':
+        shapes = []
+        for scale in (.35, .5, .7):
+            mask = np.zeros((32, 32), np.uint8)
+            cv2.putText(mask, digit, (2, 22), cv2.FONT_HERSHEY_SIMPLEX, scale, 255, 1, cv2.LINE_AA)
+            shapes.append(_digit_vector(cv2.threshold(mask, 80, 255, cv2.THRESH_BINARY)[1]))
+        if use_fonts:
+            for family in ('Arial', 'Segoe UI'):
+                for size in (11, 14, 18):
+                    image = QImage(32, 32, QImage.Format.Format_Grayscale8)
+                    image.fill(0)
+                    with QPainter(image) as painter:
+                        font = QFont(family)
+                        font.setPixelSize(size)
+                        painter.setFont(font)
+                        painter.setPen(Qt.GlobalColor.white)
+                        painter.drawText(2, 22, digit)
+                    pixels = np.frombuffer(image.constBits(), np.uint8).reshape(32, 32)
+                    shapes.append(_digit_vector(cv2.threshold(pixels, 80, 255, cv2.THRESH_BINARY)[1]))
+        rows.append(shapes)
+    return np.asarray(rows)
+
+
+def rank_orientation(image):
+    """Accept only a consistent sequence. A single number or mark is not evidence."""
+    pitch = min(image.shape[:2]) / 8
+    if pitch < 36:
+        return None
+    size = round(.31 * pitch)
+    directions = set()
+    for right in (False, True):
+        votes = []
+        for row in range(8):
+            top = round(row * image.shape[0] / 8)
+            corner = image[top:top+size, -size:] if right else image[top:top+size, :size]
+            background = np.median(corner.reshape(-1, 3), axis=0)
+            ink = np.abs(corner - background).max(axis=2)
+            mask = (ink >= max(20, ink.max() * .31)).astype(np.uint8) * 255
+            _, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+            digits = []
+            for index, (x, y, w, h, area) in enumerate(stats[1:], 1):
+                edge = size - x - w if right else x
+                if (not 0 < y < size * .4 or not 0 < edge < size * .4 or y+h >= size
+                        or edge+w >= size or h < max(7, .07*pitch) or w > h or area < 10):
+                    continue
+                shape = _digit_vector((labels == index).astype(np.uint8) * 255)
+                scores = (_rank_templates(isinstance(QGuiApplication.instance(), QGuiApplication)) @ shape).max(axis=1)
+                best, second = scores.argsort()[-2:][::-1]
+                if scores[best] >= .88 and scores[best] - scores[second] >= .045:
+                    digits.append(int(best))
+            if len(digits) == 1:
+                votes.append((row, digits[0]))
+        if len(votes) >= 5:
+            if all(digit == row for row, digit in votes):
+                directions.add(True)
+            elif all(digit == 7-row for row, digit in votes):
+                directions.add(False)
+            else:
+                return None
+    return directions.pop() if len(directions) == 1 else None
 
 
 @lru_cache(maxsize=2)
