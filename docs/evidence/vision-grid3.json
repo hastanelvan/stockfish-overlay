@@ -1,0 +1,1575 @@
+{
+  "summary": {
+    "positive": {
+      "ok": 72
+    },
+    "expected_moves": 288,
+    "correct_moves": 288,
+    "negatives": 7,
+    "false_accepts": 0
+  },
+  "moves": [
+    "e2e4",
+    "c7c5",
+    "g1f3",
+    "d7d6"
+  ],
+  "cases": [
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 66.24,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 90.71,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 120.1,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 129.77,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 70.17,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 160.52,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 35.29,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 87.21,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 127.79,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 110.67,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 58.16,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 99.6,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 24.04,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 51.42,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 81.33,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 77.21,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 40.19,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 106.67,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 25.89,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 52.76,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 76.94,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 77.99,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 44.87,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 110.35,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 28.31,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 52.82,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 83.64,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 78.11,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 44.99,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 106.48,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 26.02,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 65.16,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 106.71,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 92.84,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 36.49,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 160.65,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 21.86,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 47.36,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 82.95,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 84.24,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 65.89,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 83.49,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 27.53,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 41.33,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 85.94,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 90.8,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 79.51,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 79.47,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 34.51,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 40.15,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 127.17,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 82.46,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 45.94,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 113.44,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 20.79,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 34.64,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 83.69,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 81.12,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 44.16,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 106.57,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 31.11,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 42.76,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 74.17,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 76.69,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 39.09,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 115.13,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 24.89,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 35.22,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 85.24,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 81.1,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 43.41,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 128.94,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    }
+  ],
+  "negative": [
+    {
+      "case": "featureless",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "noise",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "empty pattern",
+      "geometry": true,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "two boards",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": true
+    },
+    {
+      "case": "missing ranks",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "covered center",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "covered king",
+      "geometry": true,
+      "accepted": false,
+      "ambiguous": false
+    }
+  ]
+}

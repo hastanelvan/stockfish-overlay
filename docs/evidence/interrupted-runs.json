@@ -1,0 +1,149 @@
+[
+  {
+    "utc": "2026-12-25T07:46:44.301696+00:00",
+    "engine_sha256": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "commit": "7ee615d704eb19f13778d7d80f426137ccea1d65",
+    "seconds": 81000,
+    "interval": 60,
+    "log_sha256": "fef287e910b72257c0542a65a1ee2827682eaad8b147ee958650b71fb7cb417d",
+    "run": "soak-7ee615d",
+    "exit_code": 0,
+    "last": "2026-12-26T15:50:18.139393+00:00",
+    "elapsed": 115414.122,
+    "cycles": 420,
+    "gaps": [
+      {
+        "start": "2026-12-25T15:09:28.400407+00:00",
+        "end": "2026-12-26T15:50:17.208148+00:00",
+        "seconds": 88848.808
+      },
+      {
+        "start": "2026-12-25T14:40:17.201962+00:00",
+        "end": "2026-12-25T15:05:26.038658+00:00",
+        "seconds": 1508.837
+      }
+    ],
+    "max_threads": 35,
+    "peak_paused_rss": 151371776,
+    "max_paused_handles": 461,
+    "max_children_paused": 0,
+    "children_after_close": 0,
+    "outcome": "interrupted"
+  },
+  {
+    "utc": "2026-12-25T09:36:26.783343+00:00",
+    "seconds": 73800,
+    "interval": 120,
+    "log_sha256": "aedfed271f811321317336acabc789650f51a85a03779fb5060a290f1233b1c0",
+    "run": "study-soak-ee74f63",
+    "exit_code": 0,
+    "last": "2026-12-26T15:50:17.012166+00:00",
+    "elapsed": 108830.331,
+    "cycles": 167,
+    "gaps": [
+      {
+        "start": "2026-12-25T15:08:28.949201+00:00",
+        "end": "2026-12-26T15:50:17.012166+00:00",
+        "seconds": 88908.063
+      },
+      {
+        "start": "2026-12-25T14:40:27.615478+00:00",
+        "end": "2026-12-25T15:06:36.492820+00:00",
+        "seconds": 1568.877
+      }
+    ],
+    "max_threads": 6,
+    "peak_paused_rss": 81416192,
+    "max_paused_handles": 246,
+    "max_children_paused": 0,
+    "children_after_close": 0,
+    "portable_inventory": "1d04dda9913adae45d335dbf9939827b4038af0eceb7dfeaa0715a8f5cac4968",
+    "outcome": "interrupted"
+  },
+  {
+    "utc": "2026-12-25T13:51:11.137938+00:00",
+    "engine_sha256": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "commit": "2ee7548b733d4ba05f4304f85679e6c15ce5576e",
+    "seconds": 57600,
+    "interval": 90,
+    "log_sha256": "7a6347755b43fb4c14d122c8cb2f1b6364b7dc02372c34a507bf49178af67211",
+    "run": "tracking-2ee7548",
+    "exit_code": 1,
+    "last": "2026-12-25T15:04:48.392756+00:00",
+    "elapsed": 4417.5,
+    "cycles": 33,
+    "gaps": [
+      {
+        "start": "2026-12-25T14:40:34.658603+00:00",
+        "end": "2026-12-25T15:04:48.392756+00:00",
+        "seconds": 1453.734
+      }
+    ],
+    "max_threads": 35,
+    "peak_paused_rss": 154001408,
+    "max_paused_handles": 461,
+    "max_children_paused": 0,
+    "children_after_close": 0,
+    "outcome": "failed during Nf3 verification"
+  },
+  {
+    "utc": "2026-12-25T13:51:45.050385+00:00",
+    "seconds": 57600,
+    "interval": 180,
+    "log_sha256": "e7ab8ff0737113812caecf5ffe645ac07b1fc6d51cadff352ac11ad5d4941aa0",
+    "run": "study-2ee7548",
+    "exit_code": 0,
+    "last": "2026-12-26T15:52:36.814739+00:00",
+    "elapsed": 93651.867,
+    "cycles": 27,
+    "gaps": [
+      {
+        "start": "2026-12-25T15:09:47.689307+00:00",
+        "end": "2026-12-26T15:52:36.814739+00:00",
+        "seconds": 88969.126
+      },
+      {
+        "start": "2026-12-25T14:39:45.891946+00:00",
+        "end": "2026-12-25T15:06:54.730534+00:00",
+        "seconds": 1628.838
+      }
+    ],
+    "max_threads": 6,
+    "peak_paused_rss": 79986688,
+    "max_paused_handles": 242,
+    "max_children_paused": 0,
+    "children_after_close": 0,
+    "portable_inventory": "79a891a20b7937252a72f6b2a84127cb97c416d648e77b30d9e65913d09c1497",
+    "outcome": "interrupted"
+  },
+  {
+    "utc": "2026-12-25T14:14:18.939431+00:00",
+    "seconds": 57600,
+    "interval": 157,
+    "log_sha256": "e6ae4e9c6529a3a3136acd0c452f9766ad545559bd59878f8e86153f044332c2",
+    "run": "study-6ab0bd0",
+    "exit_code": 0,
+    "last": "2026-12-26T15:51:42.086498+00:00",
+    "elapsed": 92243.679,
+    "cycles": 22,
+    "gaps": [
+      {
+        "start": "2026-12-25T15:09:18.065253+00:00",
+        "end": "2026-12-26T15:51:42.086498+00:00",
+        "seconds": 88944.021
+      },
+      {
+        "start": "2026-12-25T14:40:29.316712+00:00",
+        "end": "2026-12-25T15:07:15.139330+00:00",
+        "seconds": 1605.823
+      }
+    ],
+    "max_threads": 6,
+    "peak_paused_rss": 79405056,
+    "max_paused_handles": 243,
+    "max_children_paused": 0,
+    "children_after_close": 0,
+    "portable_inventory": "7d2a3e9897d450e479701eec83ee83b69dc3d64e78addeb53e111ada856fe8d9",
+    "outcome": "interrupted"
+  }
+]

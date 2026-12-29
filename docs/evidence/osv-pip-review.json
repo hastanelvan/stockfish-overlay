@@ -1,0 +1,142 @@
+{
+  "utc_date": "2026-12-25",
+  "ecosystem": "PyPI",
+  "provider": "OSV querybatch",
+  "scope": "Exact package versions across source installs, bootstrap and QA. Native code requires separate review.",
+  "query_sha256": "1e629839e0a41ec406df0d7cd60d6ccaa03677b2105ac2c94d2c8e7e9cca4532",
+  "response_sha256": "29216df44e7833ba51be2e91cf97be1e6677e7e0556e7b33279c7954af7d63fd",
+  "packages": [
+    {
+      "name": "pip",
+      "version": "24.0",
+      "advisories": [
+        {
+          "CVE": "CVE-2025-8869",
+          "GHSA": "GHSA-4xh5-x5gv-qwph",
+          "PYSEC": "PYSEC-2026-1795"
+        },
+        {
+          "CVE": "CVE-2026-1703",
+          "GHSA": "GHSA-6vgw-5pg2-w6jp",
+          "PYSEC": "PYSEC-2026-1796"
+        },
+        {
+          "CVE": "CVE-2026-8643",
+          "GHSA": "GHSA-wf93-45jw-7689",
+          "PYSEC": "PYSEC-2026-196"
+        },
+        {
+          "CVE": "CVE-2026-3219",
+          "GHSA": "GHSA-58qw-9mgm-455v",
+          "PYSEC": "PYSEC-2026-2875"
+        },
+        {
+          "CVE": "CVE-2026-6357",
+          "GHSA": "GHSA-jp4c-xjxw-mgf9",
+          "PYSEC": "PYSEC-2026-2876"
+        },
+        {
+          "CVE": "CVE-2026-13346",
+          "GHSA": "GHSA-qwm4-qh6w-59xr",
+          "PYSEC": "PYSEC-2026-3721"
+        }
+      ]
+    },
+    {
+      "name": "pip",
+      "version": "25.0.1",
+      "advisories": [
+        {
+          "CVE": "CVE-2025-8869",
+          "GHSA": "GHSA-4xh5-x5gv-qwph",
+          "PYSEC": "PYSEC-2026-1795"
+        },
+        {
+          "CVE": "CVE-2026-1703",
+          "GHSA": "GHSA-6vgw-5pg2-w6jp",
+          "PYSEC": "PYSEC-2026-1796"
+        },
+        {
+          "CVE": "CVE-2026-8643",
+          "GHSA": "GHSA-wf93-45jw-7689",
+          "PYSEC": "PYSEC-2026-196"
+        },
+        {
+          "CVE": "CVE-2026-3219",
+          "GHSA": "GHSA-58qw-9mgm-455v",
+          "PYSEC": "PYSEC-2026-2875"
+        },
+        {
+          "CVE": "CVE-2026-6357",
+          "GHSA": "GHSA-jp4c-xjxw-mgf9",
+          "PYSEC": "PYSEC-2026-2876"
+        },
+        {
+          "CVE": "CVE-2026-13346",
+          "GHSA": "GHSA-qwm4-qh6w-59xr",
+          "PYSEC": "PYSEC-2026-3721"
+        }
+      ]
+    },
+    {
+      "name": "pip",
+      "version": "26.2.2",
+      "advisories": []
+    },
+    {
+      "name": "pip",
+      "version": "26.3.1",
+      "advisories": []
+    },
+    {
+      "name": "setuptools",
+      "version": "84.2.1",
+      "advisories": []
+    },
+    {
+      "name": "numpy",
+      "version": "2.4.6",
+      "advisories": []
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.5",
+      "advisories": []
+    },
+    {
+      "name": "chess",
+      "version": "1.11.2",
+      "advisories": []
+    },
+    {
+      "name": "opencv-python-headless",
+      "version": "4.14.0.94",
+      "advisories": []
+    },
+    {
+      "name": "PySide6-Essentials",
+      "version": "6.12.1",
+      "advisories": []
+    },
+    {
+      "name": "shiboken6",
+      "version": "6.12.1",
+      "advisories": []
+    },
+    {
+      "name": "coverage",
+      "version": "7.18.0",
+      "advisories": []
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "advisories": []
+    },
+    {
+      "name": "ruff",
+      "version": "0.17.8",
+      "advisories": []
+    }
+  ]
+}

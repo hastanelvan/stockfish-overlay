@@ -1,177 +1,320 @@
-# Stockfish Overlay — Visual Chessboard Tracking & Analysis
+# Stockfish Overlay
 
-[![Project code license: MIT](https://img.shields.io/badge/project%20code-MIT-blue)](LICENSE)
-[![python-chess dependency license: GPL-3.0-or-later](https://img.shields.io/badge/python--chess-GPL--3.0--or--later-blue)](https://github.com/niklasf/python-chess#license)
+[![Project code licensed under MIT](https://img.shields.io/badge/project%20code-MIT-blue)](LICENSE)
+[![python-chess licensed under GPL-3.0-or-later](https://img.shields.io/badge/python--chess-GPL--3.0--or--later-blue)](THIRD_PARTY_NOTICES.md)
+[![Windows x64 source targets](https://img.shields.io/badge/Windows%20x64-Python%203.11%E2%80%933.15-315669)](TECHNICAL_NOTES.md#python-compatibility-on-windows)
 
-A Python desktop prototype that reads a visible chess position, follows subsequent moves, and displays **up to three Stockfish suggestions** as transparent, click-through arrows. You can open an analysis board at the opening, middlegame, or endgame.
+Review a recorded game on a supported board or explore variations in the
+offline study window. The compact tracker shows up to three numbered moves
+and a White-perspective evaluation on both turns. Use it only for offline
+training and environments that explicitly allow engine assistance.
 
-Built as a hands-on project in **computer vision, state estimation, constraint-based inference, desktop UI development, and engine integration**. It is intended for personal chess study and engine-permitted practice—not for unauthorized assistance in live competitive games.
+## Start on Windows
 
-> **Status:** Experimental / proof of concept. The repository includes source code and automated tests; behavior has not been comprehensively validated on real Windows installations, chess websites, screen layouts, or piece themes.
+**[Download Stockfish Overlay 1.0.0 for Windows x64](https://github.com/hastanelvan/stockfish-overlay/releases/download/v1.0.0/Stockfish-Overlay-1.0.0-windows-x64.exe)**
+· [Release notes, checksums, portable ZIP and corresponding source](https://github.com/hastanelvan/stockfish-overlay/releases/tag/v1.0.0)
 
-## Install and run on Windows
+Check [published releases](https://github.com/hastanelvan/stockfish-overlay/releases)
+for availability. A source revision may precede the corresponding Windows files.
 
-1. Download **Source code (zip)** from the [GitHub Releases page](https://github.com/hastanelvan/stockfish-overlay/releases) and extract it to a writable folder. A Git clone also works.
-2. Install **standard x64 CPython 3.11–3.15**. Enable the Windows Python launcher (`py`) or add Python to PATH. Separately download and extract **Stockfish for Windows** and remember the location of the engine `.exe`. [Python for Windows](https://www.python.org/downloads/windows/) · [Stockfish downloads](https://stockfishchess.org/download/)
-3. Run **`install.bat`**. It tries the newest compatible interpreter first, creates a local `.venv`, installs the packages, and checks dependency consistency and imports. Wait for setup to finish.
-4. Run **`run_auto.bat`** to launch the automatic tracker.
-5. In the app, click **Choose file** and select the local Stockfish `.exe`.
-6. Open the position you want to study and keep the whole board visible on your primary display.
-7. Set **Black at the bottom** if Black is at the bottom, then click **Start automatic tracking**.
+1. Check the EXE against **SHA256SUMS** on the release page. The application
+   is unsigned. Leave Windows protections enabled. The [distribution
+   terms](THIRD_PARTY_NOTICES.md) include the Microsoft runtime terms.
+2. Double-click **Stockfish-Overlay-1.0.0-windows-x64.exe**. Python,
+   Qt and Stockfish 19 are included. Allow space for a per-user copy
+   of the program files on the first launch.
+3. Open one authorized analysis board on a display free of unrelated
+   content. Select that display or choose **Start automatic tracking**.
+   Leave **Standard opening** enabled for a new standard game. A midgame
+   diagram may need confirmation of the turn or remaining rights.
+4. Use **Pause** and **Resume** for a break. If tracking loses the game,
+   leave the current position visible and select **Re-detect**. A gap
+   that cannot be verified starts a separate history section. **Settings**
+   includes automatic startup, the engine, history and corrections.
 
-**Interface language.** Both modes open in English on first launch. Click **TR** at the top to switch to Turkish or **EN** to switch back. The app remembers your choice across launches and modes. You can switch while tracking or analyzing a position.
+Recognition depends on the visible theme, board geometry and obstructions.
+Check the position against your recording. A still image cannot establish
+earlier repetitions. [Tracking details](#optional-practice-tools) ·
+[Windows instructions](docs/windows.md) · [English and Turkish guide](windows/README.txt)
 
-These instructions apply to source packages that include `install.py`. The beta.2 ZIP includes the earlier installer for Python 3.11 and 3.12.
+### Offline study
 
-![Example analysis board with White to move. The green arrow shows d3 and the two red arrows show d4 and b4.](docs/overlay-preview.png)
+For a local board without screen capture, start the EXE with `--study`
+or extract the entire portable ZIP and open **Stockfish Overlay.exe**.
+You can import PGN, FEN and supported images, play out a variation and
+save your work without an account or network connection.
 
-*White to move in the Italian Game. The overlay shows Stockfish's first choice in green (d3) and two alternatives in red (d4 and b4). All three arrows belong to the same turn.*
+![The English study window shows the Italian Game after 4...Nf6, with a vertical evaluation bar, numbered arrows, three lines and the move history.](docs/study.png)
 
-## What it does
+*Stockfish 19 at depth 16 in the included Italian Game. The packaged rc.3
+widgets rendered these views offscreen. The [analysis record](docs/evidence/study-86493cf.json)
+includes the position, search limits, scores, continuations and image
+hashes. A new search can differ.*
 
-- **Automatically locates an 8 × 8 board** on the primary monitor using image processing; no manual board-area selection is needed in automatic mode.
-- **Recognizes the standard Cburnett 2D pieces used by Lichess** out of the box. For another 2D piece set, import a separate screenshot of its starting arrangement once. Your current game can stay on the move you want to study.
-- **Tracks positions through legal-move constraints**, with support for captures, castling, en passant, promotions, and recovery from some missed frames.
-- **Re-detects a board** if its window moves, is resized, or temporarily disappears; hides arrows while the board position is uncertain.
-- **Offers an Elo chooser and optional human-like moves.** Green shows the recommendation at the chosen settings. Red arrows show alternatives for the same turn.
-- **Reads the current position again** after a jump in the game or a sustained tracking mismatch. You can also request a fresh read and correct the side to move or castling rights.
+[Turkish light theme with Black at the bottom](docs/study-tr.png) ·
+[Line inspector](docs/line.png) · [Windows guide in English and Turkish](windows/README.txt)
 
-The recognition system uses **image-processing heuristics and position constraints**, not a trained neural-network model. Stockfish supplies the chess search and evaluation; this repository does **not** implement a new chess engine.
+### Start from source on Windows
 
-## How it works
-
-```text
-Primary-screen capture
-        |
-        v
-BoardLocator: locate / verify board geometry
-        |
-        v
-BoardTracker: recognize the visible pieces from built-in or saved templates
-        |
-        v
-Legal transition search (python-chess) + uncertainty checks
-        |
-        v
-Verified board position and known move history
-        |
-        v
-Stockfish UCI analysis at the selected strength and style
-        |
-        v
-PySide6 click-through arrow overlay
-```
-
-The app keeps capturing the board while tracking. If the captured board image matches the last confirmed image pixel for pixel, the tracker skips piece recognition for that frame. As soon as a pixel changes, it checks the pieces again.
-
-A FEN string describes a single position. During continuous tracking, the app also passes the moves it has observed to Stockfish so the engine can account for repetitions. After a fresh screen read, Stockfish analyzes from that position while the game log keeps the earlier confirmed moves.
-
-If an image is ambiguous or does not match a legal transition, the tracker retains the last confirmed position instead of blindly applying a move. This reduces some failure modes, but does not guarantee correct recognition across arbitrary themes or animations.
-
-## Requirements
-
-- **Windows** (the intended desktop target; Windows behavior has not been fully end-to-end tested)
-- **CPython 3.11, 3.12, 3.13, 3.14 or 3.15** (standard Windows x64 builds with `venv` and `ensurepip`). See [tested versions and dependencies](TECHNICAL_NOTES.md#python-compatibility-on-windows). Free-threaded, debug, ARM64 and 32-bit builds are outside the verified range.
-- A separate, locally downloaded **Stockfish UCI executable** (not included in this repository)
-- Dependencies in [`requirements.txt`](requirements.txt): PySide6-Essentials, python-chess (`chess`), NumPy, and OpenCV
-- A single visible, square, clearly patterned chessboard on the **primary monitor**
-
-Download the Stockfish engine from [stockfishchess.org](https://stockfishchess.org/). Stockfish is a third-party engine distributed under its own license; see the official [Stockfish repository](https://github.com/official-stockfish/Stockfish).
-
-## Using the tracker
-
-**Game history** shows every confirmed move by both sides during automatic tracking, even when suggestions are limited to your turn. Scroll back to review earlier moves. Each tracking session with moves gets its own timestamped text file, updated after each confirmed observation. Click **Open history folder** to find saved sessions after restarting the app.
-
-Start tracking before the first move to record the whole game. When tracking starts midgame or resumes at a different position, the file gives the starting position for that section in FEN. Move numbers in a new section count from the observed position. Earlier sections remain available.
-
-If the app has difficulty reading a different piece set, expand **Correct or reread the position**, select **Choose a piece theme image…**, and import a separate screenshot of that set in its standard starting arrangement. A tight crop of the 8 × 8 board works well. The app saves the theme for future sessions.
-
-**Engine strength** sets the target playing strength. For example, 2500 uses Stockfish's native Elo setting when the engine supports it. The 3500 option uses that target on engines that support it and full strength on engines with a lower limit. Stockfish 19's calibrated settings span 1320–3190 Elo. Actual playing strength also depends on analysis time and hardware. Enable **Human-like moves** to favor natural moves such as castling, recapturing, or developing a piece when the engine rates them within 0.15 pawns of its selected move.
-
-When a game opens mid-position, last-move highlights or a king in check can reveal whose turn it is. If both turns are plausible, the app shows White as an assumption and can correct it on the next observed move. For an immediate correction, choose the side to move and click **Read again and resume**. The same panel accepts known castling rights such as `Kq`. You can also show suggestions only on the bottom player's turn and adjust the analysis time.
-
-### Running from the command line
+1. Extract a **trusted copy of this revision** to a writable local folder.
+   A short path outside a sync folder helps avoid file locks. Older
+   [source releases](https://github.com/hastanelvan/stockfish-overlay/releases)
+   have their own instructions and do not include this study window.
+2. Install [standard x64 CPython](https://www.python.org/downloads/windows/)
+   3.11 through 3.15 with the launcher or Python on PATH, `venv` and
+   `ensurepip`. Run `install.bat`. First setup needs the packages pinned
+   in [requirements.txt](requirements.txt) and [requirements-build.txt](requirements-build.txt).
+3. Run **`run_auto.bat`** for tracking or **`run_study.bat`** for study.
+   In Study, explore a game immediately or select **Choose
+   engine** and point it at a trusted, extracted
+   [Stockfish for Windows](https://stockfishchess.org/download/) executable.
+   Selecting an engine runs a local program. Source setup leaves that choice
+   to you on each launch.
+4. Use **TR** at the top to switch to Turkish, or **EN** to return to English.
+   Study remembers its own language and display choices.
 
 ```powershell
 .\install.bat
-# After setup succeeds
-.\run_auto.bat
+if ($LASTEXITCODE -eq 0) { .\run_study.bat }
 ```
 
-`run.bat` / `app.py` launch the separate manual-mode prototype. **`run_auto.bat` / `auto_app.py` are the main automatic-tracking entry points.**
+See [security and privacy](SECURITY.md) before running a build or sharing
+a diagnostic.
 
-### Windows setup troubleshooting
+## Try a study
 
-- **Python missing or the wrong version selected.** Check `py -0p` or `where.exe python`. To select a specific interpreter, set `$env:OVERLAY_PYTHON = 'C:\Path With Spaces\Python315\python.exe'` in PowerShell and run `.\install.bat` in that window. This pins setup to that executable. Run `Remove-Item Env:OVERLAY_PYTHON` to resume discovery.
-- **An environment stopped working.** Close the app and rerun `install.bat`. Setup reuses a healthy matching environment. During replacement it moves the old folder to `.venv.backup-*` and restores it if setup fails. Keep the backup until you have verified both launchers. If a file is locked, close any terminals or editors using the environment and retry.
-- **A download, wheel or import fails.** Run setup from PowerShell to see the full error. Check network access, your package index and the selected Python build. The compiled packages require Windows wheels. A fresh install also needs the build dependencies for the pure Python `chess` package.
-- **Automation.** Set `OVERLAY_NO_PAUSE=1` to suppress error prompts. Each batch file returns a nonzero exit code on failure.
+Choose **Try the example games**. In the [Italian Game](examples/italian-game.pgn),
+select **4...Nf6** in the move list. Use **Lines** to step through a forecast
+without changing your game. Close the inspector and play **5. d3** on the
+board or enter `d3`. The original **5. d4** remains available when you
+step back. Select the Queen’s Gambit in the game picker to try a second game.
 
-## Project structure
+Save as **.sfo** to reopen the games at the same branch, move and orientation.
+A **.pgn** holds the games and variations. Exporting **.fen** saves only the
+current position, so save the study separately to keep your moves. You can
+also open an existing tracking **.txt** history. Each recorded section opens
+as a separate game. The app accepts standard chess, UTF-8 text files and
+complete six-field FENs.
 
-```text
-stockfish-overlay/
-├── auto_app.py          # Main automatic-tracking UI and workflow
-├── i18n.py              # English/Turkish interface and saved language preference
-├── board_locator.py     # Board geometry detection and verification
-├── tracker.py           # Screen-derived features and legal-move tracking
-├── piece_templates.py   # Built-in Cburnett references and screenshot import
-├── app.py               # Stockfish integration, overlay, manual-mode UI
-├── tests/               # Synthetic tracker / locator / UI / engine tests
-├── requirements.txt     # Python dependencies
-├── install.bat          # Windows virtual-environment setup
-├── install.py           # Interpreter discovery, validation and recovery
-├── run_auto.bat         # Automatic mode
-├── run.bat              # Manual-mode prototype
-├── TECHNICAL_NOTES.md   # Design decisions, validation and next steps
-└── .gitignore
-```
+### Read the analysis
 
-## Tests
+- **White is always positive.** A score of `+1.4` favors White by about
+  1.4 pawns. `-0.2` favors Black. `M3` means White can force mate in three
+  moves and `-M3` favors Black. The bar flips with the board. Its height
+  is a visual scale, with no win-probability calibration.
+- The best candidate for the **side to move** is **1 green**, followed by
+  **2 orange** and **3 red**. The third choice can still be a good move.
+  Clicking a candidate plays its first move in the study. Numbers remain
+  visible with the blue, orange and purple palette.
+- The arrows, labels, list and bar share a single search result. A dash
+  means the score is unavailable. Moving, pausing or losing the engine
+  clears the previous analysis. A forced ending shows the game result.
+- **Settings** controls light and dark themes, bar visibility, side and width,
+  one to three candidates, arrows, opacity, label size and alternative colors.
+  Selecting a piece clears the arrows temporarily and highlights legal targets.
+  For small windows, try the default 13 px labels.
+- Set a time limit, optional depth cap, thread count and hash memory in
+  **Settings → Engine**. The defaults use one thread, 32 MB of engine hash
+  and 700 ms per search. A depth cap can stop the search sooner.
 
-The tests cover synthetic board tracking, midgame recognition, reference import, capture sequences, board orientation, castling, en passant, promotion, board detection and recovery, engine strength and style, and both manual and automatic UI flows.
+### Study shortcuts
 
-**Beta.2 validation.** All 41 automated tests passed on Windows with Stockfish 19. In a separate check on locally rendered browser boards, the tracker followed all 54 expected moves across six combinations of piece theme (built-in Cburnett and imported Merida) and browser scale (100%, 125% and 150%). The sequences included captures, castling and promotion.
+| Task | Keys |
+| --- | --- |
+| New, open or save | `Ctrl+N`, `Ctrl+O`, `Ctrl+S` |
+| Enter a FEN or copy the current one | `Ctrl+I`, `Ctrl+Shift+C` |
+| Open a tracking history | `Ctrl+H` |
+| Move a piece with board focus | Arrow keys, then `Space` or `Enter` for each square. `Esc` cancels selection. |
+| Play a typed move | Enter SAN such as `Nf3` or UCI such as `g1f3` and press `Enter`. |
+| Previous or next move | `Alt+Left`, `Alt+Right` |
+| First or last position | `Alt+Home`, `Alt+End` |
+| Flip the board or open settings | `Ctrl+F`, `Ctrl+,` |
+| Choose an engine, pause or resume | `Ctrl+Space` |
+| Inspect a line | `Ctrl+L` or `Alt+1` through `Alt+3` |
 
-```powershell
-.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+## Open a recorded image
 
-Some engine and UI integration tests require a real Stockfish executable and the `STOCKFISH_TEST_ENGINE` environment variable:
+Select **Open** and choose one opaque PNG, JPEG, BMP, WebP or still GIF.
+Use one complete, square, unobstructed 2D board. A larger PNG works best.
+The program searches the image for the board. Review the proposed position
+and supply missing information before accepting it. A picture alone cannot
+recover move counts, repetition history or all castling and en passant rights.
+When **Confirm en passant** appears, select the target square of the
+capture or **No en passant capture**. The same visible pieces can mean
+checkmate or a legal escape. If the last move is unknown, cancel and
+check the recording. Opening a full FEN uses its explicit target field.
+Prefer PGN for an exact replay.
 
-```powershell
-$env:STOCKFISH_TEST_ENGINE = 'C:\path\to\stockfish.exe'
-.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+Cburnett pieces have built-in references. For another set, choose
+**Settings → Images** and supply a separate, clear picture of the **standard
+starting position** with those pieces. Check which army is at the bottom.
+Custom references require lighter White pieces. A wrong reference can
+mislabel later images. Relearn the set from a known opening or enter FEN
+when the position is uncertain. In a [small test of public images](docs/evidence/recorded-51330ea.json)
+repeated with rc.3, none of the unfamiliar designs produced a complete
+position without calibration. After registering two designs, two of five
+later images gave one correct orientation, two needed a choice and one
+was refused. These examples do not predict accuracy on another piece set.
 
-Tests using that environment variable are skipped when it is absent. **The presence of tests is not a claim of real-world accuracy or exhaustive Windows validation.** See [TECHNICAL_NOTES.md](TECHNICAL_NOTES.md) for the validation scope.
+## Optional practice tools
 
-## Known limitations
+Use only with recorded material or an explicitly authorized local practice
+source. The study window above never needs access to another application.
 
-- An independently recognized midgame position has unknown move counts and repetition history. The tracker assumes no castling rights unless you supply them. It can recover an en-passant target from a recognizable last double-pawn push. Positions tracked continuously retain their move history.
-- A new piece theme can require a new reference image. Use the orientation setting to match the visible board.
-- Designed for **one large board on the primary monitor**. Multiple simultaneous boards, unusual 3D/textured styles, overlays, very small boards, and long animations can lead to false detection or loss of tracking.
-- Legal-move catch-up covers up to two plies. After a longer jump the app attempts to identify the visible position again.
-- End-to-end reliability on different Windows machines and real chess interfaces has **not** been established. Particular cases such as **captures** should be validated on the target board theme before treating results as reliable.
-- Recognition uses heuristics, not machine learning; there are no training metrics or claims of model accuracy.
+- The [single Windows EXE](docs/windows.md) opens the compact tracker
+  with Stockfish 19 included. **`run_auto.bat`** runs the same `auto_app.py`
+  from this checkout with a trusted engine you choose. Select the authorized
+  display or press **Start automatic tracking** to accept the shown one.
+  **Start automatically on this display** confirms the selection and remembers it
+  with the verified engine. This is optional. A different display setup or
+  changed executable can require a fresh selection. The entire selected
+  display can enter memory, including other windows. Keep unrelated content
+  off that display. The app writes no capture files.
+- **Pause** stops scanning and suppresses automatic startup until you start
+  again. **Resume** in the same app keeps the verified game and log, checks
+  the board again and requests fresh analysis. On a normal close, Windows
+  can retain the last verified game for reconnection for up to 12 hours.
+  Keep the recording open in the same window on the same display. Reopen
+  the app, select the engine and display if needed, and leave the board
+  visible. The app checks the saved log and fresh observations before
+  continuing. A different window or an unexplained jump can require a
+  fresh confirmation. For a different game in the same window, choose
+  **Settings → New game**. Identical positions can belong to different games.
+- Leave **Standard opening** checked for a fresh standard game. With a
+  configured source the exact starting layout or a unique first move and
+  reply can establish the opening automatically. Turn this off before
+  scanning an older recording that returns to an opening layout. A saved
+  ongoing game takes priority when the same window is recognized.
+- If a position stops updating, leave the current board visible and use
+  **Re-detect**. It checks fresh frames and restarts analysis. If the
+  tracker cannot verify the intervening moves, it preserves the log and
+  begins a separate section. Supply only the missing information from
+  the recording. **Settings** includes history, diagnostics, engine
+  options and manual correction. A correction opens inline when needed.
+- Keep one visible board fully inside the display. The tracker rechecks its
+  location after movement, resizing or obstruction. A mismatch suspends
+  suggestions. The legal placement, supported rank numbers and verified
+  moves can establish the bottom side. If ambiguous, select it in **Correct
+  or reread the position**. Confirm any unknown turn and possible castling
+  rights there and use **Read again and resume**. A side at the bottom can
+  be waiting for the other side to move. Only enable last-move highlights for a
+  source that reliably marks the actual move. A conflicting mark or
+  intermediate diagram pauses analysis. Check the recording, enter
+  the known turn, castling and en passant information and read again.
+  The same pieces and last move can recur after a rook lost castling
+  rights. A reliable mark for the original pawn move can confirm a
+  return because that pawn cannot make the same move twice.
+  If a correction contradicts trusted marks, the app clears the rejected
+  fields and waits for **Read again and resume**. Check the recording
+  first. Returning a king or rook home cannot restore castling rights.
+  The starting layout can recur. If the app asks for rights, enter
+  only the rights that remain. For example, use `Qkq` if only White's
+  h1 rook has moved, or `-` if neither side retains any castling rights.
+  A piece in the way can prevent castling without losing the right. Let
+  both the king and rook finish moving before checking the score. With an
+  unconfirmed starting layout it can follow those moves while waiting
+  for rights, but holds analysis and logging until confirmation.
+  Enter all corrections before submitting them. If the diagram or the
+  fields change during a retry, check the current position and submit
+  again. A blank reread keeps the move history if the same verified
+  position and moves survive, including after the board flips. An accepted
+  correction starts a separate section even if you entered the existing
+  rights. Earlier clocks and repetitions are unknown when joining a game
+  partway through. In that case the move log counts from the observed section.
+- Clear notifications and floating controls before reading a recording.
+  Small translucent marks sometimes survive recognition. [Synthetic
+  trials](docs/benchmarks.md#new-paint-inside-one-piece) still missed
+  30 marks on 999 readable transitions with exposure changes and one
+  on 288 with palette changes. [JPEG compression](docs/benchmarks.md#compressed-diagrams)
+  can hide a mark. A thin mark can also resemble a resampled stroke.
+  Check the board and use a complete FEN or PGN if a detail is unclear.
+- A still image can leave an en passant capture uncertain. When prompted,
+  open **Correct or reread the position**. Enter the square the pawn crossed
+  (for example, `d6` after Black played `d7–d5`), or `-` if the right has
+  expired. Select **Read again and resume**. If the last move is unknown,
+  use the recording or a complete FEN before continuing. Tracking
+  can catch up by at most two half-moves. Hidden moves, including
+  cycles that return to the same layout, can leave no visible evidence.
+  Import the PGN to replay the exact game.
+- **Evaluation bar** / **Değerlendirme çubuğu** is on by default and remembers
+  your choice. Leave about 50 logical pixels of free space beside the board
+  inside its window. The bar flips with the board and evaluates both turns,
+  even with **Show suggestions only on my turn** enabled. An ellipsis means
+  the current score is pending. The bar's height shows relative
+  advantage. It does not predict the chance of winning. If Windows cannot
+  exclude the overlay from capture, the app warns you and shows text only.
+- The automatic overlay ranks up to three moves for the player to move.
+  **1 green**, **2 orange** and **3 red** each show their own evaluation.
+  A third choice can still be good. Positive values favor White. `+M3` means
+  White can force mate in three moves and `-M3` means Black can. A dash means
+  the score is unavailable. The bar uses the first candidate's score. With
+  limited strength or **Human-like moves**, the panel lists the practice
+  choice separately because it may differ from the highest-ranked line.
+  **Game history** records both sides even when suggestions are restricted to
+  one side. **Open history folder** shows timestamped text files.
+- **`run.bat`** opens manual mode for a chosen area and a supplied position.
+  See the [legacy preview](docs/overlay-preview.png) for the earlier practice
+  presentation. Its arrow colors differ from the study board.
 
-## Engineering focus and next steps
+Synthetic fixtures cover two piece sets, three palettes and boards at various
+locations, including on a simulated 4K source. Similar symbols, small compressed
+images, animations, competing boards, unusual highlights and 3D themes can
+fail. A small mark can escape detection on a single frame. Use an
+unobstructed recording and check the pieces before analysis. If possible,
+enlarge small boards and keep the same piece set. See the
+[recording tests and limits](docs/benchmarks.md#compact-recordings-and-study-redraws).
+Tracking can reconcile a unique sequence of up to two half-moves.
+A jump in a recording can look exactly like a legal move. Use the study move
+list for backward navigation. Physical mixed-DPI displays and real-world
+recognition accuracy still need independent validation.
 
-This project explores a useful general problem: combining **noisy visual observations** with a **structured, rule-constrained state space**. The main challenges are calibrating a board from pixels, detecting when observations are ambiguous, reconciling visual changes with legal moves, and keeping the UI responsive while an engine analyzes positions.
+## Troubleshooting
 
-Useful next experiments: collect a labeled set of real board screenshots; measure move-detection accuracy separately for quiet moves and captures; add logs/replay fixtures for failures; quantify confidence thresholds; and compare template matching against a learned piece classifier.
+| Symptom | What to check |
+| --- | --- |
+| Setup cannot find Python | Inspect `py -0p` or `where.exe python`. To select a specific interpreter, set `$env:OVERLAY_PYTHON = 'C:\Path With Spaces\Python315\python.exe'` for the current PowerShell session. Remove that override with `Remove-Item Env:OVERLAY_PYTHON`. |
+| Setup reports a wheel or hash error | Check the selected x64 build, network and trusted package source. Keep hash verification on. The setup log identifies the failing stage. |
+| A local environment stops working | Close this app and rerun `install.bat`. Setup reuses a healthy matching environment and preserves a replacement backup as `.venv.backup-*`. Keep it until all three launchers work. Check [recovery notes](TECHNICAL_NOTES.md#python-compatibility-on-windows) after an interruption. |
+| Engine unavailable | Check the file source and CPU compatibility. Select the extracted local executable. Keep the board open for manual study if an engine fails. |
+| No current score | Check for a terminal position, pause, uncertain turn, a pending import or a search without an exact score. Never interpret a dash as equality. |
+| File in use | Keep your study open. Save to another local filename or close the program holding that file. Reopen your saved copy before discarding earlier work. |
 
-For implementation details and a reproducible validation checklist, see [TECHNICAL_NOTES.md](TECHNICAL_NOTES.md).
+## Evidence and development
+
+The first Windows comparison measured a median of **82 ms** to locate a board
+in a 1080p fixture, down from **695 ms** in the preserved tree. Checking an
+unchanged full source took longer because the search now checks every pixel
+before reusing its location. One synthetic run followed 288 of 288 expected
+moves in 72 sequences and rejected seven negative scenes. These are local,
+workload-specific measurements. See [benchmark inputs, timings and limitations](docs/benchmarks.md).
+
+- [Architecture and the Python / Rust decision](docs/architecture.md)
+- [Rules, recognition and historical compatibility results](TECHNICAL_NOTES.md)
+- [Verification instructions](docs/testing.md) and [Windows packaging](docs/windows.md)
+- [Contributing](CONTRIBUTING.md), [changes](CHANGELOG.md) and [roadmap](ROADMAP.md)
+
+The [original validation](ROADMAP.md#phase-1-validation) covers the beta.3
+baseline and preserved fixes. An earlier beta.2 check followed 54 moves on
+locally rendered Cburnett and Merida boards at 100%, 125% and 150% scale.
+Those historical results apply to their respective builds.
 
 ## Responsible use
 
-Use this project for **offline analysis, self-study, or settings that explicitly allow engine assistance**. Do not use it to gain unauthorized assistance in rated, competitive, or otherwise restricted live games. Respect the rules of the chess platform or event.
+Use Stockfish Overlay for offline analysis, training and explicitly permitted
+practice. Never use engine assistance in a rated, competitive or other game
+that prohibits it. Respect the platform or event rules and the privacy of
+people whose games and images you study.
 
 ## Licensing and credits
 
-- **Stockfish Overlay.** The original application source is available under the [MIT License](LICENSE).
+- Utku Yiğit Güneş and contributors, including omuratlihan and hastanelvan, developed Stockfish Overlay. The original application code retains its [MIT license](LICENSE).
 - **python-chess.** This separate Python library by Niklas Fiekas provides legal move generation, board state, and the UCI connection to Stockfish. It is installed as the `chess` package and is licensed under the GNU GPL version 3 or later. [Library and license](https://github.com/niklasf/python-chess#license)
-- **Chess pieces.** The built-in recognition templates use Colin M. L. Burnett's Cburnett piece designs through `chess.svg`. The README preview places the pieces on an example board and adds the application's arrows. The preview is shared under CC BY-SA 3.0. [Artwork source](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent) · [SVG rendering credits](https://python-chess.readthedocs.io/en/latest/svg.html) · [Preview license](https://creativecommons.org/licenses/by-sa/3.0/)
-- **Stockfish.** The engine is a separate GPLv3 project. This source release and the Windows batch files leave the engine download to the user. [Stockfish license](https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt)
+- **Chess pieces.** The built-in recognition templates use Colin M. L. Burnett's Cburnett piece designs through `chess.svg`. The legacy overlay preview adds an example board and arrows and retains CC BY-SA 3.0. The new study screenshots render the same artwork in the application. [Artwork source](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent) · [SVG rendering credits](https://python-chess.readthedocs.io/en/latest/svg.html) · [Preview license](https://creativecommons.org/licenses/by-sa/3.0/)
+- **Stockfish.** The Windows EXE and portable ZIP include Stockfish 19 as a separate GPLv3 UCI engine. Source users select their own executable. [Stockfish license](https://github.com/official-stockfish/Stockfish/blob/sf_19/Copying.txt)
+- **Qt and Qt for Python.** The app uses dynamically linked Qt, PySide6 and Shiboken6 under LGPLv3. The portable ZIP supports replacement of compatible libraries.
 
-Other Python dependencies retain their respective licenses.
+The combined application with python-chess is distributed under GPLv3.
+Individual components retain their licenses. Read the [third-party notices](THIRD_PARTY_NOTICES.md).
+The [corresponding source archive](https://github.com/hastanelvan/stockfish-overlay/releases/download/v1.0.0/Stockfish-Overlay-1.0.0-sources.zip)
+includes application and engine sources, the NNUE network and dependency
+sources. GitHub's automatic repository archives contain only the project.

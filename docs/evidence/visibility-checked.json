@@ -1,0 +1,1089 @@
+{
+  "summary": {
+    "ok": 120
+  },
+  "patches": {
+    "aligned empty": [
+      "c5",
+      0,
+      0,
+      1,
+      1,
+      [
+        38,
+        46,
+        51
+      ]
+    ],
+    "small empty": [
+      "b4",
+      0.08,
+      -0.04,
+      0.38,
+      0.32,
+      [
+        177,
+        46,
+        88
+      ]
+    ],
+    "between files": [
+      "d4",
+      0.53,
+      0.03,
+      0.9,
+      0.43,
+      [
+        47,
+        66,
+        85
+      ]
+    ],
+    "title strip": [
+      "e8",
+      0.12,
+      0.03,
+      2.3,
+      0.33,
+      [
+        47,
+        66,
+        85
+      ]
+    ],
+    "pale panel": [
+      "e1",
+      -0.1,
+      0.14,
+      0.55,
+      0.45,
+      [
+        219,
+        214,
+        210
+      ]
+    ],
+    "dark panel": [
+      "h8",
+      0.03,
+      -0.05,
+      0.45,
+      0.49,
+      [
+        30,
+        32,
+        36
+      ]
+    ],
+    "black": [
+      "d8",
+      0,
+      0,
+      0.64,
+      0.64,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "white": [
+      "a1",
+      0.03,
+      0,
+      0.68,
+      0.62,
+      [
+        255,
+        255,
+        255
+      ]
+    ],
+    "pawn": [
+      "e4",
+      0,
+      0,
+      0.65,
+      0.51,
+      [
+        80,
+        91,
+        115
+      ]
+    ],
+    "notification": [
+      "g2",
+      0.35,
+      -0.11,
+      2.15,
+      0.85,
+      [
+        245,
+        245,
+        245
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 487,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "notification",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "aligned empty",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "small empty",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "between files",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "title strip",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "pale panel",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "dark panel",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "black",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "white",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "pawn",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "notification",
+      "status": "ok"
+    }
+  ]
+}

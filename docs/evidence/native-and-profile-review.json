@@ -1,0 +1,166 @@
+{
+  "utc_date": "2026-12-27",
+  "scope": "Prototype only. Source before later documentation and release version updates. No native application window or installation. Qt attribution data and feature flags describe selected components, not a complete vulnerability scan.",
+  "baseline": "19260df9654813a1d69d32303ac22d4bf5ed1d4e",
+  "earlier_payload": "801d17d79745c0e23bf62d4c211c7187d614658cc351de27cc8be2749c64e098",
+  "upstream_qt_sources": {
+    "qtbase-everywhere-src-6.12.1.tar.xz": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53",
+    "qtsvg-everywhere-src-6.12.1.tar.xz": "6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1",
+    "qtimageformats-everywhere-src-6.12.1.tar.xz": "20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608"
+  },
+  "qt_versions": {
+    "libpng": "1.6.59",
+    "libjpeg": "3.2.1",
+    "libwebp": "1.6.0",
+    "freetype": "2.15.0",
+    "pcre2": "10.49",
+    "zlib": "1.4"
+  },
+  "qt_configuration": {
+    "network": "OFF",
+    "openssl": "OFF",
+    "zstd": "OFF",
+    "tiff": "OFF",
+    "webp": "ON",
+    "system_webp": "OFF",
+    "system_zlib": "OFF",
+    "system_jpeg": "OFF",
+    "system_png": "OFF",
+    "system_freetype": "OFF",
+    "system_harfbuzz": "OFF",
+    "system_pcre2": "OFF",
+    "jpeg": "ON",
+    "png": "ON",
+    "freetype": "ON",
+    "harfbuzz": "ON",
+    "pcre2": "ON"
+  },
+  "qt_two_flag_exports_sha256": "ea27d259a909397ff8df0af8d952d179c1cf0395e0c0bca1c90757ff87cd822f",
+  "qt_jpeg": {
+    "source": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53",
+    "files": {
+      "src/3rdparty/libjpeg/CMakeLists.txt": {
+        "sha256": "e29062ca55a750d1e6988f1c240e080f0d4533a7db38849cc127765199ba0304",
+        "size": 4151
+      },
+      "src/3rdparty/libjpeg/src/jmorecfg.h": {
+        "sha256": "b86b4abf452d39b737cb45503591e04e9ca38c5fd0e90d429387d0464005a28b",
+        "size": 14622
+      },
+      "src/plugins/imageformats/jpeg/qjpeghandler.cpp": {
+        "sha256": "24aaffc5eb1ef78fed6ea6dc2f2eadb499d30fd705b68ae810bb6c823128b183",
+        "size": 43371,
+        "counts": {
+          "jpeg_read_scanlines": 2,
+          "jpeg12_read_scanlines": 0,
+          "jpeg_start_decompress": 3,
+          "quantize_colors": 0,
+          "tj3": 0,
+          "TurboJPEG": 0
+        }
+      }
+    }
+  },
+  "profile_reproduction_315": {
+    "before": [
+      {
+        "codec": "ZIP_STORED",
+        "valid": true,
+        "damaged": "ignored"
+      },
+      {
+        "codec": "ZIP_DEFLATED",
+        "valid": true,
+        "damaged": "ignored"
+      },
+      {
+        "codec": "ZIP_BZIP2",
+        "valid": true,
+        "damaged": "ignored"
+      },
+      {
+        "codec": "ZIP_LZMA",
+        "valid": true,
+        "damaged": "LZMAError"
+      },
+      {
+        "codec": "ZIP_ZSTANDARD",
+        "valid": true,
+        "damaged": "ignored"
+      }
+    ],
+    "after": [
+      {
+        "codec": "ZIP_STORED",
+        "valid": true,
+        "damaged": "ignored"
+      },
+      {
+        "codec": "ZIP_DEFLATED",
+        "valid": true,
+        "damaged": "ignored"
+      },
+      {
+        "codec": "ZIP_BZIP2",
+        "valid": false,
+        "damaged": "ignored"
+      },
+      {
+        "codec": "ZIP_LZMA",
+        "valid": false,
+        "damaged": "ignored"
+      },
+      {
+        "codec": "ZIP_ZSTANDARD",
+        "valid": false,
+        "damaged": "ignored"
+      }
+    ]
+  },
+  "seven_removed_files": {
+    "runtime/_ssl.pyd": "3c4a35934438a29b92727e8a5d76fcde0b6c77715bdb7203e6f30727a0dd0e6e",
+    "runtime/_hashlib.pyd": "a0efb349afd22dae1f68131d4df4a725e776da6d3e066a4b79f1723df9b9e719",
+    "runtime/libssl-3.dll": "bb341d208efc9bd568ee39200c7fe590057a4ffc08f1553978e11cd740e0caa9",
+    "runtime/libcrypto-3.dll": "2e9c9fc7863e9eeb8bc5a75b6e149425fe89e55bd6215928daeedba495baa01a",
+    "runtime/_bz2.pyd": "738184ad0872066e38ef549600b1f49459f38e6b9b4af564312ca3cc150cd3bd",
+    "runtime/_lzma.pyd": "efad2ef0f3497e6a19936d5fd035c0977f18af0631a93a1c62c0675c0f8d93d7",
+    "runtime/_zstd.pyd": "6dd0be3d0b17fe0433207884f5380a8431ce1ca0918b67943d48a65dac7261a1"
+  },
+  "omitted_bytes": 8426064,
+  "modules": {
+    "app/board_locator.py": "89006aabcc009ede6298bbd699105f9e6d0fa1fd827bcb53db255d9e4272d1f8",
+    "app/content_digest.py": "d702d79208f5b2a276f7be4b747dc6262d7c8cb414995c106c4f7459441356c0",
+    "app/desktop_start.py": "db672ef01ef6f9cc1aa24e35be0ed9f856893dd56e3a2efff13c0fb1be0a5b20",
+    "app/engine.py": "42d8eb5166ddbeddc7b0997fdc55590711d70c1f72eba106ea2647a18aae366e",
+    "app/release_info.py": "c60d0a9f16a1b522a83f5e6d5df6b211d2086f9585754f0a6f06d9c788c425c8",
+    "app/tracker.py": "89dda1f891b3fc5702dbf8fa299ec5a533d1389e70d9d40d936eed8f8cc3e722"
+  },
+  "prototype": {
+    "omitted": {
+      "runtime/_lzma.pyd": "efad2ef0f3497e6a19936d5fd035c0977f18af0631a93a1c62c0675c0f8d93d7",
+      "runtime/_bz2.pyd": "738184ad0872066e38ef549600b1f49459f38e6b9b4af564312ca3cc150cd3bd",
+      "runtime/_zstd.pyd": "6dd0be3d0b17fe0433207884f5380a8431ce1ca0918b67943d48a65dac7261a1"
+    },
+    "inventory": "66899f1392df59285f0288787eaac7235527f2227ae78701532bf4dffd8c57bb",
+    "native": 61,
+    "files": 298,
+    "runtime": "dffd6ee365c23fe81c3d81790203cbe55ab58ec7d45a5cb2ae65613f774c84ec",
+    "diagnostic": {
+      "app_local_crt": 6,
+      "candidates": 3,
+      "chess": "1.11.2",
+      "child_exit": 0,
+      "depth": 10,
+      "engine": "Stockfish 19",
+      "game": "italian-game.pgn",
+      "image": "black-bottom",
+      "numpy": "2.5.5",
+      "profile": "round-trip",
+      "python": "3.15.3",
+      "qt": "6.12.1",
+      "sha256_provider": "Windows CNG",
+      "version": "1.0.0-rc.5",
+      "vision": "4.14.0"
+    }
+  }
+}

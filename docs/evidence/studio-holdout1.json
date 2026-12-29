@@ -1,0 +1,1374 @@
+{
+  "summary": {
+    "positive": {
+      "miss": 50
+    },
+    "negative": {
+      "rejected": 30
+    }
+  },
+  "cases": [
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 33.38
+    },
+    {
+      "moves": "e4",
+      "flipped": false,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 17.299
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": false,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 18.328
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": false,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 16.781
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": false,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 18.854
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 15.14
+    },
+    {
+      "moves": "e4",
+      "flipped": true,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 15.908
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": true,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 18.447
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": true,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 18.699
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": true,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 22.131
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 46.129
+    },
+    {
+      "moves": "e4",
+      "flipped": false,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 34.449
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": false,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 36.332
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": false,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 32.994
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": false,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 33.128
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 36.073
+    },
+    {
+      "moves": "e4",
+      "flipped": true,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 45.089
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": true,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 40.506
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": true,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 44.716
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": true,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 30.67
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 86.352
+    },
+    {
+      "moves": "e4",
+      "flipped": false,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 78.25
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": false,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 80.641
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": false,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 78.086
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": false,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 76.127
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 82.272
+    },
+    {
+      "moves": "e4",
+      "flipped": true,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 80.592
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": true,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 80.658
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": true,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 80.59
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": true,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 86.047
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 115.357
+    },
+    {
+      "moves": "e4",
+      "flipped": false,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 112.527
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": false,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 111.798
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": false,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 111.126
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": false,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 119.902
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 110.499
+    },
+    {
+      "moves": "e4",
+      "flipped": true,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 117.621
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": true,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 114.128
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": true,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 113.299
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": true,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 109.861
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 31.436
+    },
+    {
+      "moves": "e4",
+      "flipped": false,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 48.483
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": false,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 32.894
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": false,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 34.963
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": false,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 32.758
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 35.053
+    },
+    {
+      "moves": "e4",
+      "flipped": true,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 34.703
+    },
+    {
+      "moves": "d4 d5 c4 e6 Nc3 Nf6",
+      "flipped": true,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 44.057
+    },
+    {
+      "moves": "e4 d5 exd5 Qxd5",
+      "flipped": true,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 32.99
+    },
+    {
+      "moves": "f3 e5 g4 Qh4#",
+      "flipped": true,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": null,
+      "expected": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR",
+      "status": "miss",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 33.368
+    }
+  ],
+  "negatives": [
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 17.931
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 16.428
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 10.077
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 15.998
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 15.899
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        358,
+        320,
+        9,
+        61,
+        1,
+        "png"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 11.341
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 33.154
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 32.282
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 19.676
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 32.805
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 32.76
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        440,
+        380,
+        86,
+        39,
+        1.25,
+        "png"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 17.171
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 89.297
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 77.436
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 46.238
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 87.856
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 93.514
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        661,
+        621,
+        104,
+        23,
+        1.5,
+        "png"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 43.483
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 114.56
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 113.348
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 90.1
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 111.053
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 104.625
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        707,
+        671,
+        21,
+        1,
+        2,
+        "png"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 62.754
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 35.91
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 31.979
+    },
+    {
+      "moves": "",
+      "flipped": false,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 23.463
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": "covered king",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "Multiple possible boards. Select one board.",
+      "ms": 37.602
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": "toast",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 32.506
+    },
+    {
+      "moves": "",
+      "flipped": true,
+      "scene": [
+        603,
+        620,
+        1,
+        4,
+        1,
+        "jpg"
+      ],
+      "negative": "full",
+      "expected": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "status": "rejected",
+      "error": "No board found. Crop the image to a single board.",
+      "ms": 26.725
+    }
+  ]
+}

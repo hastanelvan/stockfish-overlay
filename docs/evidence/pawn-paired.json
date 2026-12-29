@@ -1,0 +1,86 @@
+{
+  "python": "3.15.2",
+  "chess": "1.11.2",
+  "seed": 213006,
+  "games": 48,
+  "max_plies": 125,
+  "sample_sha256": "c5a6720d1312e5f5117cf3c5597393d238bc62cbf85a3bdf79d605dc4d41e781",
+  "base": "22c4ccb91a6d92ebf0e99507e7fcc83d53575337",
+  "before_lf_sha256": "6f88e3c730a3855cff7db70c5a8c0f9a0106a0e49cd099045d32acb6a9dc871f",
+  "checked_lf_sha256": "fb9f9244f9842f995313fd5af0d6a74fb875a5a8e7c9cf4fe86b5bf9eb728013",
+  "units": "Mean microseconds per valid_diagram in each pass, discarding the first pair. Alternate call order.",
+  "all": {
+    "boards": 5660,
+    "measurements": {
+      "before": [
+        5.156,
+        4.785,
+        9.31,
+        5.345,
+        4.786,
+        6.107,
+        4.494,
+        4.318,
+        4.838,
+        4.548,
+        5.34,
+        5.94
+      ],
+      "checked": [
+        13.426,
+        13.038,
+        19.112,
+        20.532,
+        18.424,
+        16.392,
+        17.095,
+        15.0,
+        19.189,
+        20.982,
+        14.407,
+        15.57
+      ]
+    },
+    "medians": {
+      "before": 4.997,
+      "checked": 16.743
+    }
+  },
+  "doubled": {
+    "boards": 2682,
+    "measurements": {
+      "before": [
+        4.386,
+        4.133,
+        4.291,
+        3.984,
+        3.792,
+        4.274,
+        4.04,
+        4.391,
+        3.958,
+        4.034,
+        6.532,
+        6.44
+      ],
+      "checked": [
+        24.016,
+        18.847,
+        22.526,
+        18.529,
+        19.054,
+        18.346,
+        19.773,
+        19.641,
+        21.448,
+        19.943,
+        19.467,
+        18.905
+      ]
+    },
+    "medians": {
+      "before": 4.204,
+      "checked": 19.554
+    }
+  }
+}

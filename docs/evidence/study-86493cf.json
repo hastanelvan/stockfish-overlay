@@ -1,0 +1,119 @@
+{
+  "source": "86493cf06492cdf177859dd738d3536db266ccd1",
+  "portable_inventory": "809f5a5df9d11c0b4ebde8191e3a78b5e981c60ccf6bdd9d6b35077887688d7c",
+  "render_script_sha256": "9d3ab816f313275b21408eea2ebea3c3dda24840b19fc56258bbd06da38e8483",
+  "scope": "Qt offscreen software scaling. Packaged modules and engine. External test driver substitutes an event wait for QtTest. No native desktop or capture.",
+  "candidates": [
+    {
+      "depth": 16,
+      "evaluation": {
+        "cp": 17,
+        "mate": null,
+        "result": null
+      },
+      "pv": [
+        "d3",
+        "a6",
+        "O-O",
+        "d6",
+        "Re1",
+        "Ba7",
+        "a4",
+        "h6",
+        "b4",
+        "O-O",
+        "h3",
+        "Ne7",
+        "Nbd2",
+        "Ng6",
+        "d4",
+        "c6",
+        "Bf1",
+        "Re8"
+      ],
+      "san": "d3",
+      "uci": "d2d3"
+    },
+    {
+      "depth": 16,
+      "evaluation": {
+        "cp": 6,
+        "mate": null,
+        "result": null
+      },
+      "pv": [
+        "b4",
+        "Be7",
+        "d3",
+        "O-O",
+        "O-O",
+        "a6",
+        "Bb3",
+        "h6",
+        "Re1",
+        "d5",
+        "exd5",
+        "Nxd5",
+        "Nxe5",
+        "Nxe5",
+        "Rxe5",
+        "c6"
+      ],
+      "san": "b4",
+      "uci": "b2b4"
+    },
+    {
+      "depth": 16,
+      "evaluation": {
+        "cp": 0,
+        "mate": null,
+        "result": null
+      },
+      "pv": [
+        "d4",
+        "exd4",
+        "cxd4",
+        "Bb4+",
+        "Bd2",
+        "Bxd2+",
+        "Nbxd2",
+        "d5",
+        "exd5",
+        "Nxd5",
+        "Qb3",
+        "Na5",
+        "Qa4+",
+        "Nc6",
+        "Bxd5"
+      ],
+      "san": "d4",
+      "uci": "d2d4"
+    }
+  ],
+  "engine": "Stockfish 19",
+  "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5",
+  "settings": {
+    "alternative_colors": false,
+    "bar_right": false,
+    "bar_visible": true,
+    "bar_width": 46,
+    "candidate_count": 3,
+    "candidates_visible": true,
+    "dark": true,
+    "depth": 16,
+    "hash_mb": 32,
+    "indicator_width": 9,
+    "label_size": 13,
+    "language": "en",
+    "opacity": 85,
+    "threads": 1,
+    "time_ms": 2500
+  },
+  "sha256": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+  "version": "1.0.0-rc.3",
+  "images": {
+    "study.png": "e67fed86beaced25afcd547b97e14630623bb377aab9c453286dec7238b80961",
+    "study-tr.png": "929eab3c0298df41bc82952255ae9f3fd11a247d52d554d701a3cf4fa014957a",
+    "line.png": "eb6d640f26a5068dc09c9830727d8c458c5089b3dba47ed7f7e92cddce070a8a"
+  }
+}

@@ -36,16 +36,23 @@ jobs:
           call install.bat || exit /b 1
           call install.bat || exit /b 1
           .venv\Scripts\python.exe -I -c "import os, sys; print(sys.version); sys.exit('.'.join(map(str,sys.version_info[:2])) != os.environ['EXPECTED_MINOR'])"
+      - name: Lint project and tests with the pinned QA environment
+        if: matrix.python == '3.15'
+        shell: pwsh
+        run: |
+          $qa = Join-Path $env:RUNNER_TEMP ("overlay-qa-" + [guid]::NewGuid())
+          & .venv\Scripts\python.exe -I -B -m venv $qa
+          if ($LASTEXITCODE) { throw 'QA environment creation failed' }
+          & "$qa\Scripts\python.exe" -I -B -m pip --isolated install --no-cache-dir --no-deps --only-binary=:all: --require-hashes -r requirements-qa.txt
+          if ($LASTEXITCODE) { throw 'QA dependency verification failed' }
+          & "$qa\Scripts\ruff.exe" check --no-cache .
       - name: Verify and extract Stockfish 19
         shell: pwsh
         run: |
-          $archive = Join-Path $env:RUNNER_TEMP 'stockfish.zip'
+          $archive = Join-Path $env:RUNNER_TEMP ("stockfish-" + [guid]::NewGuid() + ".zip")
           Invoke-WebRequest -Uri 'https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip' -OutFile $archive
-          if ((Get-FileHash $archive).Hash -ne '3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7') {
-            throw 'Unexpected Stockfish archive checksum'
-          }
-          Expand-Archive $archive -DestinationPath $env:RUNNER_TEMP
-          $engine = Resolve-Path "$env:RUNNER_TEMP/stockfish/stockfish-windows-x86-64-universal.exe"
+          $engine = & .venv\Scripts\python.exe -I -X utf8 tools\stockfish_archive.py $archive
+          if ($LASTEXITCODE -or -not $engine) { throw 'Stockfish verification failed' }
           "STOCKFISH_TEST_ENGINE=$engine" >> $env:GITHUB_ENV
       - name: Run all tests including Qt smoke and engine integration
         run: .venv\Scripts\python.exe -m unittest discover -s tests -v

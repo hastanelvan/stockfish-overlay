@@ -1,10 +1,11 @@
 """Set STOCKFISH_TEST_ENGINE to exercise an actual UCI engine."""
 import os
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import chess
 import chess.engine
+
 from app import Analyzer, EngineSession, human_move, last_capture, strength_options
 
 
@@ -16,6 +17,18 @@ class StrengthTests(unittest.TestCase):
             "UCI_Elo": chess.engine.Option("UCI_Elo", "spin", 1320, 1320, 3190, None),
             "Skill Level": chess.engine.Option("Skill Level", "spin", 20, 0, 20, None),
         }
+
+    def test_manual_engine_cleanup_after_analysis_and_quit_fail(self):
+        self.engine.analysis.side_effect = chess.engine.EngineError('search failed')
+        self.engine.quit.side_effect = TimeoutError('quit timed out')
+        worker = Analyzer(chess.Board(), 'engine.exe', .1)
+        errors = []
+        worker.failure.connect(errors.append)
+        with patch('chess.engine.SimpleEngine.popen', return_value=self.engine):
+            worker.run()
+        self.assertEqual(errors, ['search failed'])
+        self.engine.quit.assert_called_once()
+        self.engine.close.assert_called_once()
 
     def test_rating_and_full_strength_options(self):
         self.assertEqual(strength_options(self.engine, 2500), ({"UCI_LimitStrength": True, "UCI_Elo": 2500}, "2500 Elo"))
@@ -111,7 +124,8 @@ class EngineTests(unittest.TestCase):
             initial=chess.Board()
             board=chess.Board('8/8/8/8/8/r1k5/8/K7 w - - 0 1')
             for position,count,elo,human in [(initial,3,2500,False),(board,1,3500,True)]:
-                results=[];errors=[]
+                results = []
+                errors = []
                 worker=Analyzer(position.fen(),os.environ['STOCKFISH_TEST_ENGINE'],.25,session,
                                 multipv=3,elo=elo,human_like=human)
                 worker.variations.connect(results.append)

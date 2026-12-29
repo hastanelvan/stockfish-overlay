@@ -1,0 +1,40 @@
+{
+  "groups": 64,
+  "streams": 256,
+  "counts": {
+    "unchanged_controls": 128,
+    "wrong_turn_before": 128,
+    "suspended_after": 128
+  },
+  "ordered_inputs_sha256": "a22f0c354b0e1a9f3d76612261a7c6eeabd0896241890e81eb09b505c0e244e4",
+  "before_sha256": "b9b17e9e62d1087da3864cd3e65912d2363abc3687e8b73bab0692a7e63a0c7b",
+  "after_sha256": "b2da0108768fc61d502f9499ffac2db290f0cf2e22cc421e471f4c0ee5efa316",
+  "before": {
+    "source": "aef8c8e261d4e0793aa0f9af0bb1514e54ab1aba",
+    "archive": "00e70e0b778bc1f55f42765fe610b69a96a5a7a9a55ced3909931556a6471069",
+    "files": 207,
+    "tracker": "9cb48ceca862b55692566f6bcf02ea881407644bbc148d59e95dc0f3312d4a9a",
+    "driver": "b46ecee965e5c641f9c1434e089b745b4777bbc4a7f41f7e89562367b33eb89d",
+    "renderer": "e747ee3e18d37fb2add271fecf98813be3c0c3665dcc5107b4ea71e4297702d3",
+    "exit": 1
+  },
+  "after": {
+    "source": "c925eae3e74ea2c9484c705ce2f4ee95eb3113c5",
+    "archive": "bdce06e5b76b818e73a4e6ab4580b7c4d82de6f2b24bd4ab4fe7d310bd3072e1",
+    "files": 208,
+    "tracker": "d3837e653bfcd32f86cc959ffd68e271db588ae6517a89e30efcc8672b9e4c21",
+    "driver": "b46ecee965e5c641f9c1434e089b745b4777bbc4a7f41f7e89562367b33eb89d",
+    "renderer": "e747ee3e18d37fb2add271fecf98813be3c0c3665dcc5107b4ea71e4297702d3",
+    "exit": 0
+  },
+  "independent_trace": {
+    "counts": {
+      "contradictions_withheld": 32,
+      "unchanged_controls": 16
+    },
+    "prior_observation_sha256": "5925f2e26b97abd708c69c58d46f87ca76f4aff80ac70ef2d31030b98af85711",
+    "after_sha256": "87fba6f0b604de8a4939866e62a26b448736b15110d458e512e4ec30c7ac5003",
+    "scope": "Earlier working tree reproduction and clean tracker check. Four observation modes, both orientations. Includes rook returns and hidden castling changes."
+  },
+  "scope": "Common driver from c925eae. Source comparison, synthetic rendered streams only. A trusted intermediate observation can rule out a shortcut. Fully unobserved moves and exact repeats of a position remain unknowable."
+}

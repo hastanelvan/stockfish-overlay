@@ -1,0 +1,350 @@
+{
+  "scope": "Offscreen synthetic. Paired under a concurrent two-compiler build and two stability trials. No engine in timed processes.",
+  "design": "ABBA BAAB, A wheel and B source, four processes per build, 12 samples per workload in each process",
+  "counts_per_sample": {
+    "fresh_costs_480": 6,
+    "repeat_480": 10,
+    "others": 1
+  },
+  "other_files_match": true,
+  "verified_after": true,
+  "common": {
+    "position": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    "application": "51330ea0ebd32d5d8c7cc6880427878fa67701fb",
+    "cv": "4.14.0",
+    "qt": "6.12.1",
+    "features": "c2a8f4abf4b3f305a40809cc48a71530789f7cbbdd40682d8c613454659be8c2",
+    "images": "7ae8c47c22624aaa693c7cbd3424089970a66c352594c7bc9b580f0152ed3a38",
+    "costs": "6290593e4a90d071ef98812e23144780f33fc72adc59420da534562bf2419583",
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "np": "2.5.5",
+    "threads": 4,
+    "python": "3.15.3 (tags/v3.15.3:3c3c05e, Dec  8 2026, 12:38:11) [MSC v.1952 64 bit (AMD64)]"
+  },
+  "order": [
+    {
+      "id": "0-A",
+      "output_sha256": "ea40ee047638a50b081df2cb9b05eae643907f93b29c66b478ada44b654c8d7a",
+      "max_error": 1.467714838554457e-13
+    },
+    {
+      "id": "1-B",
+      "output_sha256": "b6891cc016825a286b85bf05de211ed5ef80e56923a198da0f96c60e9e48ed82",
+      "max_error": 7.460698725481052e-14
+    },
+    {
+      "id": "2-B",
+      "output_sha256": "b20b645ab0fd72d228c8d4fdeb271350699f34e28860c72fb667a8f541bd208d",
+      "max_error": 7.460698725481052e-14
+    },
+    {
+      "id": "3-A",
+      "output_sha256": "ba58b72b335169f64b5ef816e72bd653d35aa3a25bce76c6b94f7aa39efad7b2",
+      "max_error": 1.467714838554457e-13
+    },
+    {
+      "id": "4-B",
+      "output_sha256": "d3de51fe426b6457b3a2c3b2f0c89144d7eb49f34c1465a6223a0ab7a3ed9cf4",
+      "max_error": 7.460698725481052e-14
+    },
+    {
+      "id": "5-A",
+      "output_sha256": "90ed464ac3ed5914ba229a47e12733c1deff3c9dd5a9b59cf96a07e9c231daf4",
+      "max_error": 1.467714838554457e-13
+    },
+    {
+      "id": "6-A",
+      "output_sha256": "d5a7a3dd29a8f963d123c7670551688cd77713698fd24d13c0f2fc2a898f4473",
+      "max_error": 1.467714838554457e-13
+    },
+    {
+      "id": "7-B",
+      "output_sha256": "aff2fd73752c9520e41165ab9b20fe924c93b98ea7be22ac1042336de5b2b1a3",
+      "max_error": 7.460698725481052e-14
+    }
+  ],
+  "driver_sha256": "a71b9804dbaf175047095e013cfe5eb9b0dce78e8c49f805c7fa635a8eb92839",
+  "results": {
+    "wheel": {
+      "inventory": "dee472812446b6e5e39b88cee02e4e629b1bf60b668dfbbc4f048eb1c94cdf76",
+      "maximum_absolute_error": 1.467714838554457e-13,
+      "wall_ms": {
+        "find_1080p": {
+          "n": 48,
+          "median": 65.9525,
+          "p95": 91.0786,
+          "per_process_medians": [
+            65.1013,
+            71.85885,
+            71.0895,
+            58.34905
+          ]
+        },
+        "relocate_1080p": {
+          "n": 48,
+          "median": 2.89425,
+          "p95": 3.4035,
+          "per_process_medians": [
+            2.82585,
+            3.0426,
+            2.9491,
+            2.868
+          ]
+        },
+        "features_480": {
+          "n": 48,
+          "median": 11.5412,
+          "p95": 16.8339,
+          "per_process_medians": [
+            10.6866,
+            12.24445,
+            11.76325,
+            10.09965
+          ]
+        },
+        "fresh_costs_480": {
+          "n": 48,
+          "median": 0.97313,
+          "p95": 1.20418,
+          "per_process_medians": [
+            0.90761,
+            1.0237,
+            0.98396,
+            0.87735
+          ]
+        },
+        "confirm_e4_including_init": {
+          "n": 48,
+          "median": 43.24145,
+          "p95": 54.9289,
+          "per_process_medians": [
+            42.5972,
+            46.2304,
+            44.9156,
+            36.8495
+          ]
+        },
+        "repeat_480": {
+          "n": 48,
+          "median": 0.07567,
+          "p95": 0.12987,
+          "per_process_medians": [
+            0.0765,
+            0.08359,
+            0.07342,
+            0.07114
+          ]
+        }
+      },
+      "process_ms": {
+        "find_1080p": {
+          "n": 48,
+          "median": 125.0,
+          "p95": 203.125,
+          "per_process_medians": [
+            109.375,
+            140.625,
+            140.625,
+            109.375
+          ]
+        },
+        "relocate_1080p": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 15.625,
+          "per_process_medians": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "features_480": {
+          "n": 48,
+          "median": 15.625,
+          "p95": 62.5,
+          "per_process_medians": [
+            7.8125,
+            15.625,
+            15.625,
+            23.4375
+          ]
+        },
+        "fresh_costs_480": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 2.60417,
+          "per_process_medians": [
+            2.60417,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "confirm_e4_including_init": {
+          "n": 48,
+          "median": 70.3125,
+          "p95": 125.0,
+          "per_process_medians": [
+            54.6875,
+            85.9375,
+            70.3125,
+            54.6875
+          ]
+        },
+        "repeat_480": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1.5625,
+          "per_process_medians": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "source": {
+      "inventory": "dfb7b302f247004639bb2c59cf0524529c014a97852a754cef4d2c0482f04f48",
+      "maximum_absolute_error": 7.460698725481052e-14,
+      "wall_ms": {
+        "find_1080p": {
+          "n": 48,
+          "median": 67.7341,
+          "p95": 87.4316,
+          "per_process_medians": [
+            73.2087,
+            69.8194,
+            65.45515,
+            59.66475
+          ]
+        },
+        "relocate_1080p": {
+          "n": 48,
+          "median": 2.8266,
+          "p95": 3.5061,
+          "per_process_medians": [
+            3.1675,
+            2.8436,
+            2.8656,
+            2.75745
+          ]
+        },
+        "features_480": {
+          "n": 48,
+          "median": 10.95085,
+          "p95": 14.2201,
+          "per_process_medians": [
+            12.895,
+            11.68525,
+            11.2458,
+            9.89865
+          ]
+        },
+        "fresh_costs_480": {
+          "n": 48,
+          "median": 0.98868,
+          "p95": 1.62437,
+          "per_process_medians": [
+            1.08445,
+            0.97649,
+            1.0253,
+            0.89888
+          ]
+        },
+        "confirm_e4_including_init": {
+          "n": 48,
+          "median": 42.2594,
+          "p95": 58.3692,
+          "per_process_medians": [
+            49.17565,
+            42.84325,
+            43.6611,
+            37.83485
+          ]
+        },
+        "repeat_480": {
+          "n": 48,
+          "median": 0.08309,
+          "p95": 0.13967,
+          "per_process_medians": [
+            0.09595,
+            0.08242,
+            0.08736,
+            0.07185
+          ]
+        }
+      },
+      "process_ms": {
+        "find_1080p": {
+          "n": 48,
+          "median": 109.375,
+          "p95": 203.125,
+          "per_process_medians": [
+            117.1875,
+            140.625,
+            109.375,
+            109.375
+          ]
+        },
+        "relocate_1080p": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 15.625,
+          "per_process_medians": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "features_480": {
+          "n": 48,
+          "median": 15.625,
+          "p95": 62.5,
+          "per_process_medians": [
+            23.4375,
+            15.625,
+            7.8125,
+            15.625
+          ]
+        },
+        "fresh_costs_480": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 2.60417,
+          "per_process_medians": [
+            0.0,
+            0.0,
+            2.60417,
+            0.0
+          ]
+        },
+        "confirm_e4_including_init": {
+          "n": 48,
+          "median": 46.875,
+          "p95": 125.0,
+          "per_process_medians": [
+            46.875,
+            46.875,
+            62.5,
+            70.3125
+          ]
+        },
+        "repeat_480": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 0.0,
+          "per_process_medians": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  }
+}

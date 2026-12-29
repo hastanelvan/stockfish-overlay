@@ -1,0 +1,956 @@
+{
+  "scope": "Windows x64, Core i9-13900HX, project venv wheels, fresh isolated CPython processes under a private job. No Stockfish, capture or desktop. Test fixture e4 in a 480 px board in a 1080p image. One warmup then measured repetitions. Aggregated memory values are medians in bytes. Process CPU counters have coarse resolution.",
+  "A": "No thread environment settings supplied.",
+  "B": "OPENBLAS_NUM_THREADS=1 for this process.",
+  "matrix": {
+    "revision": "f40ec6988dddb8f32a43e97597b9b554093728b8",
+    "inputs": {
+      "auto_app": "3bc7d8f1587ffb1436be5c5cf0cf0f32128766515592f5abf8701dd8ee585c6c",
+      "board_locator": "2f96a3505548f5fbb7c322c95799ae117163b13d198fbac747e3dbe9770af8bf",
+      "board_visibility": "942def8e476d389d458dcdeb96aef297c87724b74cc568ebd0e1c54dae9a83c7",
+      "tracker": "37e3b9560bb7293c07aec1fbc15df2ae673659849c7f2d401fec30530487e37a",
+      "recognition": "ba443d416f8aad925721d3ffa82bd091070d9ec827d9ec69fd83de7be74e8f0c",
+      "piece_templates": "a4b16692dc91065c0c4f92a172e9b45f796819dfb6a53fac1e3f510d88953d98",
+      "tools/benchmark": "d0fe9d8d32dddef6b93f62aff12ad02a6e5f3876b34537e771b6fcfb696e2ace",
+      "tests/test_tracker": "9b355010a5a70c1143f4af26ee240707ac19036eee9462a6939807b48e5b6942"
+    },
+    "script": "ad1af54350fbeccf0895b8af3ab74bc7fd616c5a9d2b09b0dff317a8b4a1a825",
+    "order": "ABBA",
+    "raw_sha256": "e540dd8fce0af8d3a2f43448acf1e59f7a3cff56c79a706ec75fdb13e46a0395",
+    "versions": {
+      "3.11.9": {
+        "numpy": "2.4.6",
+        "cv2": "4.14.0",
+        "psutil": "7.2.2"
+      },
+      "3.12.10": {
+        "numpy": "2.5.5",
+        "cv2": "4.14.0",
+        "psutil": "7.2.2"
+      },
+      "3.13.17": {
+        "numpy": "2.5.5",
+        "cv2": "4.14.0",
+        "psutil": "7.2.2"
+      },
+      "3.14.10": {
+        "numpy": "2.5.5",
+        "cv2": "4.14.0",
+        "psutil": "7.2.2"
+      },
+      "3.15.2": {
+        "numpy": "2.5.5",
+        "cv2": "4.14.0",
+        "psutil": "7.2.2"
+      }
+    },
+    "fixture": "c5c7b14858a63509056058aaabb1cae064ebe0acffa71d081503e5df9cc7c112",
+    "transition": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    "groups": {
+      "default": {
+        "processes": 10,
+        "samples": 60,
+        "timings": {
+          "find_1080p_ms": {
+            "median": 43.018,
+            "p95": 50.202
+          },
+          "confirm_e4_ms": {
+            "median": 41.1095,
+            "p95": 50.966
+          }
+        },
+        "numpy": {
+          "rss": 43061248.0,
+          "private": 803231744.0,
+          "threads": 24.0,
+          "handles": 182.0
+        },
+        "after": {
+          "rss": 95502336.0,
+          "private": 840740864.0,
+          "threads": 29.0,
+          "handles": 287.0
+        }
+      },
+      "1": {
+        "processes": 10,
+        "samples": 60,
+        "timings": {
+          "find_1080p_ms": {
+            "median": 42.559,
+            "p95": 61.807
+          },
+          "confirm_e4_ms": {
+            "median": 40.2425,
+            "p95": 54.172
+          }
+        },
+        "numpy": {
+          "rss": 41582592.0,
+          "private": 27916288.0,
+          "threads": 1.0,
+          "handles": 157.0
+        },
+        "after": {
+          "rss": 93366272.0,
+          "private": 64833536.0,
+          "threads": 6.0,
+          "handles": 262.0
+        }
+      }
+    },
+    "startup": [
+      {
+        "python": "3.11.9",
+        "choice": "default",
+        "numpy_ms": 117.082,
+        "numpy": {
+          "rss": 42201088,
+          "peak_rss": 42201088,
+          "private": 802549760,
+          "threads": 24,
+          "children": 0,
+          "handles": 211
+        },
+        "after": {
+          "rss": 94302208,
+          "peak_rss": 110215168,
+          "private": 840466432,
+          "threads": 29,
+          "children": 0,
+          "handles": 317
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "1",
+        "numpy_ms": 153.942,
+        "numpy": {
+          "rss": 40689664,
+          "peak_rss": 40689664,
+          "private": 27545600,
+          "threads": 1,
+          "children": 0,
+          "handles": 186
+        },
+        "after": {
+          "rss": 94715904,
+          "peak_rss": 108494848,
+          "private": 67182592,
+          "threads": 6,
+          "children": 0,
+          "handles": 292
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "1",
+        "numpy_ms": 89.028,
+        "numpy": {
+          "rss": 40697856,
+          "peak_rss": 40697856,
+          "private": 27541504,
+          "threads": 1,
+          "children": 0,
+          "handles": 186
+        },
+        "after": {
+          "rss": 92528640,
+          "peak_rss": 108519424,
+          "private": 64684032,
+          "threads": 6,
+          "children": 0,
+          "handles": 292
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "default",
+        "numpy_ms": 90.838,
+        "numpy": {
+          "rss": 42188800,
+          "peak_rss": 42188800,
+          "private": 802516992,
+          "threads": 24,
+          "children": 0,
+          "handles": 211
+        },
+        "after": {
+          "rss": 94461952,
+          "peak_rss": 110854144,
+          "private": 840392704,
+          "threads": 29,
+          "children": 0,
+          "handles": 317
+        }
+      },
+      {
+        "python": "3.12.10",
+        "choice": "default",
+        "numpy_ms": 167.97,
+        "numpy": {
+          "rss": 42795008,
+          "peak_rss": 42795008,
+          "private": 803241984,
+          "threads": 24,
+          "children": 0,
+          "handles": 210
+        },
+        "after": {
+          "rss": 93159424,
+          "peak_rss": 108974080,
+          "private": 838938624,
+          "threads": 28,
+          "children": 0,
+          "handles": 314
+        }
+      },
+      {
+        "python": "3.12.10",
+        "choice": "1",
+        "numpy_ms": 94.461,
+        "numpy": {
+          "rss": 41119744,
+          "peak_rss": 41119744,
+          "private": 27893760,
+          "threads": 1,
+          "children": 0,
+          "handles": 185
+        },
+        "after": {
+          "rss": 92028928,
+          "peak_rss": 108916736,
+          "private": 63799296,
+          "threads": 6,
+          "children": 0,
+          "handles": 291
+        }
+      },
+      {
+        "python": "3.12.10",
+        "choice": "1",
+        "numpy_ms": 85.696,
+        "numpy": {
+          "rss": 41197568,
+          "peak_rss": 41197568,
+          "private": 27938816,
+          "threads": 1,
+          "children": 0,
+          "handles": 185
+        },
+        "after": {
+          "rss": 91664384,
+          "peak_rss": 108515328,
+          "private": 63754240,
+          "threads": 5,
+          "children": 0,
+          "handles": 289
+        }
+      },
+      {
+        "python": "3.12.10",
+        "choice": "default",
+        "numpy_ms": 124.027,
+        "numpy": {
+          "rss": 42799104,
+          "peak_rss": 42799104,
+          "private": 803221504,
+          "threads": 24,
+          "children": 0,
+          "handles": 210
+        },
+        "after": {
+          "rss": 93278208,
+          "peak_rss": 110088192,
+          "private": 838496256,
+          "threads": 29,
+          "children": 0,
+          "handles": 316
+        }
+      },
+      {
+        "python": "3.13.17",
+        "choice": "default",
+        "numpy_ms": 212.047,
+        "numpy": {
+          "rss": 43065344,
+          "peak_rss": 43065344,
+          "private": 802766848,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 94162944,
+          "peak_rss": 109494272,
+          "private": 838881280,
+          "threads": 29,
+          "children": 0,
+          "handles": 287
+        }
+      },
+      {
+        "python": "3.13.17",
+        "choice": "1",
+        "numpy_ms": 89.214,
+        "numpy": {
+          "rss": 41574400,
+          "peak_rss": 41574400,
+          "private": 27557888,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 92254208,
+          "peak_rss": 107950080,
+          "private": 63746048,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.13.17",
+        "choice": "1",
+        "numpy_ms": 106.682,
+        "numpy": {
+          "rss": 41590784,
+          "peak_rss": 41590784,
+          "private": 27557888,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 92237824,
+          "peak_rss": 108265472,
+          "private": 63193088,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.13.17",
+        "choice": "default",
+        "numpy_ms": 117.313,
+        "numpy": {
+          "rss": 43057152,
+          "peak_rss": 43057152,
+          "private": 802770944,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 96542720,
+          "peak_rss": 111366144,
+          "private": 842043392,
+          "threads": 29,
+          "children": 0,
+          "handles": 287
+        }
+      },
+      {
+        "python": "3.14.10",
+        "choice": "default",
+        "numpy_ms": 214.664,
+        "numpy": {
+          "rss": 44556288,
+          "peak_rss": 44556288,
+          "private": 804753408,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 97419264,
+          "peak_rss": 112779264,
+          "private": 842117120,
+          "threads": 29,
+          "children": 0,
+          "handles": 287
+        }
+      },
+      {
+        "python": "3.14.10",
+        "choice": "1",
+        "numpy_ms": 90.31,
+        "numpy": {
+          "rss": 42815488,
+          "peak_rss": 42815488,
+          "private": 29540352,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 94203904,
+          "peak_rss": 110432256,
+          "private": 64983040,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.14.10",
+        "choice": "1",
+        "numpy_ms": 116.265,
+        "numpy": {
+          "rss": 42823680,
+          "peak_rss": 42823680,
+          "private": 29540352,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 94310400,
+          "peak_rss": 110424064,
+          "private": 65486848,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.14.10",
+        "choice": "default",
+        "numpy_ms": 113.547,
+        "numpy": {
+          "rss": 44486656,
+          "peak_rss": 44486656,
+          "private": 804618240,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 96595968,
+          "peak_rss": 112590848,
+          "private": 841592832,
+          "threads": 29,
+          "children": 0,
+          "handles": 287
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "default",
+        "numpy_ms": 119.981,
+        "numpy": {
+          "rss": 44855296,
+          "peak_rss": 44855296,
+          "private": 803844096,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 96616448,
+          "peak_rss": 112193536,
+          "private": 841015296,
+          "threads": 29,
+          "children": 0,
+          "handles": 287
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "1",
+        "numpy_ms": 68.053,
+        "numpy": {
+          "rss": 43077632,
+          "peak_rss": 43077632,
+          "private": 28524544,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 94617600,
+          "peak_rss": 110931968,
+          "private": 65343488,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "1",
+        "numpy_ms": 69.268,
+        "numpy": {
+          "rss": 43028480,
+          "peak_rss": 43028480,
+          "private": 28594176,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 95539200,
+          "peak_rss": 111124480,
+          "private": 66306048,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "default",
+        "numpy_ms": 117.587,
+        "numpy": {
+          "rss": 44810240,
+          "peak_rss": 44810240,
+          "private": 803786752,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 96899072,
+          "peak_rss": 112529408,
+          "private": 841461760,
+          "threads": 29,
+          "children": 0,
+          "handles": 287
+        }
+      }
+    ]
+  },
+  "repeat": {
+    "revision": "f40ec6988dddb8f32a43e97597b9b554093728b8",
+    "inputs": {
+      "auto_app": "3bc7d8f1587ffb1436be5c5cf0cf0f32128766515592f5abf8701dd8ee585c6c",
+      "board_locator": "2f96a3505548f5fbb7c322c95799ae117163b13d198fbac747e3dbe9770af8bf",
+      "board_visibility": "942def8e476d389d458dcdeb96aef297c87724b74cc568ebd0e1c54dae9a83c7",
+      "tracker": "37e3b9560bb7293c07aec1fbc15df2ae673659849c7f2d401fec30530487e37a",
+      "recognition": "ba443d416f8aad925721d3ffa82bd091070d9ec827d9ec69fd83de7be74e8f0c",
+      "piece_templates": "a4b16692dc91065c0c4f92a172e9b45f796819dfb6a53fac1e3f510d88953d98",
+      "tools/benchmark": "d0fe9d8d32dddef6b93f62aff12ad02a6e5f3876b34537e771b6fcfb696e2ace",
+      "tests/test_tracker": "9b355010a5a70c1143f4af26ee240707ac19036eee9462a6939807b48e5b6942"
+    },
+    "script": "1708e7979c2bd404c00885cfb0df426130d8fb7477c28d9d6ba657a60d7ebaba",
+    "order": "BAABABBA",
+    "raw_sha256": "bd62744f7e7ed47a6c11c4b1c6ca7ce752c2c877f37d123375684d501de34f9e",
+    "versions": {
+      "3.11.9": {
+        "numpy": "2.4.6",
+        "cv2": "4.14.0",
+        "psutil": "7.2.2"
+      },
+      "3.15.2": {
+        "numpy": "2.5.5",
+        "cv2": "4.14.0",
+        "psutil": "7.2.2"
+      }
+    },
+    "fixture": "c5c7b14858a63509056058aaabb1cae064ebe0acffa71d081503e5df9cc7c112",
+    "transition": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    "groups": {
+      "default": {
+        "processes": 8,
+        "samples": 192,
+        "timings": {
+          "find_1080p_ms": {
+            "median": 46.0825,
+            "p95": 67.7
+          },
+          "confirm_e4_ms": {
+            "median": 42.85,
+            "p95": 80.443
+          },
+          "combined_cpu_ms": {
+            "median": 140.625,
+            "p95": 250.0
+          }
+        },
+        "numpy": {
+          "rss": 43444224.0,
+          "private": 803246080.0,
+          "threads": 24.0,
+          "handles": 196.5
+        },
+        "after": {
+          "rss": 95772672.0,
+          "private": 840876032.0,
+          "threads": 29.0,
+          "handles": 303.0
+        }
+      },
+      "1": {
+        "processes": 8,
+        "samples": 192,
+        "timings": {
+          "find_1080p_ms": {
+            "median": 46.6575,
+            "p95": 88.846
+          },
+          "confirm_e4_ms": {
+            "median": 43.4525,
+            "p95": 88.697
+          },
+          "combined_cpu_ms": {
+            "median": 140.625,
+            "p95": 281.25
+          }
+        },
+        "numpy": {
+          "rss": 41926656.0,
+          "private": 28129280.0,
+          "threads": 1.0,
+          "handles": 171.5
+        },
+        "after": {
+          "rss": 94228480.0,
+          "private": 65497088.0,
+          "threads": 6.0,
+          "handles": 277.0
+        }
+      }
+    },
+    "startup": [
+      {
+        "python": "3.11.9",
+        "choice": "1",
+        "numpy_ms": 101.857,
+        "numpy": {
+          "rss": 40570880,
+          "peak_rss": 40570880,
+          "private": 27631616,
+          "threads": 1,
+          "children": 0,
+          "handles": 186
+        },
+        "after": {
+          "rss": 93741056,
+          "peak_rss": 111255552,
+          "private": 65880064,
+          "threads": 6,
+          "children": 0,
+          "handles": 292
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "default",
+        "numpy_ms": 94.514,
+        "numpy": {
+          "rss": 42151936,
+          "peak_rss": 42151936,
+          "private": 802586624,
+          "threads": 24,
+          "children": 0,
+          "handles": 211
+        },
+        "after": {
+          "rss": 94904320,
+          "peak_rss": 112922624,
+          "private": 840966144,
+          "threads": 29,
+          "children": 0,
+          "handles": 317
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "default",
+        "numpy_ms": 106.584,
+        "numpy": {
+          "rss": 42078208,
+          "peak_rss": 42078208,
+          "private": 802512896,
+          "threads": 24,
+          "children": 0,
+          "handles": 211
+        },
+        "after": {
+          "rss": 94998528,
+          "peak_rss": 111759360,
+          "private": 840785920,
+          "threads": 29,
+          "children": 0,
+          "handles": 317
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "1",
+        "numpy_ms": 88.213,
+        "numpy": {
+          "rss": 40718336,
+          "peak_rss": 40718336,
+          "private": 27594752,
+          "threads": 1,
+          "children": 0,
+          "handles": 186
+        },
+        "after": {
+          "rss": 93540352,
+          "peak_rss": 110411776,
+          "private": 65658880,
+          "threads": 6,
+          "children": 0,
+          "handles": 292
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "default",
+        "numpy_ms": 134.537,
+        "numpy": {
+          "rss": 42274816,
+          "peak_rss": 42274816,
+          "private": 802820096,
+          "threads": 24,
+          "children": 0,
+          "handles": 211
+        },
+        "after": {
+          "rss": 93773824,
+          "peak_rss": 111955968,
+          "private": 839446528,
+          "threads": 29,
+          "children": 0,
+          "handles": 317
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "1",
+        "numpy_ms": 93.151,
+        "numpy": {
+          "rss": 40574976,
+          "peak_rss": 40574976,
+          "private": 27631616,
+          "threads": 1,
+          "children": 0,
+          "handles": 186
+        },
+        "after": {
+          "rss": 93241344,
+          "peak_rss": 110485504,
+          "private": 65335296,
+          "threads": 6,
+          "children": 0,
+          "handles": 292
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "1",
+        "numpy_ms": 101.248,
+        "numpy": {
+          "rss": 40583168,
+          "peak_rss": 40583168,
+          "private": 27631616,
+          "threads": 1,
+          "children": 0,
+          "handles": 186
+        },
+        "after": {
+          "rss": 92569600,
+          "peak_rss": 109568000,
+          "private": 65224704,
+          "threads": 6,
+          "children": 0,
+          "handles": 292
+        }
+      },
+      {
+        "python": "3.11.9",
+        "choice": "default",
+        "numpy_ms": 86.185,
+        "numpy": {
+          "rss": 42082304,
+          "peak_rss": 42082304,
+          "private": 802525184,
+          "threads": 24,
+          "children": 0,
+          "handles": 211
+        },
+        "after": {
+          "rss": 93708288,
+          "peak_rss": 111992832,
+          "private": 839274496,
+          "threads": 29,
+          "children": 0,
+          "handles": 317
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "1",
+        "numpy_ms": 103.067,
+        "numpy": {
+          "rss": 43139072,
+          "peak_rss": 43139072,
+          "private": 28626944,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 95477760,
+          "peak_rss": 111996928,
+          "private": 65851392,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "default",
+        "numpy_ms": 109.734,
+        "numpy": {
+          "rss": 44638208,
+          "peak_rss": 44638208,
+          "private": 803680256,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 96546816,
+          "peak_rss": 114003968,
+          "private": 840388608,
+          "threads": 29,
+          "children": 0,
+          "handles": 287
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "default",
+        "numpy_ms": 83.827,
+        "numpy": {
+          "rss": 44613632,
+          "peak_rss": 44613632,
+          "private": 803672064,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 97005568,
+          "peak_rss": 113733632,
+          "private": 841064448,
+          "threads": 30,
+          "children": 0,
+          "handles": 289
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "1",
+        "numpy_ms": 107.235,
+        "numpy": {
+          "rss": 43134976,
+          "peak_rss": 43134976,
+          "private": 28626944,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 94928896,
+          "peak_rss": 112160768,
+          "private": 65200128,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "default",
+        "numpy_ms": 124.506,
+        "numpy": {
+          "rss": 44724224,
+          "peak_rss": 44724224,
+          "private": 803864576,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 97206272,
+          "peak_rss": 113623040,
+          "private": 841334784,
+          "threads": 29,
+          "children": 0,
+          "handles": 287
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "1",
+        "numpy_ms": 115.604,
+        "numpy": {
+          "rss": 43175936,
+          "peak_rss": 43175936,
+          "private": 28655616,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 94715904,
+          "peak_rss": 112279552,
+          "private": 65269760,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "1",
+        "numpy_ms": 122.616,
+        "numpy": {
+          "rss": 43163648,
+          "peak_rss": 43163648,
+          "private": 28663808,
+          "threads": 1,
+          "children": 0,
+          "handles": 157
+        },
+        "after": {
+          "rss": 95465472,
+          "peak_rss": 112173056,
+          "private": 65921024,
+          "threads": 6,
+          "children": 0,
+          "handles": 262
+        }
+      },
+      {
+        "python": "3.15.2",
+        "choice": "default",
+        "numpy_ms": 122.447,
+        "numpy": {
+          "rss": 44670976,
+          "peak_rss": 44670976,
+          "private": 803713024,
+          "threads": 24,
+          "children": 0,
+          "handles": 182
+        },
+        "after": {
+          "rss": 96620544,
+          "peak_rss": 113213440,
+          "private": 840982528,
+          "threads": 29,
+          "children": 0,
+          "handles": 287
+        }
+      }
+    ]
+  }
+}

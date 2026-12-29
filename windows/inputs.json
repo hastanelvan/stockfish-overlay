@@ -1,0 +1,164 @@
+[
+  {
+    "filename": "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl",
+    "sha256": "b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea",
+    "url": "https://files.pythonhosted.org/packages/6f/f0/8db372b4730d9a847edd7c1007f23a468e5ee529a322a2e7d26fc788186f/pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl",
+    "role": "reference"
+  },
+  {
+    "filename": "shiboken6-6.12.1-cp310-abi3-win_amd64.whl",
+    "sha256": "2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff",
+    "url": "https://files.pythonhosted.org/packages/d7/6e/afda9ab9c5a148af65ac154815b1a857407e35c3b9a629bf08bceb308ff2/shiboken6-6.12.1-cp310-abi3-win_amd64.whl",
+    "role": "reference"
+  },
+  {
+    "filename": "chess-1.11.2.tar.gz",
+    "sha256": "a8b43e5678fdb3000695bdaa573117ad683761e5ca38e591c4826eba6d25bb39",
+    "url": "https://files.pythonhosted.org/packages/93/09/7d04d7581ae3bb8b598017941781bceb7959dd1b13e3ebf7b6a2cd843bc9/chess-1.11.2.tar.gz",
+    "role": "runtime"
+  },
+  {
+    "filename": "numpy-2.5.5-cp315-cp315-win_amd64.whl",
+    "sha256": "ae9cfe4e985139c5f2db69d4310de7348bd0abc02cfdc06991c4419065f6fdca",
+    "url": "https://files.pythonhosted.org/packages/5a/7e/a4c5b4b30dbab285b380130dbf780bccece06de020221491058ea2c66310/numpy-2.5.5-cp315-cp315-win_amd64.whl",
+    "role": "reference"
+  },
+  {
+    "filename": "python-3.15.3-embed-amd64.zip",
+    "sha256": "7a81e95e5d28752c0a22b3eb6511738ce22749c78d58785bcd41678477b1be50",
+    "url": "https://www.python.org/ftp/python/3.15.3/python-3.15.3-embed-amd64.zip",
+    "role": "runtime"
+  },
+  {
+    "filename": "stockfish-windows-x86-64-universal.zip",
+    "sha256": "3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7",
+    "url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip",
+    "role": "engine"
+  },
+  {
+    "filename": "opencv_python_headless-4.14.0.94.tar.gz",
+    "sha256": "4afa2ea1214453648be88259f035712454faa9039b686de7753569ba8eec1577",
+    "url": "https://files.pythonhosted.org/packages/67/8a/51ff1c6287be0b6cd3070cf095875da4ff7d6eda38507e6ada5608786a78/opencv_python_headless-4.14.0.94.tar.gz",
+    "role": "opencv"
+  },
+  {
+    "filename": "cmake-4.5.2-windows-x86_64.zip",
+    "sha256": "146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d",
+    "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-windows-x86_64.zip",
+    "role": "build"
+  },
+  {
+    "filename": "qtbase-everywhere-src-6.12.1.tar.xz",
+    "sha256": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53",
+    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz",
+    "role": "source"
+  },
+  {
+    "filename": "CVE-2026-124650-qtbase-6.12.diff",
+    "sha256": "812f1e21def071abf5289fb6a117c055bafcbece00c1b7a16426d5a32cae1e40",
+    "url": "https://download.qt.io/official_releases/qt/6.12/CVE-2026-124650-qtbase-6.12.diff",
+    "role": "source"
+  },
+  {
+    "filename": "3441b633c2fe2c494e958780ba0f4227b1327634.tar.gz",
+    "sha256": "bccc6197cd8c3ac2a439e26d6bf41506fe49c430cf3d593269a15379f24266ee",
+    "url": "https://github.com/ninja-build/ninja/archive/3441b633c2fe2c494e958780ba0f4227b1327634.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "shiboken6_generator-6.12.1-cp310-abi3-win_amd64.whl",
+    "sha256": "97c0ddc754d6a2c9618bc472289006f12acad4caa05bd63c0d9f62beff5129c8",
+    "url": "https://files.pythonhosted.org/packages/68/86/37b80bac9928aa679114d64ca7e0eab8adaca6870d86186ea0fb17739813/shiboken6_generator-6.12.1-cp310-abi3-win_amd64.whl",
+    "role": "build"
+  },
+  {
+    "filename": "qtsvg-everywhere-src-6.12.1.tar.xz",
+    "sha256": "6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1",
+    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtsvg-everywhere-src-6.12.1.tar.xz",
+    "role": "source"
+  },
+  {
+    "filename": "qtimageformats-everywhere-src-6.12.1.tar.xz",
+    "sha256": "20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608",
+    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtimageformats-everywhere-src-6.12.1.tar.xz",
+    "role": "source"
+  },
+  {
+    "filename": "pyside-setup-everywhere-src-6.12.1.tar.xz",
+    "sha256": "0aa1cc6fccad1a3d326c01a793597d2c7cc9c81a9da2c2dd37e5d0bab04f2300",
+    "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/pyside-setup-everywhere-src-6.12.1.tar.xz",
+    "role": "source"
+  },
+  {
+    "filename": "bzip2-1.0.8.tar.gz",
+    "sha256": "ab8d1b0cc087c20d4c32c0e4fcf7d0c733a95da12cedc6d63b3f0a9af07427e2",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/bzip2-1.0.8.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "expat-2.11.0.tar.gz",
+    "sha256": "b3e3fcbb629e4d357a9cc0af5b146b85959bcf1cefe87e529d2c0a9234be737f",
+    "url": "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "libffi-3.4.4.tar.gz",
+    "sha256": "9d802681adfea27d84cae0487a785fb9caa925bdad44c401b364c59ab2b8edda",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/libffi-3.4.4.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "mpdecimal-4.0.0.tar.gz",
+    "sha256": "338fac3fb8cdd60f406b6326431338756f58a8af94229ffd9bf1e7c2b1ad71ca",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/mpdecimal-4.0.0.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "openssl-3.5.10.tar.gz",
+    "sha256": "e73e3bc2b979da1799ec008945d6b054bbba8540a0998d5ca231b495b66edb00",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/openssl-3.5.10.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "xz-5.8.1.1.tar.gz",
+    "sha256": "1bfaba0ccacc6681d3ba85335cc7f49c24cf6f9d16f848cbd153b896d8a7d631",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/xz-5.8.1.1.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "zlib-ng-2.2.5.tar.gz",
+    "sha256": "a9734c94080792af0b50d9c51c2cc8845c2f8ecfa4db87f6462a9b260af67f96",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/zlib-ng-2.2.5.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "zstd-1.6.0.tar.gz",
+    "sha256": "eb34eed79af88b8dd7c07481d55192520b9545f865416c31c828b96b01d335d3",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/zstd-1.6.0.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "Python-3.15.3.tar.xz",
+    "sha256": "56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8",
+    "url": "https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz",
+    "role": "source"
+  },
+  {
+    "filename": "python-3.15.3-embed-amd64.zip.spdx.json",
+    "sha256": "7525b5159488197fee28d74baf85444bc4e94cd9edc8a74347f0427d81d4d330",
+    "url": "https://www.python.org/ftp/python/3.15.3/python-3.15.3-embed-amd64.zip.spdx.json",
+    "role": "source"
+  },
+  {
+    "filename": "cython-3.3.2.tar.gz",
+    "sha256": "e789d9fd939b74fb8c572fc2b689e3b14bd141ba95243693a546064c8179a1d3",
+    "url": "https://files.pythonhosted.org/packages/98/de/dff7f5fcfd06a947b16bbd66568e3e8f291cd9a17c35fd04b43b5a7ad3bf/cython-3.3.2.tar.gz",
+    "role": "source"
+  },
+  {
+    "filename": "numpy-2.5.5.tar.gz",
+    "sha256": "5cddc243c75114ba845f01b1f87aca1572dbf7b6c2d88636ed3e1d2bccd7f1bf",
+    "url": "https://files.pythonhosted.org/packages/4e/3a/8770c288c47f0b5c2a786d3c20e79f66fd245f2d42cd232d7cd5e00e83e5/numpy-2.5.5.tar.gz",
+    "role": "source"
+  }
+]

@@ -1,0 +1,1059 @@
+{
+  "summary": {
+    "ok": 120
+  },
+  "patches": {
+    "slate": [
+      "b8",
+      0.25,
+      [
+        30,
+        40,
+        48
+      ]
+    ],
+    "gray": [
+      "b8",
+      0.2,
+      [
+        71,
+        86,
+        99
+      ]
+    ],
+    "charcoal": [
+      "e8",
+      0.27,
+      [
+        27,
+        27,
+        27
+      ]
+    ],
+    "dark blue": [
+      "a8",
+      0.25,
+      [
+        21,
+        43,
+        68
+      ]
+    ],
+    "green": [
+      "h7",
+      0.24,
+      [
+        42,
+        88,
+        58
+      ]
+    ],
+    "red": [
+      "b1",
+      0.27,
+      [
+        171,
+        39,
+        52
+      ]
+    ],
+    "cream": [
+      "d1",
+      0.24,
+      [
+        240,
+        236,
+        220
+      ]
+    ],
+    "silver": [
+      "a1",
+      0.21,
+      [
+        212,
+        212,
+        212
+      ]
+    ],
+    "bright": [
+      "f2",
+      0.24,
+      [
+        236,
+        241,
+        247
+      ]
+    ],
+    "circle": [
+      "e4",
+      0.25,
+      [
+        53,
+        63,
+        72
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 271,
+      "palette": "walnut",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 480,
+      "palette": "slate",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": false,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "cburnett",
+      "flipped": true,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": false,
+      "condition": "circle",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "slate",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "gray",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "charcoal",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "dark blue",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "green",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "red",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "cream",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "silver",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "bright",
+      "status": "ok"
+    },
+    {
+      "size": 779,
+      "palette": "sage",
+      "kind": "geometric",
+      "flipped": true,
+      "condition": "circle",
+      "status": "ok"
+    }
+  ]
+}

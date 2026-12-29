@@ -7,17 +7,15 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from threading import Timer
 
 import chess
-import chess.engine
-from i18n import InterfaceLanguage, Message, message_value
-from PySide6.QtCore import QPoint, QPointF, QRect, QSettings, Qt, QThread, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtCore import QPoint, QPointF, QRect, QSettings, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -26,10 +24,21 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
-    QDoubleSpinBox,
     QVBoxLayout,
     QWidget,
 )
+
+from engine import (
+    Analyzer,
+    EngineCloser,
+    last_capture,
+)
+from engine import EngineSession as EngineSession
+from engine import human_move as human_move
+from engine import strength_options as strength_options
+from i18n import InterfaceLanguage, Message
+from positions import legal_move, parse_fen
+from release_info import bundled_engine, selected_engine
 
 
 class StrengthChooser(QComboBox):
@@ -41,190 +50,10 @@ class StrengthChooser(QComboBox):
         language.combo_item(self, '3500 Elo (full strength if unsupported)', 3500)
 
 
-def strength_options(engine, elo):
-    options = engine.options
-    rating = options.get("UCI_Elo")
-    can_limit = rating is not None and "UCI_LimitStrength" in options
-    if elo is not None and can_limit and rating.min <= elo <= rating.max:
-        return {"UCI_LimitStrength": True, "UCI_Elo": elo}, f"{elo} Elo"
-    if elo not in (None, 3500):
-        if can_limit:
-            raise ValueError(Message('This engine supports {}–{} Elo.', rating.min, rating.max))
-        raise ValueError('This engine does not support Elo settings.')
-    full = {}
-    if "UCI_LimitStrength" in options:
-        full["UCI_LimitStrength"] = False
-    if "Skill Level" in options:
-        full["Skill Level"] = options["Skill Level"].max
-    label = 'Full strength'
-    if elo is not None:
-        if can_limit and elo > rating.max:
-            label = Message('Full strength (engine Elo limit {})', rating.max)
-        else:
-            label = Message('Full strength (engine does not support {} Elo)', elo)
-    return full, label
-
-
-def last_capture(board):
-    if board.move_stack:
-        previous = board.copy(stack=1)
-        move = previous.pop()
-        if previous.is_capture(move):
-            return move
-    return None
-
-
-def natural_move_priority(board, move, last_move):
-    if board.is_castling(move):
-        return 4
-    if last_move is not None and move.to_square == last_move.to_square and board.is_capture(move):
-        return 3
-    home_rank = 0 if board.turn == chess.WHITE else 7
-    piece = board.piece_type_at(move.from_square)
-    if piece in (chess.KNIGHT, chess.BISHOP) and chess.square_rank(move.from_square) == home_rank:
-        if chess.square_rank(move.to_square) != home_rank:
-            return 2
-    if piece == chess.PAWN and move.to_square in (chess.D4, chess.E4, chess.D5, chess.E5):
-        return 1
-    return int(board.gives_check(move))
-
-
-def human_move(board, selected, scores, last_move=None):
-    """Break small evaluation ties around Stockfish's strength-adjusted choice."""
-    anchor_score = scores.get(selected)
-    if anchor_score is None or anchor_score.is_mate():
-        return selected
-    anchor = anchor_score.pov(board.turn).score()
-    preference = (natural_move_priority(board, selected, last_move), 0)
-    result = selected
-    for move, score in scores.items():
-        if score is None or score.is_mate():
-            continue
-        cp = score.pov(board.turn).score()
-        # Stay within 15 centipawns of the selected move, including at limited Elo.
-        # Preserve a non-losing evaluation and a clear (one-pawn) advantage.
-        if abs(cp - anchor) > 15 or (anchor >= 0 > cp) or (anchor >= 100 > cp):
-            continue
-        candidate = (natural_move_priority(board, move, last_move), -abs(cp - anchor))
-        if candidate > preference:
-            result, preference = move, candidate
-    return result
-
-
-class EngineSession:
-    """Owned by AutoWindow; accessed by one analysis worker at a time."""
-    def __init__(self):
-        self.engine = None
-        self.path = None
-
-    def get(self, path):
-        if self.engine is None or self.path != path or self.engine.returncode.done():
-            self.close()
-            self.engine = chess.engine.SimpleEngine.popen_uci(path, timeout=10.)
-            self.path = path
-        return self.engine
-
-    def close(self):
-        if self.engine is not None:
-            try:
-                self.engine.quit()
-            except Exception:
-                self.engine.close()
-            self.engine = None
-
-
-class Analyzer(QThread):
-    success = Signal(str, str, object)  # UCI, SAN, evaluation
-    failure = Signal(object)
-    variations = Signal(object)  # Ranked alternative root moves, not successive plies.
-
-    def __init__(self, fen: str | chess.Board, executable: str, seconds: float, session=None, multipv=1,
-                 elo=None, human_like=False, last_move=None):
-        super().__init__()
-        self.multipv = multipv
-        self.elo = elo
-        self.effective_strength_text = None
-        self.human_like = human_like
-        self.last_move = last_move
-        self.session = session
-        # Snapshot the known moves before the UI can advance the live board.
-        self.position = fen.copy() if isinstance(fen, chess.Board) else fen
-        self.executable = executable
-        self.seconds = seconds
-
-    def run(self):
-        engine = None
-        try:
-            position = chess.Board(self.position) if isinstance(self.position, str) else self.position
-            if position.is_game_over():
-                self.failure.emit('The game is over. There are no moves to suggest.')
-                return
-            engine = self.session.get(self.executable) if self.session else chess.engine.SimpleEngine.popen_uci(self.executable, timeout=10.0)
-            legal_count = position.legal_moves.count()
-            count = min(self.multipv, legal_count)
-            options, strength_text = strength_options(engine, self.elo)
-            # Stockfish's strength limiter considers at least four candidates.
-            consider_alternatives = self.human_like or options.get("UCI_LimitStrength")
-            lines = min(legal_count, max(count, 4)) if consider_alternatives else count
-            with engine.analysis(position, chess.engine.Limit(time=self.seconds),
-                                 multipv=lines, options=options) as analysis:
-                self.effective_strength_text = strength_text
-                # wait() exposes the selected bestmove but has no built-in timeout.
-                timeout = Timer(self.seconds + 10.0, engine.close)
-                timeout.start()
-                try:
-                    selected = analysis.wait().move
-                    infos = analysis.multipv
-                finally:
-                    timeout.cancel()
-            if selected is None or selected not in position.legal_moves:
-                raise ValueError('Stockfish did not return a legal move.')
-
-            # At limited Elo the selected move can differ from the first PV.
-            # Keep the score attached to the move that actually received it.
-            scores = {}
-            for info in infos:
-                pv = info.get('pv') or []
-                if pv and pv[0] in position.legal_moves:
-                    if not info.get('lowerbound') and not info.get('upperbound'):
-                        scores[pv[0]] = info.get('score')
-                    else:
-                        scores.setdefault(pv[0], None)
-            if self.human_like:
-                selected = human_move(position, selected, scores, self.last_move)
-            results = []
-            for move in dict.fromkeys([selected, *scores]):
-                score = scores.get(move)
-                evaluation = 'No evaluation'
-                if score is not None:
-                    mate = score.white().mate()
-                    cp = score.white().score()
-                    if mate is not None:
-                        evaluation = Message('Mate {}', f'{mate:+d}')
-                    elif cp is not None:
-                        evaluation = f'{cp / 100:+.2f}'
-                results.append(dict(uci=move.uci(), san=position.san(move), score=evaluation))
-                if len(results) == count:
-                    break
-            self.variations.emit(results)
-            first = results[0]
-            self.success.emit(first['uci'], first['san'], first['score'])
-        except (OSError, chess.engine.EngineError, chess.engine.EngineTerminatedError, ValueError) as error:
-            self.failure.emit(message_value(error))
-        except Exception as error:
-            self.failure.emit(Message('Unexpected error: {}', error))
-        finally:
-            if engine is not None and self.session is None:
-                try:
-                    engine.quit()
-                except Exception:
-                    pass
-
-
 class Overlay(QWidget):
-    """Click-through, frameless overlay spanning the primary monitor."""
+    """Click-through, non-activating overlay. Manual selection uses the primary screen."""
 
-    def __init__(self):
+    def __init__(self, *, full_screen=True):
         super().__init__(None)
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -239,7 +68,8 @@ class Overlay(QWidget):
         self.uci: str | None = None
         self.moves = []
         self.black_bottom = False
-        self.setGeometry(QApplication.primaryScreen().geometry())
+        if full_screen:
+            self.setGeometry(QApplication.primaryScreen().geometry())
         self.hide()
 
     def set_board(self, rectangle: QRect):
@@ -380,13 +210,16 @@ class MainWindow(QMainWindow):
         self.overlay = Overlay()
         self.picker: RegionPicker | None = None
         self.worker: Analyzer | None = None
+        self._closer: EngineCloser | None = None
+        self._close_when_idle = False
 
         root = QWidget()
         layout = QVBoxLayout(root)
         layout.addWidget(self.language.toggle_button, alignment=Qt.AlignmentFlag.AlignRight)
         layout.addWidget(self.language.widget(QLabel, 'Transparent arrows for personal analysis and permitted practice'))
 
-        self.engine_path = QLineEdit()
+        bundled = bundled_engine()
+        self.engine_path = QLineEdit(str(bundled.path) if bundled else '')
         self.language.bind(self.engine_path.setPlaceholderText, 'Example: C:\\Stockfish\\stockfish-windows-x64.exe')
         browse = self.language.widget(QPushButton, 'Browse…')
         browse.clicked.connect(self.choose_engine)
@@ -444,6 +277,7 @@ class MainWindow(QMainWindow):
         layout.addLayout(move_row)
 
         self.status_label = self.language.widget(QLabel, 'Select the board and the Stockfish executable, then analyze.')
+        self.status_label.setTextFormat(Qt.TextFormat.PlainText)
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
         notes = self.language.widget(QLabel, 'In manual mode, enter the FEN and select the board on your primary monitor.')
@@ -451,13 +285,25 @@ class MainWindow(QMainWindow):
         layout.addWidget(notes)
         self.setCentralWidget(root)
         self.fen_entry.textChanged.connect(self.position_changed)
+        self.engine_path.textChanged.connect(self.search_settings_changed)
+        self.seconds.valueChanged.connect(self.search_settings_changed)
 
-    def position_changed(self):
-        self._played_board = None
+    def clear_result(self):
+        if self._current_analysis is not None and self._current_analysis.isRunning():
+            self._current_analysis.requestInterruption()
         self._current_analysis = None
         self.best_move = None
         self.overlay.set_move(None)
         self.overlay.hide()
+
+    def search_settings_changed(self):
+        if self._current_analysis or self.best_move:
+            self.clear_result()
+            self.language.bind(self.status_label.setText, 'Analysis settings changed. Analyze again.')
+
+    def position_changed(self):
+        self._played_board = None
+        self.clear_result()
         self.language.bind(self.status_label.setText, 'Position changed. Analyze again for the current position.')
 
     def choose_engine(self):
@@ -470,10 +316,9 @@ class MainWindow(QMainWindow):
         self.overlay.update()
 
     def strength_changed(self):
-        if self.best_move:
-            self.best_move = None
-            self.overlay.set_move(None)
-            self.overlay.hide()
+        refresh = bool(self.best_move)
+        self.search_settings_changed()
+        if refresh:
             self.analyze()
 
     def choose_area(self):
@@ -509,12 +354,13 @@ class MainWindow(QMainWindow):
     def _input_board(self):
         if self._played_board is not None:
             return self._played_board
-        board = chess.Board(self.fen_entry.text().strip())
-        if not board.is_valid():
-            raise ValueError('The FEN position is invalid.')
-        return board
+        return parse_fen(self.fen_entry.text())
 
     def analyze(self):
+        if self.worker is not None and self.worker.isRunning():
+            return
+        if not self._release_engine():
+            return
         path = self.engine_path.text().strip().strip('"')
         if not Path(path).is_file():
             QMessageBox.warning(self, self.language.text('Stockfish not found'), self.language.text('Select the Stockfish executable first.'))
@@ -527,21 +373,56 @@ class MainWindow(QMainWindow):
         except ValueError as exc:
             QMessageBox.warning(self, self.language.text('FEN error'), self.language.text(exc))
             return
-        if self.worker is not None and self.worker.isRunning():
-            return
+        self.clear_result()
         self.analyze_button.setEnabled(False)
         self.strength.setEnabled(False)
         self.human_like.setEnabled(False)
         self.language.bind(self.status_label.setText, 'Stockfish is analyzing…')
-        self.worker = Analyzer(board, path, self.seconds.value(), elo=self.strength.currentData(),
+        self.worker = Analyzer(board, selected_engine(path), self.seconds.value(), elo=self.strength.currentData(),
                                human_like=self.human_like.isChecked(), last_move=last_capture(board))
         self._current_analysis = self.worker
         self.worker.success.connect(self.analysis_done)
         self.worker.failure.connect(self.analysis_failed)
-        self.worker.finished.connect(lambda: self.analyze_button.setEnabled(True))
-        self.worker.finished.connect(lambda: self.strength.setEnabled(True))
-        self.worker.finished.connect(lambda: self.human_like.setEnabled(True))
+        self.worker.finished.connect(self.analysis_finished)
         self.worker.start()
+
+    def analysis_finished(self):
+        if self.sender() is self.worker and self._closer is None:
+            self.analyze_button.setEnabled(True)
+            self.strength.setEnabled(True)
+            self.human_like.setEnabled(True)
+
+    def _release_engine(self, *, closing=False):
+        """Retry a one-shot worker's failed cleanup before replacement or close."""
+        if self._closer is not None:
+            self._close_when_idle |= closing
+            return False
+        if self.worker is None or self.worker.session is None or self.worker.session.engine is None:
+            return True
+        self.clear_result()
+        self._close_when_idle = closing
+        self.analyze_button.setEnabled(False)
+        self.language.bind(self.status_label.setText, 'Finishing analysis…')
+        self._closer = EngineCloser(self.worker.session)
+        self._closer.finished.connect(self._engine_released)
+        self._closer.start()
+        return False
+
+    def _engine_released(self):
+        if self.sender() is not self._closer:
+            return
+        error = self._closer.error
+        self._closer = None
+        closing, self._close_when_idle = self._close_when_idle, False
+        self.analyze_button.setEnabled(True)
+        self.strength.setEnabled(True)
+        self.human_like.setEnabled(True)
+        if error is not None:
+            self.language.bind(self.status_label.setText, error)
+        elif closing:
+            self.close()
+        else:
+            self.language.bind(self.status_label.setText, 'Ready')
 
     def analysis_done(self, uci, san, score):
         if self._current_analysis is None or self.sender() is not self._current_analysis:
@@ -554,14 +435,13 @@ class MainWindow(QMainWindow):
     def analysis_failed(self, message):
         if self._current_analysis is None or self.sender() is not self._current_analysis:
             return
+        self.clear_result()
         self.language.bind(self.status_label.setText, Message('Analysis error: {}', message))
 
     def apply_uci(self):
         try:
             board = self._input_board()
-            move = chess.Move.from_uci(self.uci_entry.text().strip().lower())
-            if move not in board.legal_moves:
-                raise ValueError('This move is illegal in the current position.')
+            move = legal_move(board, self.uci_entry.text())
             board.push(move)
             self.fen_entry.setText(board.fen())
             self._played_board = board
@@ -571,15 +451,18 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, self.language.text('Move error'), self.language.text(exc))
 
     def closeEvent(self, event):
-        self._current_analysis = None
+        self.clear_result()
         self.overlay.close()
         if self.picker:
             self.picker.close()
         if self.worker is not None and self.worker.isRunning():
-            if not self.worker.wait(12000):
+            if not self.worker.wait(1800):
                 event.ignore()
                 self.language.bind(self.status_label.setText, 'The engine is shutting down. Try closing again in a few seconds.')
                 return
+        if not self._release_engine(closing=True):
+            event.ignore()
+            return
         super().closeEvent(event)
 
 

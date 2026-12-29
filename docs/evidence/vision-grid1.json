@@ -1,0 +1,1598 @@
+{
+  "summary": {
+    "positive": {
+      "ok": 50,
+      "calibration rejected": 22
+    },
+    "expected_moves": 288,
+    "correct_moves": 200,
+    "negatives": 7,
+    "false_accepts": 0
+  },
+  "moves": [
+    "e2e4",
+    "c7c5",
+    "g1f3",
+    "d7d6"
+  ],
+  "cases": [
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 70.21,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 85.72,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 105.62,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 113.9,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 66.05,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 123.11,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 26.5,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 79.29,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 99.17,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 119.81,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 55.65,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 117.69,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 32.17,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 66.41,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 103.16,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 119.64,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 38.47,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 126.04,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 36.0,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 87.17,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 112.02,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 109.14,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 56.19,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 142.13,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 38.75,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 78.54,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 101.97,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 117.68,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 54.71,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 134.51,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 4,
+      "locate_ms": 28.51,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 70.38,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 99.55,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 112.84,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 4,
+      "locate_ms": 57.26,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "cburnett",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 132.08,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 0,
+      "locate_ms": 30.21,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h7: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 54.78,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 103.68,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 96.04,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 0,
+      "locate_ms": 58.64,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h2: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 101.05,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 0,
+      "locate_ms": 33.79,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 4,
+      "locate_ms": 55.76,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 104.72,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 103.71,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 0,
+      "locate_ms": 52.74,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "walnut",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 107.64,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 0,
+      "locate_ms": 31.13,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h7: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 0,
+      "locate_ms": 50.39,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h7: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 103.23,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 101.58,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 0,
+      "locate_ms": 53.23,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "g1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 131.04,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 0,
+      "locate_ms": 36.05,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 0,
+      "locate_ms": 50.69,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 4,
+      "locate_ms": 112.69,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 4,
+      "locate_ms": 105.93,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 0,
+      "locate_ms": 64.83,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "sage",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 4,
+      "locate_ms": 136.53,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "ok"
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 0,
+      "locate_ms": 21.53,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "g7: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 0,
+      "locate_ms": 62.75,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "b1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 0,
+      "locate_ms": 121.71,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "e1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 0,
+      "locate_ms": 109.71,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "b1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 0,
+      "locate_ms": 49.35,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h8: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": false,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 0,
+      "locate_ms": 142.37,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "h1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1024,
+        768,
+        0,
+        0,
+        240
+      ],
+      "correct_moves": 0,
+      "locate_ms": 32.47,
+      "measured": [
+        0,
+        0,
+        240
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "g1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1280,
+        720,
+        113,
+        41,
+        401
+      ],
+      "correct_moves": 0,
+      "locate_ms": 45.92,
+      "measured": [
+        113,
+        41,
+        401
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "g1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        1920,
+        1080,
+        479,
+        161,
+        480
+      ],
+      "correct_moves": 0,
+      "locate_ms": 116.98,
+      "measured": [
+        479,
+        161,
+        480
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "g1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        2560,
+        1440,
+        1287,
+        71,
+        625
+      ],
+      "correct_moves": 0,
+      "locate_ms": 102.19,
+      "measured": [
+        1287,
+        71,
+        625
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "g1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        3840,
+        1080,
+        2432,
+        215,
+        320
+      ],
+      "correct_moves": 0,
+      "locate_ms": 59.12,
+      "measured": [
+        2432,
+        215,
+        320
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "g1: piece not recognized. Read the board again."
+    },
+    {
+      "kind": "geometric",
+      "theme": "slate",
+      "flipped": true,
+      "source": [
+        3840,
+        2160,
+        1801,
+        947,
+        864
+      ],
+      "correct_moves": 0,
+      "locate_ms": 125.79,
+      "measured": [
+        1801,
+        947,
+        864
+      ],
+      "error_px": 0,
+      "status": "calibration rejected",
+      "reason": "g1: piece not recognized. Read the board again."
+    }
+  ],
+  "negative": [
+    {
+      "case": "featureless",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "noise",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "empty pattern",
+      "geometry": true,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "two boards",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": true
+    },
+    {
+      "case": "missing ranks",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "covered center",
+      "geometry": false,
+      "accepted": false,
+      "ambiguous": false
+    },
+    {
+      "case": "covered king",
+      "geometry": true,
+      "accepted": false,
+      "ambiguous": false
+    }
+  ]
+}

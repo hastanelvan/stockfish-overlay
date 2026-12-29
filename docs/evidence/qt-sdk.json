@@ -1,0 +1,231 @@
+{
+  "libraries": {
+    "PySide6/Qt6Core.dll": {
+      "authenticode_sha256": "5edf32cddf8446bb88d74d00348f5d47c3b8a65c7e3893fb8d564364e56c8483",
+      "kit_sha256": "3b803976495efa3f9e53b95d1dbdeec78504d6a6c9136665f119f8c6f37602a2",
+      "module": "qtbase",
+      "wheel_sha256": "2ddd0de52a60683fb8ae000e81755334a2892eb75e3b7a720a5cf721e6539835"
+    },
+    "PySide6/Qt6Gui.dll": {
+      "authenticode_sha256": "de6a19c997b141100203ab56faffd671cabdfc767f11e6c828c90fa77c4f66af",
+      "kit_sha256": "b78e2fd6e66abe4965cec8fe5d70b386aa5e54fc703b248176bc153d8b6c947f",
+      "module": "qtbase",
+      "wheel_sha256": "a03a55835fc415136c6853b3606dbf2bfb54869deffefb7b9529a2c56a8ca62e"
+    },
+    "PySide6/Qt6Svg.dll": {
+      "authenticode_sha256": "40d14e5b7ae4afa9d0a2aa6aca763e9323ab7d25bb86d7e3eee3784245cd4ab8",
+      "kit_sha256": "8fb5c2f56d3d181ebda9b46713cbfcd2391d283755644155db2bbbed4e6375b5",
+      "module": "qtsvg",
+      "wheel_sha256": "503533ea63d81c49a75edbb792bc05ca95184f7cc7dc1b957652ebe261633b72"
+    },
+    "PySide6/Qt6Widgets.dll": {
+      "authenticode_sha256": "d6c8e2bd93d6aa7698ae2d9c21ac264923cb2a31de0016e01576e55d02647302",
+      "kit_sha256": "6bad5cb160b00467e2e41f30312509bc148dae259cbf4d7050ed62464f899aa9",
+      "module": "qtbase",
+      "wheel_sha256": "2cc6d2221d25d95c2571baabf6afbf7f014f2831e38939f1a206883db264ac76"
+    },
+    "PySide6/QtCore.pyd": {
+      "authenticode_sha256": "8a26e24827005ef53e0d506071df6da72014aa3ad5e4a85fa7254d961efc9b23",
+      "wheel_sha256": "ecc4112cb22e01739b93020a0a6ffb2e518abb8e743fa32aacc4b8ca0205e1ea"
+    },
+    "PySide6/QtGui.pyd": {
+      "authenticode_sha256": "d83b32e0d176f5839eaa8d25d5b4a6eefe9c3f082016d06378a07cb04ba80994",
+      "wheel_sha256": "e777a631975e6b0af4cab322ac8b36a9cc635c6935d158e208c1888cdadc2653"
+    },
+    "PySide6/QtSvg.pyd": {
+      "authenticode_sha256": "b52fb269d07545a068003952a7001a8fa7b463ca593d6ef7276b715c14df2aef",
+      "wheel_sha256": "dbfe9c354b2e94e8933335d9c0e6ddf9734dec148375ee2599052fee42118ad4"
+    },
+    "PySide6/QtWidgets.pyd": {
+      "authenticode_sha256": "63e74dd1dd0ade2310b093aad9dbc7fc3c348df802a3cc88adb874bc1f44dc9b",
+      "wheel_sha256": "1421084e9bd8423ba39b218ad7c5666515b517ec322580fc6dd94959dbe5581b"
+    },
+    "PySide6/plugins/iconengines/qsvgicon.dll": {
+      "authenticode_sha256": "a2a258fffaf765c611ede25d3758a8f6f91aab7e337f6d9d615bcfd16c157bd5",
+      "kit_sha256": "3bc33eed194f27889a75e9d17e3c3c52d48688fdac5ced0482d2948f1873b85d",
+      "module": "qtsvg",
+      "wheel_sha256": "a6e0966c300aff1be7c24c3e15d0147b6c6febab4b04e6496d5a795b7398bcf7"
+    },
+    "PySide6/plugins/imageformats/qgif.dll": {
+      "authenticode_sha256": "2d037db61c347c698df40215f78cbb6be10fb99c8c895abe6e70e831af0342f6",
+      "kit_sha256": "095227acd9df49577ba2e0822d6b71b04a5924868ed70c71554000a9d146b7b8",
+      "module": "qtbase",
+      "wheel_sha256": "b85f6ca86f7aaee4399a74b479a6e5db0a89fc3fd65aad3e4d90a3efe5ca07f9"
+    },
+    "PySide6/plugins/imageformats/qico.dll": {
+      "authenticode_sha256": "b8676d3ee6f6658401ab8ee3e4d8f15e0e804ebe26099404eed8fcf632b5623b",
+      "kit_sha256": "22c206efc97130882ab364f8e9311913efa36edcfe56c301593f14edbf805a6f",
+      "module": "qtbase",
+      "wheel_sha256": "10c3cdab01620d0aeff37cec3ecd31426524c2419caf34d0e005539720ef4e86"
+    },
+    "PySide6/plugins/imageformats/qjpeg.dll": {
+      "authenticode_sha256": "3c3adde0017b1dd8703c1d5f03e972b7a9d07b1397c3a4bba371f9616686c049",
+      "kit_sha256": "90ff30df6d7e5a074aad2640a6a368ed0ab1984640bd90fd2876b5a87a7f6a95",
+      "module": "qtbase",
+      "wheel_sha256": "7ba4675b056c0ffe6bc71d64287fd84a85bf5cf806f7c2f3263af092d1b661cf"
+    },
+    "PySide6/plugins/imageformats/qsvg.dll": {
+      "authenticode_sha256": "e4187ee04de21a2f9bb8856059af69a8171216757a78dbdd391465922ab9312e",
+      "kit_sha256": "5a62f7d1cc6bd439ecb76819d34997123be035d75468210930c90c19f362126b",
+      "module": "qtsvg",
+      "wheel_sha256": "77ac199821d7f4d458c266bdddf39e1df61d41215dd2bd8134a7d41769e6a452"
+    },
+    "PySide6/plugins/imageformats/qwebp.dll": {
+      "authenticode_sha256": "ec00a2d43be1ee195d6cc2fdfae612e1fd696132ae78ba50e335f22677f56aab",
+      "kit_sha256": "d1201f19aa1681fe29a1cc273a4bbd26df75f9b51e5066f0b316c36fea5cc157",
+      "module": "qtimageformats",
+      "wheel_sha256": "0cc2bfaeb94bbb7bfafade139b30074c3c7dea233d9f3d1f026dafa38b83564b"
+    },
+    "PySide6/plugins/platforms/qoffscreen.dll": {
+      "authenticode_sha256": "0a919679d68c5806241acaf28ad622c93be4bb801644a6d2b3575700b90b54ff",
+      "kit_sha256": "64dc04fad8003397222a2deb6f2851fd3f6173cc3a3b8aa886475d851d25f3d2",
+      "module": "qtbase",
+      "wheel_sha256": "a5db827c70745f2c48f100a2077374fb0e7bdecb94d18c4abd19297810cfe070"
+    },
+    "PySide6/plugins/platforms/qwindows.dll": {
+      "authenticode_sha256": "2ab3839d22a2842fc197c9c2ccb6aa08b34a11c1a4425ff9abb531813693a3e0",
+      "kit_sha256": "e6c4a38afdee49baffd207ccd7001bd409141f2c61a3798720350630ae5400ee",
+      "module": "qtbase",
+      "wheel_sha256": "876b67dfb5157bd3193c4a7827d71bb5a80a1d9ebf9ac6b81347a17a2a3eecdc"
+    },
+    "PySide6/plugins/styles/qmodernwindowsstyle.dll": {
+      "authenticode_sha256": "eadd7cffe05520be212be2c6fd8d69513791fe5586797a545564f5a0f3ead6b5",
+      "kit_sha256": "e81cfe30cb66b36231c2dcb725e1ddfbe2934dba71510836c67d00a6a2ee730d",
+      "module": "qtbase",
+      "wheel_sha256": "34c07709cdf0cbfd2192d02a2fcc4b0e1a298cfb77f2ae6cbd5611e2ac902358"
+    },
+    "PySide6/pyside6.abi3.dll": {
+      "authenticode_sha256": "a51182cdc2fca13dd8996fa73dfb4b4762df01e2f0c9ae645b0389aac4fba2d1",
+      "wheel_sha256": "13b84605e0f3f40d63d628040430d0417a8e5482a07b463acbdd93df23a85773"
+    },
+    "shiboken6/Shiboken.pyd": {
+      "authenticode_sha256": "37df1798770dcc38a489e319787176136922a337227b5dcfa6ce4e635017f566",
+      "wheel_sha256": "b2b93e18a3f2ffe36dba31a3449de30fe49cd9daafe308eaa84afe75a06c6394"
+    },
+    "shiboken6/shiboken6.abi3.dll": {
+      "authenticode_sha256": "4e5a1f0c33089892a4cc712c74902dc4e54915d9f6092de386ffbaa12657f4e4",
+      "wheel_sha256": "64634a0f9591481a8ff4ec218d6fa42c1d9712906a8cf6bdd5a419d42469885b"
+    }
+  },
+  "modules": {
+    "qtbase": {
+      "files": {
+        "absent": [
+          ".gitattributes",
+          ".gitignore",
+          "config.tests/.gitignore",
+          "src/3rdparty/.gitattributes",
+          "src/3rdparty/tinycbor/.gitignore",
+          "src/3rdparty/tinycbor/tests/.gitignore",
+          "src/android/jar/.gitignore",
+          "src/android/templates/.gitignore",
+          "src/android/templates_aar/.gitignore",
+          "src/android/templates_cmake/.gitignore",
+          "src/corelib/serialization/.gitignore",
+          "src/network/android/jar/.gitignore",
+          "src/plugins/networkinformation/android/jar/.gitignore",
+          "tests/auto/cmake/test_qt_extract_metatypes/test_qt_extract_metatypes_project/testdata/.gitattributes",
+          "tests/auto/corelib/io/qfile/.gitattributes",
+          "tests/auto/corelib/io/qresourceengine/.gitattributes",
+          "tests/auto/corelib/io/qsettings/.gitattributes",
+          "tests/auto/corelib/io/qzip/.gitignore",
+          "tests/auto/corelib/plugin/qpluginloader/elftest/.gitattributes",
+          "tests/auto/corelib/serialization/qtextstream/.gitattributes",
+          "tests/auto/corelib/serialization/qxmlstream/.gitattributes",
+          "tests/auto/corelib/text/qbytearray_large/.gitattributes",
+          "tests/auto/network/access/qnetworkreply/.gitattributes",
+          "tests/auto/tools/moc/.gitattributes",
+          "tests/auto/tools/rcc/data/.gitattributes",
+          "tests/auto/tools/uic/baseline/.gitattributes",
+          "tests/auto/xml/dom/qdom/.gitattributes",
+          "tests/testserver/apache2/.gitattributes",
+          "tests/testserver/apache2/testdata/www/htdocs/rfcs/.gitattributes",
+          "tests/testserver/common/.gitattributes",
+          "tests/testserver/danted/.gitattributes",
+          "tests/testserver/ftp-proxy/.gitattributes",
+          "tests/testserver/squid/.gitattributes",
+          "tests/testserver/vsftpd/.gitattributes",
+          "util/gradientgen/.gitignore",
+          "util/sbom/cyclonedx/.gitignore",
+          "util/unicode/.gitattributes",
+          "util/x86simdgen/.gitignore"
+        ],
+        "changed": [
+          ".tag"
+        ],
+        "crlf": 16271,
+        "exact": 6981,
+        "extra": {
+          "empty": 171,
+          "notices": 196
+        },
+        "tag": "5af1a37e31a869cd6eb8a73d82e2c71a450e6634",
+        "unlisted": [
+          ".release-timestamp",
+          "tests/auto/cmake/RunCMake/Sbom/subprojects/subproj1/CMakeLists.txt",
+          "tests/auto/cmake/RunCMake/Sbom/subprojects/subproj1/subproj1_helper.cpp",
+          "tests/auto/cmake/RunCMake/Sbom/subprojects/subproj2/CMakeLists.txt",
+          "tests/auto/cmake/RunCMake/Sbom/subprojects/subproj2/subproj2_helper.cpp"
+        ]
+      },
+      "kit_sha256": "7e96dac9569f350c4e328be9f4a53ed18175ebfeec3e997cdd16832582ceb71e",
+      "kit_url": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.win64_msvc2022_64/6.12.1-0-202611180427qtbase-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z",
+      "sdk_version": "5af1a37e+HEAD",
+      "source_sha256": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53",
+      "spdx": "https://qt.io/spdxdocs/qtbase-5af1a37e+HEAD-host-windows-amd64-target-windows-msvc-amd64-97ddb606-d9f5-503b-b79b-0ebcf28f512d"
+    },
+    "qtimageformats": {
+      "files": {
+        "absent": [],
+        "changed": [],
+        "crlf": 404,
+        "exact": 102,
+        "extra": {
+          "notices": 12
+        },
+        "tag": "032f617fbb10c3116e1cf23b630974f9f729efd1",
+        "unlisted": []
+      },
+      "kit_sha256": "5f757033000aba6f7e60b0886333c2baf8fd81b94be0f4d7bd48e4732b094612",
+      "kit_url": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.addons.qtimageformats.win64_msvc2022_64/6.12.1-0-202611180427qtimageformats-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z",
+      "sdk_version": "6.12.1",
+      "source_sha256": "20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608",
+      "spdx": "https://qt.io/spdxdocs/qtimageformats-6.12.1-host-windows-amd64-target-windows-msvc-amd64-0a0e7fd2-eaeb-5d4d-9ccd-3adeb92fee1d"
+    },
+    "qtsvg": {
+      "files": {
+        "absent": [
+          ".gitattributes",
+          ".gitignore",
+          "tests/auto/bic/.gitignore",
+          "tests/auto/qsvggenerator/.gitignore",
+          "tests/auto/qsvgplugin/.gitignore",
+          "tests/auto/qsvgrenderer/.gitattributes",
+          "tests/auto/qsvgrenderer/.gitignore",
+          "tests/global/.gitignore",
+          "tests/manual/rendertestsuite/.gitignore"
+        ],
+        "changed": [
+          ".tag"
+        ],
+        "crlf": 556,
+        "exact": 78,
+        "extra": {
+          "notices": 11
+        },
+        "tag": "ce2d9787bf7c6e4d9ab79b33b99ebbcfec7aef00",
+        "unlisted": []
+      },
+      "kit_sha256": "a45551f4e5876ad1b2cd8d969967f78f5040f3c31cf9991892a3da130b8ee739",
+      "kit_url": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.win64_msvc2022_64/6.12.1-0-202611180427qtsvg-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z",
+      "sdk_version": "ce2d978+HEAD",
+      "source_sha256": "6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1",
+      "spdx": "https://qt.io/spdxdocs/qtsvg-ce2d978+HEAD-host-windows-amd64-target-windows-msvc-amd64-477208ec-b8e9-5107-8472-8a1a1af0fce2"
+    }
+  },
+  "wheels": {
+    "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl": "b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea",
+    "shiboken6-6.12.1-cp310-abi3-win_amd64.whl": "2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff"
+  },
+  "windows_sdk": "10.0.26100.0"
+}

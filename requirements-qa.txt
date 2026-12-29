@@ -1,0 +1,4 @@
+# Optional QA environment only. Standard CPython 3.15 on Windows x64.
+coverage==7.18.0 --hash=sha256:487033703c29cdaa3618e1e8d2442317c0045b8c8d18be34acc6d60106ca9268
+psutil==7.2.2 --hash=sha256:eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988
+ruff==0.17.8 --hash=sha256:8113402adfdac5d658656755bc8c56f457d28a9396aa6668c97d14df7f6a46d2

@@ -1,0 +1,349 @@
+{
+  "revision": "aef8c8e261d4e0793aa0f9af0bb1514e54ab1aba",
+  "source_archive_sha256": "00e70e0b778bc1f55f42765fe610b69a96a5a7a9a55ced3909931556a6471069",
+  "source_file_count": 207,
+  "suite": [
+    {
+      "python": "3.11.9",
+      "run": 529,
+      "passed": 528,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 178.377,
+      "log_sha256": "a39958eb9c6dd1a0e2cc48cc5d0d1366ee9801c4328c5f6b6131570a1496739c"
+    },
+    {
+      "python": "3.12.10",
+      "run": 529,
+      "passed": 528,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 201.836,
+      "log_sha256": "881a6604eca5f36004675805bc56aeb7ca3660f5b5568459a7858514ba3306c3"
+    },
+    {
+      "python": "3.13.17",
+      "run": 529,
+      "passed": 528,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 155.82,
+      "log_sha256": "32099df20914aa5441de6160bdfd4629252ecf2dff54ac38670bddaf3a6510be"
+    },
+    {
+      "python": "3.14.10",
+      "run": 529,
+      "passed": 528,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 173.804,
+      "log_sha256": "ea20f213fa499aa7e8283cdbade0d25fa4b23484b853809a8358262d0c2c1d2b"
+    },
+    {
+      "python": "3.15.2",
+      "run": 529,
+      "passed": 528,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 153.732,
+      "log_sha256": "a98f7686675493a8cdcb239ed6361d88dc769864453c894c0364fe86789ed961"
+    }
+  ],
+  "scope": "Private Windows x64 review. Sealed source tests and private packaging only. The two archives and MSI were built twice. See qualification limits. Counts are per run. Test reports and package receipts each have their own revision.",
+  "skip": "One Windows directory symlink creation test in each suite requires an unavailable privilege or Developer Mode.",
+  "build": {
+    "engine": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "files": {
+      "Stockfish-Overlay-1.0.0-rc.4-sources.zip": {
+        "byte_identical": true,
+        "bytes": 369923185,
+        "sha256": "8bfe49e82399868e257395594882eaa1467cfb30cea484f83068073350b422bb"
+      },
+      "Stockfish-Overlay-1.0.0-rc.4-windows-x64-portable.zip": {
+        "byte_identical": true,
+        "bytes": 118429022,
+        "sha256": "0b26e543e1517be0f3c800a8f3d24c47d4d11e01f3c126fc5558a150b3b6117d"
+      },
+      "Stockfish-Overlay-1.0.0-rc.4-windows-x64.msi": {
+        "byte_identical": true,
+        "bytes": 117829632,
+        "sha256": "d071ddcc77381275fdb3a86966b201cd94d7be91d4acfe75b467fda45ff462fc"
+      }
+    },
+    "ice": {
+      "checks": 104,
+      "complete": true,
+      "errors": 0,
+      "log_sha256": "e03796ba90c0fe893b889a55b2d074461cd3a73c606d739011c7f16242aa7971",
+      "warnings": {
+        "ICE84": 6,
+        "ICE91": 304
+      }
+    },
+    "inventory": "e3416e82d585f60b15be8876c7ed25390b3b1afbf4b8f293bb80d6e892aba54b",
+    "launcher": "90b5b18cafa4ddcfbe9ef6b6861c78829789d393653fe0bf04197496fde2235c",
+    "msi": {
+      "author_recipe": "115a68385cba012e669cd54855e74500d11a5410578af0db61bf59231c1c9d64",
+      "empty_folders": 45,
+      "installation": "not run",
+      "inventory": "e3416e82d585f60b15be8876c7ed25390b3b1afbf4b8f293bb80d6e892aba54b",
+      "members": 304,
+      "package": "d071ddcc77381275fdb3a86966b201cd94d7be91d4acfe75b467fda45ff462fc",
+      "registry": 304,
+      "revision": "aef8c8e261d4e0793aa0f9af0bb1514e54ab1aba",
+      "tables": 27,
+      "versioned": 45
+    },
+    "native_modules": 68,
+    "parent_diagnostic": {
+      "app_local_crt": 6,
+      "candidates": 3,
+      "chess": "1.11.2",
+      "child_exit": 0,
+      "depth": 10,
+      "engine": "Stockfish 19",
+      "game": "italian-game.pgn",
+      "image": "black-bottom",
+      "numpy": "2.5.5",
+      "python": "3.15.3",
+      "qt": "6.12.1",
+      "version": "1.0.0-rc.4",
+      "vision": "4.14.0"
+    },
+    "payload_files": 304,
+    "revision": "aef8c8e261d4e0793aa0f9af0bb1514e54ab1aba"
+  },
+  "extraction": {
+    "portable": {
+      "files": 304,
+      "zip_bytes": 118429022,
+      "sha256": "0b26e543e1517be0f3c800a8f3d24c47d4d11e01f3c126fc5558a150b3b6117d",
+      "unpacked_bytes": 192257436,
+      "inventory_sha256": "e3416e82d585f60b15be8876c7ed25390b3b1afbf4b8f293bb80d6e892aba54b"
+    },
+    "sources": {
+      "files": 317,
+      "zip_bytes": 369923185,
+      "sha256": "8bfe49e82399868e257395594882eaa1467cfb30cea484f83068073350b422bb",
+      "unpacked_bytes": 392851027,
+      "inventory_sha256": "00670d1c3a6e46d298a040f09de62a7fba85eafabf8f1766e6cabc0ff9f2a8a9"
+    }
+  },
+  "privacy": {
+    "revision": "aef8c8e261d4e0793aa0f9af0bb1514e54ab1aba",
+    "counts": {
+      "portable": 304,
+      "sources": 317,
+      "msi_files": 2,
+      "stdlib": 618
+    },
+    "flags": 0,
+    "scope": "Reviewed unpacked files and names, standard library members, installer bytes and exported tables for local build roots and a fixed set of secret and data markers. Compressed third-party source archives treated as upstream inputs."
+  },
+  "native_inputs": {
+    "revision": "aef8c8e261d4e0793aa0f9af0bb1514e54ab1aba",
+    "inventory": "e3416e82d585f60b15be8876c7ed25390b3b1afbf4b8f293bb80d6e892aba54b",
+    "unchanged_inputs_from_f40ec69": {
+      "upstream": 20,
+      "recipes": {
+        "project/requirements-build.txt": "b94318a976c2405854e7d52ba92975e8f3a4423c167fed170a6b4d0900114db6",
+        "project/tools/msvc.py": "59d5bb961ac9f944c5a847a376843ba39ee46e5d34185a80a944d23a5e3ea878",
+        "project/tools/package_inputs.py": "9b076f2777252b36d5dee151376516cbc02c56dd13500291c5b0ad62b1e5f26a",
+        "project/tools/windows_build.py": "3e185b3bf2dbe13bc1af0e9c396e18d839aa0c8443362535c26f492f13ef949d",
+        "project/tools/windows_integrity.py": "9d2948f7c7fe7b46ba6bf7e2dfee74866743abbbe00404dda26ef1f6c9ea450d",
+        "project/tools/windows_job.py": "5a2bd7fc986cd2692a8cd0ee4b896305826d3abd69d726bcb8ac8c91263695e2",
+        "project/tools/windows_numpy.py": "13558db1f4aceccc3b94c759510b6c4081f9be2ac03cac812d3157f05fdbb1f0",
+        "project/tools/windows_qt.py": "d98edececf1ec7ffb6c7cb944ce0ab2902e9679304d8308c2a0280100e2ae00d",
+        "project/tools/windows_qt_inputs.py": "5f152d65514bf821137a1e4578af884fbcab465bc06ec2ac513fce4a05f1fb36",
+        "project/tools/windows_vision.py": "f8b00d9a1c81dde6155ed5a4b3e20621f1724b58da2624e769e7cd288d979274",
+        "project/windows/direct-link.cmake": "6292e261bb87501196bc2cb88b0ef6544bcc48f03185c90decb0ceaa740bdd0b",
+        "project/windows/inputs.json": "e2d2a604daf049d8c9454e55d658d9b3e7b2db499d457f9dea8daf75e5bef2b0"
+      }
+    },
+    "qt": {
+      "files": 26,
+      "receipt_sha256": "6ab0685d1aa2c031ea0e513eece0647a8a1a398f035e539461b899334dd6b0f1",
+      "network_module": false,
+      "qtbase_after_patch": {
+        "src/gui/text/freetype/qfontengine_ft.cpp": "c110a87db9e35c6faefc9ae1993a81e6947f8830c5c5808376bfc0ce17218c60",
+        "src/gui/text/freetype/qfontengine_ft_p.h": "86356d40b0cab8f801afa07a300ff6b31593525ad7d6892442688731e12f5999",
+        "src/gui/text/qfontengine_p.h": "a3ef898e4c4e04ccb6fd1a515a396fa71b80354e66a99cce39a4098398176591",
+        "src/gui/text/windows/qwindowsfontenginedirectwrite.cpp": "c204d0fb59425e1498b8468e5fe413d50202a0be11719977e2b794d5bfc1f917",
+        "src/gui/text/windows/qwindowsfontenginedirectwrite_p.h": "45af8b83b4c4a310e2e0a11514dc443f731f6618ef481d0c366e1b8f8449f59c"
+      },
+      "core_sha256": "ec815aa232a5e82af67012ee4a6acbd7e33f5074bb47fa4982fdccfd4ccd3f17",
+      "patch": "812f1e21def071abf5289fb6a117c055bafcbece00c1b7a16426d5a32cae1e40"
+    },
+    "numpy": {
+      "files": 165,
+      "receipt_sha256": "8ed169a005243cc4504e6dfe3017d70d7d7031add2228625ca5cd2bae34146d8"
+    },
+    "opencv": {
+      "files": 1,
+      "receipt_sha256": "5c3729b0dea714ad0363f5327ca1e1dd934b0be6d811822eceef33c0ed3af35b"
+    },
+    "scope": "Portable DLLs and modules compared to three clean native component builds from the f40ec69 source companion. Verified native build recipes, upstream archives and lock against that sealed source. This does not certify all upstream code."
+  },
+  "msi_relationship": {
+    "scope": "Read-only comparison of exported MSI tables and all extracted cabinet members against both sealed inventories. No Windows install, maintenance, rollback or uninstall exercised.",
+    "earlier": {
+      "revision": "86493cf06492cdf177859dd738d3536db266ccd1",
+      "version": "0.99.3",
+      "package_hash": "5901b8538d51ed6ae050c982baf80b52ff212d0c0b05ea9292b6d842e3854294",
+      "tables_sha256": "56fa5ad7659e47e5b025d4236d9ffa970d5561017b15b836859bccb52294db65",
+      "upgrade_code": "{5AC03ED4-421C-58DB-912C-D175D1B55A83}",
+      "product_code": "{B8AB7F17-0CB8-51A7-BA29-4F638EB50F6C}",
+      "package_code": "{37DEDDD0-908A-53A7-BEC1-D72324451D41}",
+      "members": 304,
+      "remove_empty_directories": 45,
+      "rollback_required": true,
+      "sequence": {
+        "FindRelatedProducts": 25,
+        "LaunchConditions": 100,
+        "InstallInitialize": 1500,
+        "RemoveExistingProducts": 1510,
+        "ProcessComponents": 1600,
+        "InstallFiles": 4000,
+        "InstallFinalize": 6600
+      }
+    },
+    "review": {
+      "revision": "aef8c8e261d4e0793aa0f9af0bb1514e54ab1aba",
+      "version": "0.99.4",
+      "package_hash": "d071ddcc77381275fdb3a86966b201cd94d7be91d4acfe75b467fda45ff462fc",
+      "tables_sha256": "c03d53b1e8c10dd344418347de4fc5fc5b32c1f450d9a81706bd2020a9cfd1e4",
+      "upgrade_code": "{5AC03ED4-421C-58DB-912C-D175D1B55A83}",
+      "product_code": "{060E8A38-B355-56D4-B5BA-58F7A2898137}",
+      "package_code": "{D76FA32D-64AE-52C0-9DB1-F260B6DCE0A3}",
+      "members": 304,
+      "remove_empty_directories": 45,
+      "rollback_required": true,
+      "sequence": {
+        "FindRelatedProducts": 25,
+        "LaunchConditions": 100,
+        "InstallInitialize": 1500,
+        "RemoveExistingProducts": 1510,
+        "ProcessComponents": 1600,
+        "InstallFiles": 4000,
+        "InstallFinalize": 6600
+      }
+    },
+    "stable_components": 304,
+    "bytes_changed": 10,
+    "changed_paths": [
+      "REVISION",
+      "SHA256SUMS",
+      "Stockfish Overlay.exe",
+      "THIRD_PARTY_NOTICES.md",
+      "app/auto_app.py",
+      "app/board_visibility.py",
+      "app/engine.py",
+      "app/i18n.py",
+      "app/release_info.py",
+      "app/tracker.py"
+    ],
+    "removed": 0,
+    "added": 0,
+    "shared_guid_with_different_target": 0,
+    "shortcut_identical": true
+  },
+  "documented_portable_check": {
+    "powershell": {
+      "shell": "5.1.26100.10248",
+      "pinned": {
+        "Files": 304,
+        "Inventory": "e3416e82d585f60b15be8876c7ed25390b3b1afbf4b8f293bb80d6e892aba54b"
+      },
+      "controls": {
+        "altered-manifest": true,
+        "unlisted-dir-link": true,
+        "root-alias": true,
+        "missing-manifest": true,
+        "wrong-root": true,
+        "tampered": true,
+        "missing": true,
+        "extra": true
+      },
+      "unicode": 4
+    },
+    "pwsh": {
+      "shell": "7.6.11",
+      "pinned": {
+        "Files": 304,
+        "Inventory": "e3416e82d585f60b15be8876c7ed25390b3b1afbf4b8f293bb80d6e892aba54b"
+      },
+      "controls": {
+        "tampered": true,
+        "root-alias": true,
+        "altered-manifest": true,
+        "extra": true,
+        "missing": true,
+        "unlisted-dir-link": true,
+        "wrong-root": true,
+        "missing-manifest": true
+      },
+      "unicode": 4
+    },
+    "script_sha256": "3390006699ad202fdef417a1195b8a3dddac420c0d5cb2f3410e3272df5a56c2"
+  },
+  "runtime_check": {
+    "earlier": "86493cf06492cdf177859dd738d3536db266ccd1",
+    "earlier_runtime_sha256": "13a42ae9eef0e70f6f7a0c6982fc4c1492cd9592ddc311d182aeb10bb56b4379",
+    "earlier_portable_inventory": "809f5a5df9d11c0b4ebde8191e3a78b5e981c60ccf6bdd9d6b35077887688d7c",
+    "earlier_launcher": "c4a3904611ebe3182b87f2b089c8829b86063ca5a760958e9968e647de627a5a",
+    "projected_source": "25d240eaffacd72955631e3a4b6a62e2c812ac98",
+    "release_info_lf_sha256": "eee2aa4e0da330a4aab1cae0e539297f09c5ed7fb7e877d00983800e7e143377",
+    "executables_match": true,
+    "sha256": "90b5b18cafa4ddcfbe9ef6b6861c78829789d393653fe0bf04197496fde2235c",
+    "code_sha256": "fc2b73c63a366b38f3553d490ce323cf498d1069f02df235ca4f13ccaae867bb",
+    "file_size": 162304,
+    "changes": {
+      "COFF timestamp": 4,
+      ".rdata": 44,
+      ".rsrc": 4
+    },
+    "allowed_metadata_bytes": 52,
+    "runtime_sha256": "017296ec3c0a53c13737d0dc7be580e7951996b847bea67e2c98a47385309e55",
+    "git_check": {
+      "source_files": 207,
+      "archive_crlf": 203,
+      "exact_companion_blobs": 201,
+      "windows_batch_crlf": [
+        "install.bat",
+        "run.bat",
+        "run_auto.bat",
+        "run_study.bat"
+      ],
+      "excluded_from_sources": [
+        ".gitignore",
+        "AGENTS.md"
+      ],
+      "table_sha256": "e57d3307789293de0fcf61b13f7b8e67ea957586c4034d3d7c9ccb9f0744346c"
+    },
+    "revision": "aef8c8e261d4e0793aa0f9af0bb1514e54ab1aba",
+    "portable_inventory": "e3416e82d585f60b15be8876c7ed25390b3b1afbf4b8f293bb80d6e892aba54b",
+    "runtime_files": 266,
+    "runtime_changes": [
+      "Stockfish Overlay.exe"
+    ],
+    "scope": "Projected launcher checked against both sealed inventories. Other runtime files unchanged. Application source, REVISION, inventory and notices are verified separately."
+  },
+  "qualification": {
+    "decision": "withheld",
+    "reasons": [
+      "Stale presentation after the idle engine exits.",
+      "Hidden move sequence can conflict with intermediate observations.",
+      "A multi-frame PNG may import its first frame."
+    ],
+    "deferred": [
+      "Coverage on this revision",
+      "Embedded workload matrix beyond package diagnostics",
+      "Presentation captures",
+      "Separate benchmarks",
+      "Interactive Windows tests",
+      "MSI installation",
+      "Signing or distribution"
+    ],
+    "endurance": "24-hour endurance test skipped at owner request."
+  }
+}

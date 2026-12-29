@@ -1,0 +1,670 @@
+{
+  "scope": "Two fresh BoardLocator implementations with identical patched pilot runtime, one full-frame search per sample. Two offscreen endurance trials, no active project compiler. No engine in timed processes.",
+  "design": "ABBA BAAB, A prior search and B revised search, four processes per build, 12 samples per workload in each process",
+  "counts_per_sample": {
+    "all": 1
+  },
+  "other_files_match": true,
+  "verified_after": true,
+  "common": {
+    "application": "51330ea0ebd32d5d8c7cc6880427878fa67701fb",
+    "cv": "4.14.0",
+    "qt": "6.12.1",
+    "images": {
+      "standard": [
+        [
+          1080,
+          1920,
+          3
+        ],
+        "feb7406b37e7f01707e4d489eeaeec37e7509ec32e14c2d2927ee11e030b22be"
+      ],
+      "center": [
+        [
+          768,
+          1366,
+          3
+        ],
+        "ca955c2fac13e4652be4240e56f102b64964b745dfb3b82e4511cc4a58d8db82"
+      ],
+      "large": [
+        [
+          2160,
+          3840,
+          3
+        ],
+        "662ad515d1ebeae3e7d23215ed36738859d695a25c16b133a59b7a24a7ee72dc"
+      ],
+      "odd": [
+        [
+          1080,
+          1920,
+          3
+        ],
+        "9a349ec18334db6b793ae3479e342a780013075c2a2cdd80acbc0e6dd6e598c7"
+      ],
+      "corner": [
+        [
+          910,
+          1456,
+          3
+        ],
+        "1229966841c1ae8160a0c3af3166843248e6167c7456aaff0c971ade17ad1f2a"
+      ],
+      "busy": [
+        [
+          1080,
+          1920,
+          3
+        ],
+        "b23c41728e9176fffed34b246d8d4f81986bf195a5f5a0d2635f1d084b00863a"
+      ],
+      "noisy": [
+        [
+          810,
+          1440,
+          3
+        ],
+        "295a6a4f781db1144b7f397e2ae8e059305e4e2a0d38235b06e4d46f4d621a1e"
+      ],
+      "full": [
+        [
+          512,
+          512,
+          3
+        ],
+        "8a5abb5399e22577b929dca3a2084c3e51da5558a0311ded7dac74640bfd5f67"
+      ],
+      "empty": [
+        [
+          1080,
+          1920,
+          3
+        ],
+        "a5478942dc4ff0de5822af8188dacda7b5fb9864fda70f9b0566439dcc68057d"
+      ],
+      "two": [
+        [
+          1440,
+          2560,
+          3
+        ],
+        "ece22d8733b4849612a541bdfe14e6edce998afd5d81b6b03b50a96dcd362305"
+      ]
+    },
+    "outputs": {
+      "standard": [
+        480,
+        160,
+        480,
+        1.0,
+        false
+      ],
+      "center": [
+        359,
+        60,
+        648,
+        1.0,
+        false
+      ],
+      "large": [
+        1560,
+        720,
+        720,
+        1.0,
+        false
+      ],
+      "odd": [
+        231,
+        239,
+        477,
+        1.0,
+        false
+      ],
+      "corner": [
+        944,
+        398,
+        512,
+        1.0,
+        false
+      ],
+      "busy": [
+        720,
+        300,
+        480,
+        1.0,
+        false
+      ],
+      "noisy": [
+        480,
+        165,
+        480,
+        1.0,
+        false
+      ],
+      "full": [
+        0,
+        0,
+        512,
+        1.0,
+        false
+      ],
+      "empty": [
+        null,
+        null,
+        null,
+        null,
+        false
+      ],
+      "two": [
+        null,
+        null,
+        null,
+        null,
+        true
+      ]
+    },
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "np": "2.5.5",
+    "threads": 4,
+    "python": "3.15.3 (tags/v3.15.3:3c3c05e, Dec  8 2026, 12:38:11) [MSC v.1952 64 bit (AMD64)]"
+  },
+  "order": [
+    {
+      "id": "0-A",
+      "output_sha256": "c57cbb7c86abf50b31b2c3f1a66b9ee015c4023060ff23fad9826984729d0e85"
+    },
+    {
+      "id": "1-B",
+      "output_sha256": "7d5332233a38d1b2bcbb4c791fa009802c89721fb63b901e317bf99d81ae0b5b"
+    },
+    {
+      "id": "2-B",
+      "output_sha256": "3ba6af2dd0dd9975a5790dcdf40c5af02c16327f1a7e8878814ba8c916010695"
+    },
+    {
+      "id": "3-A",
+      "output_sha256": "6c3b29eefbe32ea6066b4c5654da8475bf5b394b1b37003611e2c86e73f8c396"
+    },
+    {
+      "id": "4-B",
+      "output_sha256": "793ec4ab2eecb5cf4f615fc557d43068de6bc4b3b136e0792c4d64d9f2fe989a"
+    },
+    {
+      "id": "5-A",
+      "output_sha256": "424e2f24b8f0c26c4605bc1192b3f39f2c9f1c1def63872cdc4e04b88fb11787"
+    },
+    {
+      "id": "6-A",
+      "output_sha256": "078985c711206cd57e60c2676f48c52b4b2de3715325d75340e56c9b78a8e526"
+    },
+    {
+      "id": "7-B",
+      "output_sha256": "05712894da5c60537c8a19d0045404519da1baa0dc742752f02671ae68103b09"
+    }
+  ],
+  "driver_sha256": "55ad076d213e1f4bc9665c086f75a7b94bbc9e98e0dee423760860cc4492a661",
+  "results": {
+    "previous": {
+      "variant_files": {
+        "board_locator.py": "858cec7b07374ab246a3dd9afb461fad6d5aea08cc6769ce18d1b15e37c71e95"
+      },
+      "inventory": "dfb7b302f247004639bb2c59cf0524529c014a97852a754cef4d2c0482f04f48",
+      "wall_ms": {
+        "standard": {
+          "n": 48,
+          "median": 56.1676,
+          "p95": 58.4041,
+          "per_process_medians": [
+            55.612,
+            57.2243,
+            56.22665,
+            56.1457
+          ]
+        },
+        "center": {
+          "n": 48,
+          "median": 52.57955,
+          "p95": 55.6698,
+          "per_process_medians": [
+            52.4017,
+            52.38425,
+            53.12785,
+            52.6576
+          ]
+        },
+        "large": {
+          "n": 48,
+          "median": 73.6805,
+          "p95": 77.1173,
+          "per_process_medians": [
+            72.17015,
+            73.00545,
+            74.32655,
+            73.7692
+          ]
+        },
+        "odd": {
+          "n": 48,
+          "median": 74.73585,
+          "p95": 77.4361,
+          "per_process_medians": [
+            73.67285,
+            75.03935,
+            74.78485,
+            75.025
+          ]
+        },
+        "corner": {
+          "n": 48,
+          "median": 71.88285,
+          "p95": 76.0918,
+          "per_process_medians": [
+            72.19565,
+            71.23,
+            71.671,
+            72.4138
+          ]
+        },
+        "busy": {
+          "n": 48,
+          "median": 71.5527,
+          "p95": 74.3276,
+          "per_process_medians": [
+            70.98365,
+            72.3308,
+            71.5527,
+            71.6408
+          ]
+        },
+        "noisy": {
+          "n": 48,
+          "median": 64.8611,
+          "p95": 68.3992,
+          "per_process_medians": [
+            64.0149,
+            64.9202,
+            65.43945,
+            65.444
+          ]
+        },
+        "full": {
+          "n": 48,
+          "median": 14.62745,
+          "p95": 16.9059,
+          "per_process_medians": [
+            14.47295,
+            14.7319,
+            14.4005,
+            14.98005
+          ]
+        },
+        "empty": {
+          "n": 48,
+          "median": 12.05865,
+          "p95": 13.4848,
+          "per_process_medians": [
+            12.0791,
+            12.22225,
+            11.91205,
+            12.05865
+          ]
+        },
+        "two": {
+          "n": 48,
+          "median": 68.7453,
+          "p95": 71.1347,
+          "per_process_medians": [
+            68.32535,
+            69.57465,
+            68.63765,
+            69.5713
+          ]
+        }
+      },
+      "process_ms": {
+        "standard": {
+          "n": 48,
+          "median": 109.375,
+          "p95": 156.25,
+          "per_process_medians": [
+            109.375,
+            101.5625,
+            93.75,
+            101.5625
+          ]
+        },
+        "center": {
+          "n": 48,
+          "median": 109.375,
+          "p95": 187.5,
+          "per_process_medians": [
+            117.1875,
+            101.5625,
+            109.375,
+            78.125
+          ]
+        },
+        "large": {
+          "n": 48,
+          "median": 125.0,
+          "p95": 171.875,
+          "per_process_medians": [
+            125.0,
+            132.8125,
+            117.1875,
+            117.1875
+          ]
+        },
+        "odd": {
+          "n": 48,
+          "median": 125.0,
+          "p95": 187.5,
+          "per_process_medians": [
+            125.0,
+            140.625,
+            125.0,
+            132.8125
+          ]
+        },
+        "corner": {
+          "n": 48,
+          "median": 140.625,
+          "p95": 203.125,
+          "per_process_medians": [
+            148.4375,
+            117.1875,
+            125.0,
+            156.25
+          ]
+        },
+        "busy": {
+          "n": 48,
+          "median": 125.0,
+          "p95": 203.125,
+          "per_process_medians": [
+            156.25,
+            101.5625,
+            156.25,
+            109.375
+          ]
+        },
+        "noisy": {
+          "n": 48,
+          "median": 109.375,
+          "p95": 203.125,
+          "per_process_medians": [
+            117.1875,
+            109.375,
+            156.25,
+            109.375
+          ]
+        },
+        "full": {
+          "n": 48,
+          "median": 15.625,
+          "p95": 62.5,
+          "per_process_medians": [
+            39.0625,
+            15.625,
+            15.625,
+            15.625
+          ]
+        },
+        "empty": {
+          "n": 48,
+          "median": 15.625,
+          "p95": 62.5,
+          "per_process_medians": [
+            15.625,
+            15.625,
+            15.625,
+            15.625
+          ]
+        },
+        "two": {
+          "n": 48,
+          "median": 132.8125,
+          "p95": 203.125,
+          "per_process_medians": [
+            109.375,
+            125.0,
+            148.4375,
+            140.625
+          ]
+        }
+      }
+    },
+    "updated": {
+      "variant_files": {
+        "board_locator.py": "26857c5242e365c1a4d3aeaa40e4dffe52242d73ab977d5033cef9509a4c2587"
+      },
+      "inventory": "dfb7b302f247004639bb2c59cf0524529c014a97852a754cef4d2c0482f04f48",
+      "wall_ms": {
+        "standard": {
+          "n": 48,
+          "median": 40.78015,
+          "p95": 42.506,
+          "per_process_medians": [
+            40.863,
+            40.6159,
+            40.54775,
+            40.7388
+          ]
+        },
+        "center": {
+          "n": 48,
+          "median": 37.31095,
+          "p95": 38.9718,
+          "per_process_medians": [
+            37.36515,
+            37.159,
+            37.629,
+            37.0393
+          ]
+        },
+        "large": {
+          "n": 48,
+          "median": 57.5488,
+          "p95": 60.0203,
+          "per_process_medians": [
+            57.56425,
+            56.94145,
+            57.5986,
+            57.66225
+          ]
+        },
+        "odd": {
+          "n": 48,
+          "median": 80.4244,
+          "p95": 82.9665,
+          "per_process_medians": [
+            81.14605,
+            80.42095,
+            79.92455,
+            80.13265
+          ]
+        },
+        "corner": {
+          "n": 48,
+          "median": 46.97185,
+          "p95": 48.9943,
+          "per_process_medians": [
+            46.76215,
+            47.44575,
+            46.7825,
+            47.0238
+          ]
+        },
+        "busy": {
+          "n": 48,
+          "median": 63.849,
+          "p95": 66.5235,
+          "per_process_medians": [
+            64.99205,
+            63.07455,
+            63.58485,
+            63.83845
+          ]
+        },
+        "noisy": {
+          "n": 48,
+          "median": 67.15115,
+          "p95": 69.8711,
+          "per_process_medians": [
+            68.12565,
+            67.0774,
+            67.1631,
+            66.82465
+          ]
+        },
+        "full": {
+          "n": 48,
+          "median": 14.5542,
+          "p95": 15.8939,
+          "per_process_medians": [
+            14.7926,
+            14.24255,
+            14.5225,
+            14.50585
+          ]
+        },
+        "empty": {
+          "n": 48,
+          "median": 12.00695,
+          "p95": 12.85,
+          "per_process_medians": [
+            12.21155,
+            11.78215,
+            11.858,
+            12.1628
+          ]
+        },
+        "two": {
+          "n": 48,
+          "median": 51.858,
+          "p95": 54.3619,
+          "per_process_medians": [
+            51.65985,
+            51.92735,
+            51.73035,
+            51.79365
+          ]
+        }
+      },
+      "process_ms": {
+        "standard": {
+          "n": 48,
+          "median": 46.875,
+          "p95": 93.75,
+          "per_process_medians": [
+            78.125,
+            46.875,
+            46.875,
+            46.875
+          ]
+        },
+        "center": {
+          "n": 48,
+          "median": 62.5,
+          "p95": 93.75,
+          "per_process_medians": [
+            62.5,
+            78.125,
+            78.125,
+            62.5
+          ]
+        },
+        "large": {
+          "n": 48,
+          "median": 62.5,
+          "p95": 109.375,
+          "per_process_medians": [
+            62.5,
+            78.125,
+            62.5,
+            78.125
+          ]
+        },
+        "odd": {
+          "n": 48,
+          "median": 78.125,
+          "p95": 125.0,
+          "per_process_medians": [
+            85.9375,
+            85.9375,
+            78.125,
+            78.125
+          ]
+        },
+        "corner": {
+          "n": 48,
+          "median": 46.875,
+          "p95": 140.625,
+          "per_process_medians": [
+            46.875,
+            93.75,
+            46.875,
+            46.875
+          ]
+        },
+        "busy": {
+          "n": 48,
+          "median": 109.375,
+          "p95": 187.5,
+          "per_process_medians": [
+            101.5625,
+            109.375,
+            101.5625,
+            93.75
+          ]
+        },
+        "noisy": {
+          "n": 48,
+          "median": 125.0,
+          "p95": 218.75,
+          "per_process_medians": [
+            125.0,
+            117.1875,
+            156.25,
+            101.5625
+          ]
+        },
+        "full": {
+          "n": 48,
+          "median": 15.625,
+          "p95": 62.5,
+          "per_process_medians": [
+            15.625,
+            15.625,
+            15.625,
+            23.4375
+          ]
+        },
+        "empty": {
+          "n": 48,
+          "median": 15.625,
+          "p95": 62.5,
+          "per_process_medians": [
+            15.625,
+            7.8125,
+            15.625,
+            7.8125
+          ]
+        },
+        "two": {
+          "n": 48,
+          "median": 78.125,
+          "p95": 156.25,
+          "per_process_medians": [
+            78.125,
+            70.3125,
+            70.3125,
+            93.75
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "previous": "fb2d98587103653c0aabe6bb4408f4992becd4ec",
+  "revision": "336665cd63a2ed0d08254004e8a0770fb1cc9035",
+  "source_sha256_lf": {
+    "board_visibility.py": "af5083f778821411eebc21ca23417bccc3c4df045c5d48fbd75b088fb7ca6d2a",
+    "tracker.py": "d0b39944ecab662f138c51cc51d8f82578b5cb386f41961a2370cde759b5b8fe",
+    "tools/recording_matrix.py": "87425794c16ec765501e1e32b733edca41b4c9d714eca4968f6d0b73dd19cd8b",
+    "tools/vision_matrix.py": "b5cb4d5a2e8567011b6cdab239e9b5ee389b4e83e1c4bd786c061566294d654a",
+    "tests/test_tracker.py": "e747ee3e18d37fb2add271fecf98813be3c0c3665dcc5107b4ea71e4297702d3",
+    "board_view.py": "00a504bb288bf14ee353c833ca89fcad677114457f582cb7dffe1eb89376c9ca"
+  },
+  "study": {
+    "png": {
+      "clean": {
+        "choice": 6,
+        "match": 2
+      },
+      "prior_patch": {
+        "declined": 8
+      },
+      "current_patch": {
+        "declined": 8
+      }
+    },
+    "jpeg98": {
+      "clean": {
+        "choice": 6,
+        "match": 2
+      },
+      "prior_patch": {
+        "declined": 4,
+        "match": 2,
+        "choice": 2
+      },
+      "current_patch": {
+        "declined": 8
+      }
+    },
+    "jpeg90": {
+      "clean": {
+        "choice": 3,
+        "declined": 3,
+        "match": 2
+      },
+      "prior_patch": {
+        "declined": 7,
+        "match": 1
+      },
+      "current_patch": {
+        "declined": 7,
+        "match": 1
+      }
+    }
+  },
+  "study_key": "All crops exact. Match means unique. Choice means at least one correct placement and orientation among alternatives.",
+  "paired_jpeg_oblique": {
+    "90": {
+      "clean": {
+        "ok": 97,
+        "unclear start": 27,
+        "unclear next": 20
+      },
+      "prior": {
+        "suspended": 92,
+        "missed patch": 5
+      },
+      "current": {
+        "suspended": 93,
+        "missed patch": 4
+      }
+    },
+    "98": {
+      "clean": {
+        "ok": 137,
+        "unclear start": 5,
+        "unclear next": 2
+      },
+      "prior": {
+        "suspended": 131,
+        "missed patch": 6
+      },
+      "current": {
+        "suspended": 132,
+        "missed patch": 5
+      }
+    }
+  },
+  "paired_key": "Compress each frame with OpenCV. Use JPEG90 for case IDs 0 and 1 modulo 4, JPEG98 otherwise. Compare the covered frame only where both controls confirmed the move.",
+  "pilot_only": {
+    "purpose": "Check additional alerts on 3744 clean compressed or resampled diagrams during tuning. Excludes earlier uncertain reads. No end-to-end verification.",
+    "unavailable": 87,
+    "checked": 3657,
+    "additional_alerts": 0
+  },
+  "timing": {
+    "scope": "Two repetitions, order reversed. Fresh tracker and two observations of the clean frame. Separate template caches.",
+    "milliseconds": {
+      "old": {
+        "p50": [
+          16.7211,
+          15.8162,
+          19.9278,
+          52.7697
+        ],
+        "p95": [
+          22.7092,
+          21.2295,
+          27.6733,
+          67.8516
+        ]
+      },
+      "new": {
+        "p50": [
+          18.4963,
+          17.49,
+          21.6393,
+          57.7788
+        ],
+        "p95": [
+          23.8131,
+          22.7998,
+          28.392,
+          72.168
+        ]
+      }
+    },
+    "paired_total_median_delta_ms": 5.375,
+    "python": "3.15.2 (tags/v3.15.2:5e58eaa, Oct 25 2026, 17:27:03) [MSC v.1951 64 bit (AMD64)]",
+    "cv": "4.14.0",
+    "np": "2.5.5",
+    "threads": 4,
+    "columns": [
+      "startup",
+      "vote1",
+      "vote2",
+      "total"
+    ],
+    "samples": 468,
+    "cache": {
+      "old": {
+        "hits": 944,
+        "misses": 2,
+        "maxsize": 2,
+        "currsize": 2
+      },
+      "new": {
+        "hits": 944,
+        "misses": 2,
+        "maxsize": 2,
+        "currsize": 2
+      }
+    }
+  },
+  "private_logs_sha256": {
+    "ink-study-01/rows.json": "04f3ac357984ce5edb9f9c23100dac095ba46e8f08b4db529b2a17e366bcee8e",
+    "ink-study-02/rows.json": "6205af96902ed5ee33f1966568b1c06f09f7a498a7653e3fdc60023e220c29e3",
+    "jpg-angles-old-01.json": "a0b01f33e173df8a365d4aac075ed260dcad2351022a33db7dcf65dafc7b29e2",
+    "jpg-angles-new-01.json": "972825d321fb86c749526910b41743bc53e8b65f9e41bb83c169fa8b1c8f8895",
+    "ink-compress-perf-01.json": "cdf54b25688db91fa8d9ebd7c1445b792579890b49749071930064f73269c09b",
+    "jpeg-soft-01.json": "c772a033b4717221a920a500d538e8af9b6e31bac25d1fba8e739ffaa51974c6"
+  },
+  "conclusion": "Incomplete. Compressed marks remain visible to the human reader on some accepted boards."
+}

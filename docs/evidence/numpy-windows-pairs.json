@@ -1,0 +1,101 @@
+{
+  "revision": "f40ec6988dddb8f32a43e97597b9b554093728b8",
+  "script": "16dcbabc3222f96ebde1a3456c50dce93d86d4a40b722f9bfb84bf07ad8368fd",
+  "inputs": {
+    "auto_app": "3bc7d8f1587ffb1436be5c5cf0cf0f32128766515592f5abf8701dd8ee585c6c",
+    "board_locator": "2f96a3505548f5fbb7c322c95799ae117163b13d198fbac747e3dbe9770af8bf",
+    "board_visibility": "942def8e476d389d458dcdeb96aef297c87724b74cc568ebd0e1c54dae9a83c7",
+    "tracker": "37e3b9560bb7293c07aec1fbc15df2ae673659849c7f2d401fec30530487e37a",
+    "recognition": "ba443d416f8aad925721d3ffa82bd091070d9ec827d9ec69fd83de7be74e8f0c",
+    "piece_templates": "a4b16692dc91065c0c4f92a172e9b45f796819dfb6a53fac1e3f510d88953d98",
+    "tools/benchmark": "d0fe9d8d32dddef6b93f62aff12ad02a6e5f3876b34537e771b6fcfb696e2ace",
+    "tests/test_tracker": "9b355010a5a70c1143f4af26ee240707ac19036eee9462a6939807b48e5b6942"
+  },
+  "order": "BAAB-3.11 ABBA-3.15",
+  "raw_sha256": "132d70f1e06efd73ce7b0555a09a731add97f087eabfe9d89e0156b0a8aadd82",
+  "scope": "Two processes per version, both warmed up, serialized one observation at a time. Index order is BAAB on 3.11 and ABBA on 3.15. A is the default, B uses one thread. Same data as the earlier runs. Each observation measures location, e4 confirmation and their combined CPU time in ms. Statistics include all samples.",
+  "versions": {
+    "3.11": {
+      "A": [
+        {
+          "n": 112,
+          "median": 48.309,
+          "p95": 96.998
+        },
+        {
+          "n": 112,
+          "median": 43.876,
+          "p95": 90.337
+        },
+        {
+          "n": 112,
+          "median": 156.25,
+          "p95": 312.5
+        }
+      ],
+      "B": [
+        {
+          "n": 112,
+          "median": 50.112,
+          "p95": 103.217
+        },
+        {
+          "n": 112,
+          "median": 44.537,
+          "p95": 93.081
+        },
+        {
+          "n": 112,
+          "median": 164.062,
+          "p95": 296.875
+        }
+      ],
+      "paired_change_total_ms": {
+        "n": 112,
+        "median": 0.843,
+        "p95": 35.087
+      }
+    },
+    "3.15": {
+      "A": [
+        {
+          "n": 112,
+          "median": 42.95,
+          "p95": 47.212
+        },
+        {
+          "n": 112,
+          "median": 41.212,
+          "p95": 48.27
+        },
+        {
+          "n": 112,
+          "median": 125.0,
+          "p95": 187.5
+        }
+      ],
+      "B": [
+        {
+          "n": 112,
+          "median": 43.043,
+          "p95": 50.861
+        },
+        {
+          "n": 112,
+          "median": 40.894,
+          "p95": 49.38
+        },
+        {
+          "n": 112,
+          "median": 125.0,
+          "p95": 203.125
+        }
+      ],
+      "paired_change_total_ms": {
+        "n": 112,
+        "median": -0.141,
+        "p95": 9.399
+      }
+    }
+  }
+}

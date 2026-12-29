@@ -1,0 +1,408 @@
+{
+  "scope": "Synthetic, software-rendered diagrams. The exact ink check is limited to built-in artwork. Angled shapes now include development inputs. Direct crops and Study file import have different acceptance criteria.",
+  "revision": "fb2d98587103653c0aabe6bb4408f4992becd4ec",
+  "previous": "b8159cb56b01ebf16f440bce98a5a340832cc25d",
+  "source_archive": "a40ae275998749db5ec0d7c6c47aaa37c21ce133d7f84086ac1b933e6385c261",
+  "prior_source_archive": "ea488b0434f7970174f0a1b9c280ed27d12d9d4b79b0b17b563469fb59ad6419",
+  "source_sha256_lf": {
+    "tracker.py": "805f14128a26a6386938ceb4083b977e2b1472a3317654231f60f3cc5c90467b",
+    "board_visibility.py": "932702a7ae24c36649905df1de5ab3b35edfe9e39c2af13a375481b0c31d5a07",
+    "tools/recording_matrix.py": "284ccb2acc4709f8b781aef228fe027f246f4976534d992531352632891a6dd3",
+    "board_locator.py": "89006aabcc009ede6298bbd699105f9e6d0fa1fd827bcb53db255d9e4272d1f8",
+    "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839",
+    "positions.py": "8486187223f7a076dd3025912b0187bfb3320f3075636cb6091c4039a530f872",
+    "tests/test_tracker.py": "0f2e21fb2e573050895ea10aedf80591344de5af918f7b9b27f148226c973c41",
+    "tools/vision_matrix.py": "4ddf1b9531b2a8197e2657d44f4cf68c998305eb21f39f7901783aef4ea941fe",
+    "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4"
+  },
+  "earlier_sha256_lf": {
+    "tracker.py": "cb74195cd15e3f628eb302ab3153e822809e19ed1ee7724c91de2030317e4460",
+    "board_visibility.py": "30fc17d9077c04a6470fcaf977bd78ff4da827d42f6fa75c1031c2ed112e2712",
+    "tools/recording_matrix.py": "284ccb2acc4709f8b781aef228fe027f246f4976534d992531352632891a6dd3",
+    "board_locator.py": "89006aabcc009ede6298bbd699105f9e6d0fa1fd827bcb53db255d9e4272d1f8",
+    "board_view.py": "1a281293b6cd838d75f2bbeb103d5b43567ea1d0abd1a6d5537dc643d351c839",
+    "positions.py": "8486187223f7a076dd3025912b0187bfb3320f3075636cb6091c4039a530f872",
+    "tests/test_tracker.py": "0f2e21fb2e573050895ea10aedf80591344de5af918f7b9b27f148226c973c41",
+    "tools/vision_matrix.py": "4ddf1b9531b2a8197e2657d44f4cf68c998305eb21f39f7901783aef4ea941fe",
+    "tools/study_matrix.py": "91ef75af22ce0db9918ff363fc9fa5564465c5e00b6d41c2a301aceef7939bd4"
+  },
+  "focused": {
+    "311": {
+      "passed": 288,
+      "skipped": 0,
+      "label": "ink-broad-311-02.log",
+      "sha256": "a33f9a3add9025dc61575e19f83ded9b9ce74cf55450ba680faeda90849ad24b"
+    },
+    "315": {
+      "passed": 288,
+      "skipped": 0,
+      "label": "ink-broad-315-02.log",
+      "sha256": "e24782e44ac5a3ad148ca35b85fcd6d62102c173513bf41ecd03940771cb9504"
+    }
+  },
+  "recordings": {
+    "palette": {
+      "trial": "ink-palette-01",
+      "prior": "31313725630659ad8d6cf12ec32ad6fa1843802e70eec16b436ee55313b63bc3",
+      "output": "c7feb2586969aa424b0b92d4ae68c9e786bdca5957a2044c5c0ba615cfb15e49",
+      "exit": 2,
+      "summary": {
+        "highlight": {
+          "clean": {
+            "ok": 96
+          },
+          "covered": {
+            "suspended": 96
+          },
+          "covered_when_clean_ok": {
+            "suspended": 96
+          }
+        },
+        "theme": {
+          "clean": {
+            "ok": 96
+          },
+          "covered": {
+            "suspended": 96
+          },
+          "covered_when_clean_ok": {
+            "suspended": 96
+          }
+        },
+        "theme-resize": {
+          "clean": {
+            "ok": 96
+          },
+          "covered": {
+            "suspended": 95,
+            "missed patch": 1
+          },
+          "covered_when_clean_ok": {
+            "suspended": 95,
+            "missed patch": 1
+          }
+        }
+      },
+      "same_controls": 288,
+      "added_suspensions": 13,
+      "missed": 1,
+      "missed_row_indices": [
+        235
+      ]
+    },
+    "exposure": {
+      "trial": "ink-exposure-01",
+      "prior": "9f77eb534a8c23f8d218422355934e415e6077238e7df634baf6d7d6959b3751",
+      "output": "ca1f2f72e89e12e55fbabc444e030c43d0cc1b8a0ae88cfa84bb216e5adc8b72",
+      "exit": 2,
+      "summary": {
+        "uniform": {
+          "clean": {
+            "ok": 340,
+            "unclear next": 44
+          },
+          "covered": {
+            "suspended": 373,
+            "missed patch": 11
+          },
+          "covered_when_clean_ok": {
+            "suspended": 329,
+            "missed patch": 11
+          }
+        },
+        "paired": {
+          "clean": {
+            "unclear next": 36,
+            "ok": 338,
+            "unclear start": 10
+          },
+          "covered": {
+            "suspended": 366,
+            "unclear start": 10,
+            "missed patch": 8
+          },
+          "covered_when_clean_ok": {
+            "suspended": 330,
+            "missed patch": 8
+          }
+        },
+        "channels": {
+          "clean": {
+            "ok": 321,
+            "unclear next": 50,
+            "unclear start": 13
+          },
+          "covered": {
+            "suspended": 360,
+            "unclear start": 13,
+            "missed patch": 11
+          },
+          "covered_when_clean_ok": {
+            "suspended": 310,
+            "missed patch": 11
+          }
+        }
+      },
+      "same_controls": 999,
+      "added_suspensions": 12,
+      "missed": 30,
+      "missed_row_indices": [
+        11,
+        54,
+        59,
+        84,
+        125,
+        198,
+        212,
+        230,
+        260,
+        296,
+        357,
+        447,
+        466,
+        482,
+        554,
+        572,
+        631,
+        655,
+        687,
+        791,
+        811,
+        813,
+        860,
+        862,
+        872,
+        878,
+        885,
+        889,
+        901,
+        905
+      ]
+    },
+    "oblique": {
+      "trial": "ink-oblique-01",
+      "prior": "3a1f4c3501900572fb441d73d565cd18e209cb359e15a32082831674ccf46b62",
+      "output": "de22a5e32aa6626d2a60470e93cf99d650cedf1b1e1cf9be04dce1bcacacaab7",
+      "exit": 2,
+      "summary": {
+        "static": {
+          "clean": {
+            "ok": 96
+          },
+          "covered": {
+            "suspended": 96
+          },
+          "covered_when_clean_ok": {
+            "suspended": 96
+          }
+        },
+        "tile": {
+          "clean": {
+            "ok": 95,
+            "unclear start": 1
+          },
+          "covered": {
+            "suspended": 93,
+            "unclear start": 1,
+            "missed patch": 2
+          },
+          "covered_when_clean_ok": {
+            "suspended": 93,
+            "missed patch": 2
+          }
+        },
+        "study": {
+          "clean": {
+            "ok": 96
+          },
+          "covered": {
+            "suspended": 95,
+            "missed patch": 1
+          },
+          "covered_when_clean_ok": {
+            "suspended": 95,
+            "missed patch": 1
+          }
+        }
+      },
+      "same_controls": 287,
+      "added_suspensions": 6,
+      "missed": 3,
+      "missed_row_indices": [
+        155,
+        165,
+        257
+      ]
+    },
+    "ordinary": {
+      "trial": "ink-ordinary-01",
+      "prior": "a279ca1dcba372b48b2eb77ba57699d06bad74e5c1aabc7955d1f1debd34b9c8",
+      "output": "a279ca1dcba372b48b2eb77ba57699d06bad74e5c1aabc7955d1f1debd34b9c8",
+      "exit": 0,
+      "summary": {
+        "sequences": 8,
+        "correct_plies": 1024,
+        "outcomes": {
+          "complete": 8
+        }
+      }
+    },
+    "redraw": {
+      "trial": "ink-redraw-01",
+      "prior": "882431509be81ae698b5ad511a01dea9afb6804b58c5cba4d5d06da97ef99f1b",
+      "output": "882431509be81ae698b5ad511a01dea9afb6804b58c5cba4d5d06da97ef99f1b",
+      "exit": 0,
+      "summary": {
+        "ok": 768
+      }
+    },
+    "interruptions": {
+      "trial": "ink-interruptions-01",
+      "prior": "dbaf796d7a2304aeb7853d1f15f4146f98886439f1772ac9763cb62a85a105bc",
+      "output": "dbaf796d7a2304aeb7853d1f15f4146f98886439f1772ac9763cb62a85a105bc",
+      "exit": 2,
+      "summary": {
+        "targets": 54,
+        "clean": {
+          "declined": 27,
+          "correct": 27
+        },
+        "covered": {
+          "declined": 3374,
+          "correct": 82
+        },
+        "same": {
+          "suspended": 65,
+          "prior unclear": 17
+        },
+        "move": {
+          "suspended": 65,
+          "prior unclear": 17
+        },
+        "resize": {
+          "suspended": 82
+        },
+        "reverse": {
+          "suspended": 82
+        }
+      }
+    }
+  },
+  "extra_controls": {
+    "scope": "Only the feature extractor and its new visibility signal. No claim about final classification.",
+    "seed": 7431859,
+    "frames": 4176,
+    "other_extractor_refusals": {
+      "study-jpeg": 166,
+      "tiles-resize": 2,
+      "tiles-jpeg": 2
+    },
+    "new_suspect_signals": 0,
+    "sha256": "bb340565d8a949b4eabb65595d26a6e015b7d04bb73c616da4fd22f39968709a"
+  },
+  "study_file_import": {
+    "scope": "Four positions, each with and without margins, with known placement and direction. A choice includes the expected board with undecided orientation. A non-declined patch is a miss.",
+    "summary": {
+      "png": {
+        "plain": {
+          "choice": 6,
+          "match": 2
+        },
+        "patch": {
+          "declined": 8
+        }
+      },
+      "jpeg98": {
+        "plain": {
+          "choice": 6,
+          "match": 2
+        },
+        "patch": {
+          "declined": 4,
+          "match": 2,
+          "choice": 2
+        }
+      },
+      "jpeg90": {
+        "plain": {
+          "choice": 3,
+          "declined": 3,
+          "match": 2
+        },
+        "patch": {
+          "declined": 7,
+          "match": 1
+        }
+      }
+    },
+    "sha256": "04f3ac357984ce5edb9f9c23100dac095ba46e8f08b4db529b2a17e366bcee8e"
+  },
+  "timing": {
+    "scope": "Same 287 positions as the copy comparison. Four warmups per version, two opposite orders per pair, construction and observations only. No engine. Clocks and other work on this host uncontrolled.",
+    "environment": "Windows x64, Intel Core i9-13900HX, four periodic workloads active",
+    "python": "3.15.2 (tags/v3.15.2:5e58eaa, Oct 25 2026, 17:27:03) [MSC v.1951 64 bit (AMD64)]",
+    "qt": "6.12.1",
+    "numpy": "2.5.5",
+    "opencv": "4.14.0",
+    "cv_threads": 4,
+    "columns": [
+      "startup",
+      "vote1",
+      "vote2",
+      "total"
+    ],
+    "count": 574,
+    "values_ms": {
+      "old": {
+        "p50": [
+          13.6034,
+          12.6565,
+          15.8952,
+          41.7704
+        ],
+        "p95": [
+          16.2225,
+          15.1856,
+          20.2282,
+          50.1509
+        ]
+      },
+      "new": {
+        "p50": [
+          13.6953,
+          12.659,
+          15.8508,
+          41.8731
+        ],
+        "p95": [
+          16.2176,
+          15.1346,
+          19.6715,
+          50.2812
+        ]
+      }
+    },
+    "template_cache": {
+      "old": {
+        "hits": 1156,
+        "misses": 2,
+        "maxsize": 2,
+        "currsize": 2
+      },
+      "new": {
+        "hits": 1156,
+        "misses": 2,
+        "maxsize": 2,
+        "currsize": 2
+      }
+    },
+    "paired_median_difference_ms": -0.139,
+    "raw_sha256": "60547c4b1a5c3115644416728fa6465be962c02d032aafaac50426595113046f",
+    "pilot": {
+      "scope": "144 prepared images, three passes over the ink check alone. Identical grid decisions for the two methods.",
+      "naive_p50_ms": 1.2988,
+      "early_reuse_p50_ms": 1.0944,
+      "raw_sha256": "d6802d36a4a5351cd563b2d49f60e603a16ea74f924f5b47e8457c361a5c9186"
+    }
+  }
+}

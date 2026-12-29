@@ -1,0 +1,297 @@
+{
+  "revision": "a4198faf964173c53c07d23c41e078ff572cdc13",
+  "source_archive_sha256": "525c806c972209cfbd91c9fc0f5889051eeeca8d0b4cc38d1c6685bd45ffe685",
+  "source_file_count": 227,
+  "suite": [
+    {
+      "python": "3.11.9",
+      "run": 624,
+      "passed": 623,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 156.621,
+      "log_sha256": "18cb4bc9d89538ba5aa2436dc588e90563abc922e61c7ad076690a934296a563"
+    },
+    {
+      "python": "3.12.10",
+      "run": 624,
+      "passed": 623,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 168.369,
+      "log_sha256": "c224017ceb3e0f966307177a978888208dcb5254b251e1efbb25ee9ec9eb3c74"
+    },
+    {
+      "python": "3.13.17",
+      "run": 624,
+      "passed": 623,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 151.134,
+      "log_sha256": "71bb50e3f31761e5423ccf80676846b4a9d12a8c1f868e2dbb4663503cb753a1"
+    },
+    {
+      "python": "3.14.10",
+      "run": 624,
+      "passed": 623,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 144.452,
+      "log_sha256": "bfa5ce3c4c1512be71892a311fb59a1172c9d17e5a201d764b8bbee870f7ea22"
+    },
+    {
+      "python": "3.15.2",
+      "run": 624,
+      "passed": 623,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 139.994,
+      "log_sha256": "6da47eb0ef8604e8d476ab002f4d4e93a93b1ecfb9bf39f31a464c9e71885d43"
+    }
+  ],
+  "skip": "One directory symlink test per interpreter needs an unavailable Windows privilege.",
+  "build": {
+    "engine": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "files": {
+      "Stockfish-Overlay-1.0.0-rc.8-sources.zip": {
+        "byte_identical": true,
+        "bytes": 370040877,
+        "sha256": "ef59d9ff3ea8998be97e032a3778075d76b55d9b04db3c2032120de12942ccd2"
+      },
+      "Stockfish-Overlay-1.0.0-rc.8-windows-x64-portable.zip": {
+        "byte_identical": true,
+        "bytes": 115270867,
+        "sha256": "d942c7dcb68dc2b15f0bfdd13a8ad112c7f5c286d27dc4a5a6fe4a0dad708368"
+      },
+      "Stockfish-Overlay-1.0.0-rc.8-windows-x64.msi": {
+        "byte_identical": true,
+        "bytes": 114782208,
+        "sha256": "d6a718118e83d5940fcbe30a75203da2946c92729fac945ca28aa300fb0173de"
+      }
+    },
+    "ice": {
+      "checks": 104,
+      "complete": true,
+      "errors": 0,
+      "log_sha256": "1042abf950bf2414f96ad2231a60538370088c3e7bd7c6439141a4539bd96239",
+      "warnings": {
+        "ICE84": 6,
+        "ICE91": 298
+      }
+    },
+    "inventory": "d470a8bcbe85fbe8232ab5e283f11f6787b4767172267215bd5bc26ad5645e4f",
+    "launcher": "a41c0362c5dd724ecca7479925f5eb30e4efa8937fb2b98f18a6eb981649bc62",
+    "msi": {
+      "author_recipe": "92a818cc026d49c4f5be56e5ca33277561fcf420a2e6710d4cd8be39154a308a",
+      "empty_folders": 45,
+      "installation": "not run",
+      "inventory": "d470a8bcbe85fbe8232ab5e283f11f6787b4767172267215bd5bc26ad5645e4f",
+      "members": 298,
+      "package": "d6a718118e83d5940fcbe30a75203da2946c92729fac945ca28aa300fb0173de",
+      "registry": 298,
+      "revision": "a4198faf964173c53c07d23c41e078ff572cdc13",
+      "tables": 27,
+      "versioned": 38
+    },
+    "native_modules": 61,
+    "parent_diagnostic": {
+      "app_local_crt": 6,
+      "candidates": 3,
+      "chess": "1.11.2",
+      "child_exit": 0,
+      "depth": 10,
+      "engine": "Stockfish 19",
+      "game": "italian-game.pgn",
+      "image": "black-bottom",
+      "numpy": "2.5.5",
+      "profile": "round-trip",
+      "python": "3.15.3",
+      "qt": "6.12.1",
+      "sha256_provider": "Windows CNG",
+      "version": "1.0.0-rc.8",
+      "vision": "4.14.0"
+    },
+    "payload_files": 298,
+    "revision": "a4198faf964173c53c07d23c41e078ff572cdc13"
+  },
+  "extraction": {
+    "portable": {
+      "files": 298,
+      "zip_bytes": 115270867,
+      "sha256": "d942c7dcb68dc2b15f0bfdd13a8ad112c7f5c286d27dc4a5a6fe4a0dad708368",
+      "unpacked_bytes": 183860361,
+      "inventory_sha256": "d470a8bcbe85fbe8232ab5e283f11f6787b4767172267215bd5bc26ad5645e4f"
+    },
+    "sources": {
+      "files": 337,
+      "zip_bytes": 370040877,
+      "sha256": "ef59d9ff3ea8998be97e032a3778075d76b55d9b04db3c2032120de12942ccd2",
+      "unpacked_bytes": 393255000,
+      "inventory_sha256": "f3f1110b04f94e934a348e0c5dbcedb08565cb679b9c39542798dc93a0aae184"
+    }
+  },
+  "msi_relationship": {
+    "scope": "Read-only comparison of exported MSI tables and all extracted cabinet members against both sealed inventories. No Windows install, maintenance, rollback or uninstall exercised.",
+    "earlier": {
+      "revision": "7b7f6cc0af9181a00c0cbb1bebd52e2038e7a1a3",
+      "version": "0.99.7",
+      "package_hash": "c6e3902603142ddf43150d695cc2233f210d6bb8a8c29422bcdc8587973994c9",
+      "tables_sha256": "fc043fbaf6b8c3ce53f447772cb39baf7042338b93f3b66ce35c43e3f071a2f7",
+      "upgrade_code": "{5AC03ED4-421C-58DB-912C-D175D1B55A83}",
+      "product_code": "{963245C1-5217-518C-A556-D1884D7CCE30}",
+      "package_code": "{EE4CE718-DC74-5617-89DE-92F1270F4864}",
+      "members": 298,
+      "remove_empty_directories": 45,
+      "rollback_required": true,
+      "sequence": {
+        "FindRelatedProducts": 25,
+        "LaunchConditions": 100,
+        "InstallInitialize": 1500,
+        "RemoveExistingProducts": 1510,
+        "ProcessComponents": 1600,
+        "InstallFiles": 4000,
+        "InstallFinalize": 6600
+      }
+    },
+    "review": {
+      "revision": "a4198faf964173c53c07d23c41e078ff572cdc13",
+      "version": "0.99.8",
+      "package_hash": "d6a718118e83d5940fcbe30a75203da2946c92729fac945ca28aa300fb0173de",
+      "tables_sha256": "c4e58fec50ea3b84699173e835b1d5a7424348c28cf8afe1b95501684ecf7124",
+      "upgrade_code": "{5AC03ED4-421C-58DB-912C-D175D1B55A83}",
+      "product_code": "{F4E3B017-A8D0-5E9F-81B7-D4C8B24BD9DC}",
+      "package_code": "{954D20FF-D2FE-5A2D-9257-00C810F31976}",
+      "members": 298,
+      "remove_empty_directories": 45,
+      "rollback_required": true,
+      "sequence": {
+        "FindRelatedProducts": 25,
+        "LaunchConditions": 100,
+        "InstallInitialize": 1500,
+        "RemoveExistingProducts": 1510,
+        "ProcessComponents": 1600,
+        "InstallFiles": 4000,
+        "InstallFinalize": 6600
+      }
+    },
+    "stable_components": 298,
+    "bytes_changed": 8,
+    "changed_paths": [
+      "REVISION",
+      "SHA256SUMS",
+      "Stockfish Overlay.exe",
+      "THIRD_PARTY_NOTICES.md",
+      "app/auto_app.py",
+      "app/i18n.py",
+      "app/release_info.py",
+      "app/tracker.py"
+    ],
+    "removed": 0,
+    "added": 0,
+    "shared_guid_with_different_target": 0,
+    "shortcut_identical": true
+  },
+  "privacy": {
+    "revision": "a4198faf964173c53c07d23c41e078ff572cdc13",
+    "counts": {
+      "portable": 298,
+      "sources": 337,
+      "msi_files": 2,
+      "stdlib": 618
+    },
+    "flags": 0,
+    "scope": "Reviewed unpacked files and names, standard library members, installer bytes and exported tables for local build roots and a fixed set of secret and data markers. Compressed third-party source archives treated as upstream inputs."
+  },
+  "offscreen": {
+    "workloads": 12,
+    "engine": {
+      "lines": 252,
+      "mate_scores": 122,
+      "plies": 2945
+    },
+    "archive_sha256": "f35eafc7bffc8a2cde786508aec55e3331918cc2a549307ab41236a999de5be5",
+    "practice": {
+      "raw_sha256": "ff08cf5b6a607e8c4c1bfbccc6cf6413108697a96766fa28dfc5c8cf6205988f",
+      "controller": "567fa7237a5d0cebb97d157a0b639e7e07f78981b367ee9f9992e93d7cb32cab",
+      "driver": "51dfbd48720059cab4207ed32b8686bc43db85c7d479005736f3d8bf60c2d329",
+      "summary": {
+        "confirmed": 256,
+        "suspended": 256
+      },
+      "distinct": 224,
+      "captures": 4608,
+      "equals_78b6602": true
+    },
+    "rights": {
+      "held": 64,
+      "verified_turns": 128,
+      "captures": 3424,
+      "distinct": 34,
+      "raw_sha256": "6e75b5381b6dc19fedc2ced289f48118cf77bb416ab16a8d3b8b8c9f2c1ad174",
+      "matches_e032419": true
+    },
+    "stockfish_perft2": {
+      "engine_sha256": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+      "uci_sha256": "c656da3cc7ddf849e4ccf1b512870dd038ee6d549443ffcbb3f235c1e74763ff",
+      "stdout_sha256": "31e1604d888635b3a452af6c0b0b6ef8fdc1ed636aad6d4315c9b89dee745cf9",
+      "exit": 0,
+      "positions": 32,
+      "castles": 32,
+      "roots": 1344,
+      "nodes": 56896,
+      "raw_sha256": "35ed50f04e8b727390a906ac2a60804896d273290c44f611535f01064b9034b0",
+      "driver": "cdb0bf404eb37937c44d4549dce487e3b191700aaa76cc6426cd80df1585ff71"
+    },
+    "recordings": {
+      "sha256": "0ad89ffd0aef693666c5f2b283976ab7d88cbfbe55a7c9f46e8984d0ceb718ef",
+      "exits": {
+        "default": 0,
+        "redraw": 0,
+        "sequences": 0,
+        "compact": 2,
+        "interruptions": 2,
+        "exposure": 2,
+        "palette": 2,
+        "oblique": 2
+      }
+    }
+  },
+  "hold": {
+    "method": "Offscreen controls with synthetic frames and intercepted engine requests. The independent reviewer reopened the saved text in Study.",
+    "sequence": "Repeat 1. Nf3 Nf6 2. Ng1 Ng8 three times. Submit a blank reread of the unchanged position. Repeat that cycle a fourth time.",
+    "practice": "Fivefold draw, 16 plies.",
+    "reopened": "Two games. Same final FEN, last game only four plies. Study offers analysis.",
+    "uninterrupted": "One 16-ply terminal draw.",
+    "reviewer_logs": {
+      "control": "433cfe912fe88911689a2c9ab9573ae9d127dbb78d67544b75cc8d9593d62814",
+      "blank": "39e80081bdb34936110eb4fca507d468dddc9f447f1b67c8383cbc1c75a71275"
+    },
+    "regression_log_sha256": "126dd9372a6c61564361fe5120d0fb532d443bea2e867a365fc63a95ad98a37e",
+    "portable": {
+      "driver_sha256": "ea28b61810bfc351475584b658b31428608259c06310a3f64093c69da9a51818",
+      "outputs": {
+        "blank": "4b5e9f3e4b806afb0bbdcd10f69726fd74ee2c91694808425b98651a959a2111",
+        "flip": "8f2db584fbe598b086ea7547b445c026025fce46ae496bb11c58d4b57094f11e",
+        "delayed": "0fabcdfcb8011868accd7b6150e2547a0c6547f4ef7dba4c1b941f530812e244",
+        "capture": "779af115a8c08171a6ac65869314c2f5c616484901ee73de878c3f9337a271f4",
+        "bad": "bac335b551a8d5c993ab1083d02bef30d7297fce55a9b5bf64c238a2c8bcf8f9",
+        "explicit": "f00293eb15526371d95f11c6a518caf7c6d5f1020547599237f2b78f17a58f13",
+        "edited": "e80d2d7fc08bd2b06db6b6e57fe48beb882030077981034ad7c2d3686e0f1438"
+      },
+      "incorrect": [
+        "blank",
+        "flip",
+        "delayed",
+        "capture",
+        "bad"
+      ],
+      "explicit_resets": [
+        "explicit",
+        "edited"
+      ],
+      "cases": 7
+    }
+  },
+  "scope": "Local Windows x64. Two builds compared byte for byte. Recording exit 2 means incomplete coverage. The separate Stockfish divide checks legal moves on 32 positions. Practice requests were simulated. No full visual or performance campaign on this held build. No interactive use or install. Unsigned and unpublished.",
+  "endurance_24h": "Skipped at the owner's request."
+}

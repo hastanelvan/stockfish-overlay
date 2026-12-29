@@ -1,0 +1,577 @@
+{
+  "revision": "bd25dde53d5fb73ee792424074b23d3e5e712def",
+  "source_archive_sha256": "93d1ce8cbe8eebeb151a302c42ea5fff133337406f39d0a73068db8df1b67316",
+  "source_file_count": 217,
+  "suite": [
+    {
+      "python": "3.11.9",
+      "run": 576,
+      "passed": 575,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 198.579,
+      "log_sha256": "f2e9c3688f138f659dac9687c6780419301ad4c921753ae62b8d1b9f54631102"
+    },
+    {
+      "python": "3.12.10",
+      "run": 576,
+      "passed": 575,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 177.841,
+      "log_sha256": "82ae68af9b1b6db3082ada54c0599fa5714d4d0a062cff99c09fd3708efec8e5"
+    },
+    {
+      "python": "3.13.17",
+      "run": 576,
+      "passed": 575,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 192.71,
+      "log_sha256": "fada69258f33e28db77ea2ff293bee918e061a882f3e3131f8e083692227e79d"
+    },
+    {
+      "python": "3.14.10",
+      "run": 576,
+      "passed": 575,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 200.14,
+      "log_sha256": "41633aad68f5e8a31a8b62d5c7198eb987cdec5cf83c16191ebb4a18aaf6e65d"
+    },
+    {
+      "python": "3.15.2",
+      "run": 576,
+      "passed": 575,
+      "skipped": 1,
+      "status": "ok_with_skip",
+      "seconds": 187.055,
+      "log_sha256": "ccd67c1aca5ef633da32f0fb862b965ab48f3825633102b138961bab30e28a87"
+    }
+  ],
+  "scope": "Local Windows x64 runs on a clean source archive and two independent private builds. File-only MSI validation and offscreen tests.",
+  "skip": "One Windows directory symlink creation test in each suite requires an unavailable privilege or Developer Mode.",
+  "build": {
+    "engine": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "files": {
+      "Stockfish-Overlay-1.0.0-rc.6-sources.zip": {
+        "byte_identical": true,
+        "bytes": 369989533,
+        "sha256": "c7452e2eaaf0fd072c37cf9e228003a2bdf23a461bcbab23a124f848a343e31d"
+      },
+      "Stockfish-Overlay-1.0.0-rc.6-windows-x64-portable.zip": {
+        "byte_identical": true,
+        "bytes": 115267600,
+        "sha256": "b97a19862251b5a9a9aedf7373b7b4c747e77189f2b25569c752878d03e67592"
+      },
+      "Stockfish-Overlay-1.0.0-rc.6-windows-x64.msi": {
+        "byte_identical": true,
+        "bytes": 114778112,
+        "sha256": "72dc37247921f91c787860017aa7d1cd2739c4f83f3bb47d03d9fa62789d5cbc"
+      }
+    },
+    "ice": {
+      "checks": 104,
+      "complete": true,
+      "errors": 0,
+      "log_sha256": "9cdc2ea83fc3920eb1249523fc4d4180021cff049141a266dde86cb75999a44f",
+      "warnings": {
+        "ICE84": 6,
+        "ICE91": 298
+      }
+    },
+    "inventory": "7c069fafee6872614d343124dc135d8d75f0241d1ade8a5d67a5a5cf92a7f9e0",
+    "launcher": "09e850e6edf4187665cd323f461ad1003afbe7498f0dc27934e34983099eb57e",
+    "msi": {
+      "author_recipe": "92a818cc026d49c4f5be56e5ca33277561fcf420a2e6710d4cd8be39154a308a",
+      "empty_folders": 45,
+      "installation": "not run",
+      "inventory": "7c069fafee6872614d343124dc135d8d75f0241d1ade8a5d67a5a5cf92a7f9e0",
+      "members": 298,
+      "package": "72dc37247921f91c787860017aa7d1cd2739c4f83f3bb47d03d9fa62789d5cbc",
+      "registry": 298,
+      "revision": "bd25dde53d5fb73ee792424074b23d3e5e712def",
+      "tables": 27,
+      "versioned": 38
+    },
+    "native_modules": 61,
+    "parent_diagnostic": {
+      "app_local_crt": 6,
+      "candidates": 3,
+      "chess": "1.11.2",
+      "child_exit": 0,
+      "depth": 10,
+      "engine": "Stockfish 19",
+      "game": "italian-game.pgn",
+      "image": "black-bottom",
+      "numpy": "2.5.5",
+      "profile": "round-trip",
+      "python": "3.15.3",
+      "qt": "6.12.1",
+      "sha256_provider": "Windows CNG",
+      "version": "1.0.0-rc.6",
+      "vision": "4.14.0"
+    },
+    "payload_files": 298,
+    "revision": "bd25dde53d5fb73ee792424074b23d3e5e712def"
+  },
+  "extraction": {
+    "portable": {
+      "files": 298,
+      "zip_bytes": 115267600,
+      "sha256": "b97a19862251b5a9a9aedf7373b7b4c747e77189f2b25569c752878d03e67592",
+      "unpacked_bytes": 183848259,
+      "inventory_sha256": "7c069fafee6872614d343124dc135d8d75f0241d1ade8a5d67a5a5cf92a7f9e0"
+    },
+    "sources": {
+      "files": 327,
+      "zip_bytes": 369989533,
+      "sha256": "c7452e2eaaf0fd072c37cf9e228003a2bdf23a461bcbab23a124f848a343e31d",
+      "unpacked_bytes": 393076210,
+      "inventory_sha256": "62129f2d58c7717e872a03eefcdc8bd8be180760db7097037580a8ce10b68314"
+    }
+  },
+  "privacy": {
+    "revision": "bd25dde53d5fb73ee792424074b23d3e5e712def",
+    "counts": {
+      "portable": 298,
+      "sources": 327,
+      "msi_files": 2,
+      "stdlib": 618
+    },
+    "flags": 0,
+    "scope": "Reviewed unpacked files and names, standard library members, installer bytes and exported tables for local build roots and a fixed set of secret and data markers. Compressed third-party source archives treated as upstream inputs."
+  },
+  "native_inputs": {
+    "revision": "bd25dde53d5fb73ee792424074b23d3e5e712def",
+    "inventory": "7c069fafee6872614d343124dc135d8d75f0241d1ade8a5d67a5a5cf92a7f9e0",
+    "unchanged_inputs_from_f40ec69": {
+      "upstream": 20,
+      "recipes": {
+        "project/requirements-build.txt": "b94318a976c2405854e7d52ba92975e8f3a4423c167fed170a6b4d0900114db6",
+        "project/tools/msvc.py": "59d5bb961ac9f944c5a847a376843ba39ee46e5d34185a80a944d23a5e3ea878",
+        "project/tools/package_inputs.py": "9b076f2777252b36d5dee151376516cbc02c56dd13500291c5b0ad62b1e5f26a",
+        "project/tools/windows_build.py": "3e185b3bf2dbe13bc1af0e9c396e18d839aa0c8443362535c26f492f13ef949d",
+        "project/tools/windows_integrity.py": "9d2948f7c7fe7b46ba6bf7e2dfee74866743abbbe00404dda26ef1f6c9ea450d",
+        "project/tools/windows_job.py": "5a2bd7fc986cd2692a8cd0ee4b896305826d3abd69d726bcb8ac8c91263695e2",
+        "project/tools/windows_numpy.py": "13558db1f4aceccc3b94c759510b6c4081f9be2ac03cac812d3157f05fdbb1f0",
+        "project/tools/windows_qt.py": "d98edececf1ec7ffb6c7cb944ce0ab2902e9679304d8308c2a0280100e2ae00d",
+        "project/tools/windows_qt_inputs.py": "5f152d65514bf821137a1e4578af884fbcab465bc06ec2ac513fce4a05f1fb36",
+        "project/tools/windows_vision.py": "f8b00d9a1c81dde6155ed5a4b3e20621f1724b58da2624e769e7cd288d979274",
+        "project/windows/direct-link.cmake": "6292e261bb87501196bc2cb88b0ef6544bcc48f03185c90decb0ceaa740bdd0b",
+        "project/windows/inputs.json": "e2d2a604daf049d8c9454e55d658d9b3e7b2db499d457f9dea8daf75e5bef2b0"
+      }
+    },
+    "qt": {
+      "files": 26,
+      "receipt_sha256": "6ab0685d1aa2c031ea0e513eece0647a8a1a398f035e539461b899334dd6b0f1",
+      "network_module": false,
+      "qtbase_after_patch": {
+        "src/gui/text/freetype/qfontengine_ft.cpp": "c110a87db9e35c6faefc9ae1993a81e6947f8830c5c5808376bfc0ce17218c60",
+        "src/gui/text/freetype/qfontengine_ft_p.h": "86356d40b0cab8f801afa07a300ff6b31593525ad7d6892442688731e12f5999",
+        "src/gui/text/qfontengine_p.h": "a3ef898e4c4e04ccb6fd1a515a396fa71b80354e66a99cce39a4098398176591",
+        "src/gui/text/windows/qwindowsfontenginedirectwrite.cpp": "c204d0fb59425e1498b8468e5fe413d50202a0be11719977e2b794d5bfc1f917",
+        "src/gui/text/windows/qwindowsfontenginedirectwrite_p.h": "45af8b83b4c4a310e2e0a11514dc443f731f6618ef481d0c366e1b8f8449f59c"
+      },
+      "core_sha256": "ec815aa232a5e82af67012ee4a6acbd7e33f5074bb47fa4982fdccfd4ccd3f17",
+      "patch": "812f1e21def071abf5289fb6a117c055bafcbece00c1b7a16426d5a32cae1e40"
+    },
+    "numpy": {
+      "files": 165,
+      "receipt_sha256": "8ed169a005243cc4504e6dfe3017d70d7d7031add2228625ca5cd2bae34146d8"
+    },
+    "opencv": {
+      "files": 1,
+      "receipt_sha256": "5c3729b0dea714ad0363f5327ca1e1dd934b0be6d811822eceef33c0ed3af35b"
+    },
+    "scope": "Portable DLLs and modules compared to three clean native component builds from the f40ec69 source companion. Verified native build recipes, upstream archives and lock against that sealed source. This does not certify all upstream code."
+  },
+  "msi_relationship": {
+    "scope": "Read-only comparison of exported MSI tables and all extracted cabinet members against both sealed inventories. No Windows install, maintenance, rollback or uninstall exercised.",
+    "earlier": {
+      "revision": "19260df9654813a1d69d32303ac22d4bf5ed1d4e",
+      "version": "0.99.5",
+      "package_hash": "229d511eaf7aafda73fb96bd32ab465ca10dc0454526567e860af818f7197760",
+      "tables_sha256": "aff6f6ad3ec0fcffd93b6290568367da8caf5a8fb6093805b706d06802ae9eee",
+      "upgrade_code": "{5AC03ED4-421C-58DB-912C-D175D1B55A83}",
+      "product_code": "{C56CD822-EDFB-5866-BF42-6FAD94E5000B}",
+      "package_code": "{53355174-411F-546F-8DDB-A1B654C3AD75}",
+      "members": 304,
+      "remove_empty_directories": 45,
+      "rollback_required": true,
+      "sequence": {
+        "FindRelatedProducts": 25,
+        "LaunchConditions": 100,
+        "InstallInitialize": 1500,
+        "RemoveExistingProducts": 1510,
+        "ProcessComponents": 1600,
+        "InstallFiles": 4000,
+        "InstallFinalize": 6600
+      }
+    },
+    "review": {
+      "revision": "bd25dde53d5fb73ee792424074b23d3e5e712def",
+      "version": "0.99.6",
+      "package_hash": "72dc37247921f91c787860017aa7d1cd2739c4f83f3bb47d03d9fa62789d5cbc",
+      "tables_sha256": "b324710526bf2cc9cd4f01e4f2b559e6131011800335c7fea9d493a2721067e2",
+      "upgrade_code": "{5AC03ED4-421C-58DB-912C-D175D1B55A83}",
+      "product_code": "{FAB07FBC-281A-5696-9DEF-A3318E5A61BF}",
+      "package_code": "{FC28AFD4-8242-5F62-8A5F-34D9B097E846}",
+      "members": 298,
+      "remove_empty_directories": 45,
+      "rollback_required": true,
+      "sequence": {
+        "FindRelatedProducts": 25,
+        "LaunchConditions": 100,
+        "InstallInitialize": 1500,
+        "RemoveExistingProducts": 1510,
+        "ProcessComponents": 1600,
+        "InstallFiles": 4000,
+        "InstallFinalize": 6600
+      }
+    },
+    "stable_components": 297,
+    "bytes_changed": 10,
+    "changed_paths": [
+      "REVISION",
+      "SHA256SUMS",
+      "Stockfish Overlay.exe",
+      "THIRD_PARTY_NOTICES.md",
+      "app/board_locator.py",
+      "app/board_visibility.py",
+      "app/desktop_start.py",
+      "app/engine.py",
+      "app/release_info.py",
+      "app/tracker.py"
+    ],
+    "removed": 7,
+    "added": 1,
+    "removed_paths": [
+      "runtime/_bz2.pyd",
+      "runtime/_hashlib.pyd",
+      "runtime/_lzma.pyd",
+      "runtime/_ssl.pyd",
+      "runtime/_zstd.pyd",
+      "runtime/libcrypto-3.dll",
+      "runtime/libssl-3.dll"
+    ],
+    "added_paths": [
+      "app/content_digest.py"
+    ],
+    "shared_guid_with_different_target": 0,
+    "shortcut_identical": true
+  },
+  "documented_portable_check": {
+    "powershell": {
+      "shell": "5.1.26100.10248",
+      "pinned": {
+        "Files": 298,
+        "Inventory": "7c069fafee6872614d343124dc135d8d75f0241d1ade8a5d67a5a5cf92a7f9e0"
+      },
+      "controls": {
+        "altered-manifest": true,
+        "unlisted-dir-link": true,
+        "root-alias": true,
+        "missing-manifest": true,
+        "wrong-root": true,
+        "tampered": true,
+        "missing": true,
+        "extra": true
+      },
+      "unicode": 4
+    },
+    "pwsh": {
+      "shell": "7.6.11",
+      "pinned": {
+        "Files": 298,
+        "Inventory": "7c069fafee6872614d343124dc135d8d75f0241d1ade8a5d67a5a5cf92a7f9e0"
+      },
+      "controls": {
+        "tampered": true,
+        "altered-manifest": true,
+        "wrong-root": true,
+        "missing": true,
+        "missing-manifest": true,
+        "unlisted-dir-link": true,
+        "root-alias": true,
+        "extra": true
+      },
+      "unicode": 4
+    },
+    "script_sha256": "3390006699ad202fdef417a1195b8a3dddac420c0d5cb2f3410e3272df5a56c2"
+  },
+  "embedded": {
+    "engine-default": {
+      "log": "82620d5380efbdba97e8c757f758cd96443379a725d584ae4f7144c025754878",
+      "replayed": {
+        "lines": 252,
+        "mate_scores": 102,
+        "plies": 2901
+      },
+      "sha256": "583f62e39db290bf4bf8d09052bac7adbc86f68eae7efaf9646d4912a1b4433a",
+      "summary": {
+        "counts": {
+          "1": 9,
+          "3": 81
+        },
+        "engine_exit": 0,
+        "seconds": 18.945
+      }
+    },
+    "label-default": {
+      "log": "26c891810b49fdddea98e1fa8772a23ccde2774af1d8926efc31b897d1edcc11",
+      "sha256": "67211309ccdac9b08a4a7b50ba7f75ded86c63fb3305e6f690417c11d21c3bc0",
+      "summary": {
+        "area": 10.38,
+        "cases": 1110,
+        "centers": 8,
+        "cut": 0,
+        "endpoints": 0,
+        "far": 18,
+        "half_other": 6,
+        "king_contacts": 0,
+        "labels": 3330,
+        "lost": 0,
+        "median_ms": 0.4238,
+        "nearer_other": 80,
+        "other_crossings": 58,
+        "overlaps": 0,
+        "own_crossings": 15,
+        "p95_ms": 0.9135,
+        "touched": 47
+      }
+    },
+    "label-randomized": {
+      "log": "126861c9f9355be320247aa85ea564a6c948744745a8e8deb19232283e15a5f1",
+      "sha256": "d94e16b291c2a91089e601396ce0298504939b933fefb0518d12b9f32e23bb2a",
+      "summary": {
+        "area": 93.231,
+        "cases": 3600,
+        "centers": 50,
+        "cut": 0,
+        "endpoints": 0,
+        "far": 112,
+        "half_other": 13,
+        "king_contacts": 0,
+        "labels": 10800,
+        "lost": 0,
+        "median_ms": 0.8835,
+        "nearer_other": 481,
+        "other_crossings": 241,
+        "overlaps": 0,
+        "own_crossings": 148,
+        "p95_ms": 1.6204,
+        "touched": 419
+      }
+    },
+    "label-wide": {
+      "log": "1c7aa90f1a9459aa157be1eabe3610d3d019b2fbc45bfdc4b1568fc532ba3d6e",
+      "sha256": "ba6ca58b18a046748c426a06b365ee8a5ba41eb0afad293aa2bfdbb861f09623",
+      "summary": {
+        "area": 109.463,
+        "cases": 1998,
+        "centers": 79,
+        "cut": 0,
+        "endpoints": 0,
+        "far": 104,
+        "half_other": 9,
+        "king_contacts": 0,
+        "labels": 5994,
+        "lost": 0,
+        "median_ms": 0.527,
+        "nearer_other": 308,
+        "other_crossings": 188,
+        "overlaps": 0,
+        "own_crossings": 74,
+        "p95_ms": 1.3344,
+        "touched": 401
+      }
+    },
+    "locator-default": {
+      "log": "7eaccd7071b8c69a847a680f99084122d9ab365742339fe4e2cdc1b78c1302b4",
+      "sha256": "b23429a2b301c393dc20ce9fc3e48e330794ef3a619c0c363b82bd2539fd4585",
+      "summary": {
+        "module": "89006aabcc009ede6298bbd699105f9e6d0fa1fd827bcb53db255d9e4272d1f8",
+        "observations_each": 12,
+        "same_geometry_and_pixels": true,
+        "workloads": 10
+      }
+    },
+    "promotion-default": {
+      "log": "a291cfda1810f8c71cf187ea68bebcc658a6e474c7cdabab684ae0990fab0aa0",
+      "sha256": "1fe93d84e68e4d445f6b313c97e7e56b08c38d278a162d5f9e167d662b2f268e",
+      "summary": {
+        "ok": 320
+      }
+    },
+    "promotion-edge-marks": {
+      "log": "0fbd1bb4711f231e9b1f3544aa1f2ecafbed2f7562635e7f0690ccd06699bdb2",
+      "sha256": "de13e39f88cbb1a22aa0a370475810b8032623444c4cca7040bc846eba7e44f6",
+      "summary": {
+        "ok": 176
+      }
+    },
+    "registration-default": {
+      "log": "4a13c771a9fb4ef74d9b436bf766649f054d2672c36766917f4cb5178b711952",
+      "sha256": "305bf05187ce86695e5ba3121ddcbbe571510dde87e57cbfcc3cb4432cafac31",
+      "summary": {
+        "insets": {
+          "ok": 66
+        },
+        "neighbours": {
+          "ok": 96
+        },
+        "pale": {
+          "ok": 160
+        },
+        "registered": {
+          "ok": 320
+        }
+      }
+    },
+    "study-default": {
+      "log": "04800dab5f70987a7c1776b2339546780cd3f3f94faf9eb9532c27387fb53a2b",
+      "sha256": "c76eba2c582dd01d2222c1a251e2db63091979ebe2b68b82b1990b448e9a8bc2",
+      "summary": {
+        "negative": {
+          "rejected": 30
+        },
+        "positive": {
+          "correct": 40,
+          "orientation prompt": 10
+        }
+      },
+      "turn_prompts": 30
+    },
+    "visibility-badges": {
+      "log": "055265184a789f2a4ade46508ba8ded7a29c25a29b4c049c4aa718421184b472",
+      "sha256": "058fdbd58e008b791d2c280cc57f5f24e074d3dcb8b5fd861da5ab3507220136",
+      "summary": {
+        "ok": 120
+      }
+    },
+    "visibility-default": {
+      "log": "d30f47c01c1717ed5284b8d6f3260c1bdba32be49186e962559b26d641a0786f",
+      "sha256": "fd88055688ea5db69a735522c45266bdd9faef4ffdc4c9c393ec7f74dc08581a",
+      "summary": {
+        "ok": 120
+      }
+    },
+    "vision-default": {
+      "log": "7c03a437b40fff367db3076ebd49165ecbfdc3a62bb129b946f7a16e0d4d2d90",
+      "max_abs_error_px": 0,
+      "sha256": "f5591da87ef0361d663b2cfafd61cdb8d57df53d693422323058a616951f196d",
+      "summary": {
+        "correct_moves": 288,
+        "expected_moves": 288,
+        "false_accepts": 0,
+        "negatives": 7,
+        "positive": {
+          "ok": 72
+        }
+      }
+    }
+  },
+  "embedded_driver": "6b0c23f2fc476b9b2c844d60a6f31aad7fcf022ef386598bf76e06a16dab5827",
+  "runtime": {
+    "offscreen": true,
+    "python": "3.15.3",
+    "qt": "6.12.1",
+    "chess": "1.11.2",
+    "numpy": "2.5.5",
+    "vision": "4.14.0",
+    "application_modules": 29,
+    "cv2_sha256": "1cfd8f3e357f6f61e866c6937b220ee2fb6ab846b4d582d6d3b7ac8ae43b6e74"
+  },
+  "runtime_check": {
+    "removed": {
+      "runtime/_ssl.pyd": "3c4a35934438a29b92727e8a5d76fcde0b6c77715bdb7203e6f30727a0dd0e6e",
+      "runtime/_hashlib.pyd": "a0efb349afd22dae1f68131d4df4a725e776da6d3e066a4b79f1723df9b9e719",
+      "runtime/libssl-3.dll": "bb341d208efc9bd568ee39200c7fe590057a4ffc08f1553978e11cd740e0caa9",
+      "runtime/libcrypto-3.dll": "2e9c9fc7863e9eeb8bc5a75b6e149425fe89e55bd6215928daeedba495baa01a",
+      "runtime/_bz2.pyd": "738184ad0872066e38ef549600b1f49459f38e6b9b4af564312ca3cc150cd3bd",
+      "runtime/_lzma.pyd": "efad2ef0f3497e6a19936d5fd035c0977f18af0631a93a1c62c0675c0f8d93d7",
+      "runtime/_zstd.pyd": "6dd0be3d0b17fe0433207884f5380a8431ce1ca0918b67943d48a65dac7261a1"
+    },
+    "earlier": "19260df9654813a1d69d32303ac22d4bf5ed1d4e",
+    "earlier_runtime_sha256": "c5524b21073902641cce558fc7e07f513115f902def74c54e15c3cc1057d8c59",
+    "earlier_portable_inventory": "801d17d79745c0e23bf62d4c211c7187d614658cc351de27cc8be2749c64e098",
+    "earlier_launcher": "eecb16c57db11b602fc21a24e6c7a6f2ae5e8fcbdcedab8f0997b8e575f41e8b",
+    "projected_source": "22f885d0f42a1dfcd75e155c58b67bf8c6a405fe",
+    "release_info_lf_sha256": "1ec914697a498acec054e7c424b54c1cb8e65a804ae98c08eaa41f4c4e86d86d",
+    "executables_match": true,
+    "sha256": "09e850e6edf4187665cd323f461ad1003afbe7498f0dc27934e34983099eb57e",
+    "code_sha256": "fc2b73c63a366b38f3553d490ce323cf498d1069f02df235ca4f13ccaae867bb",
+    "file_size": 162304,
+    "changes": {
+      "COFF timestamp": 4,
+      ".rdata": 44,
+      ".rsrc": 4
+    },
+    "allowed_metadata_bytes": 52,
+    "runtime_sha256": "7d411bf9bade89ef2d27142c85d191feb078d7c67a164c94831f12b6dc711827",
+    "git_check": {
+      "source_files": 217,
+      "archive_crlf": 213,
+      "exact_companion_blobs": 211,
+      "windows_batch_crlf": [
+        "install.bat",
+        "run.bat",
+        "run_auto.bat",
+        "run_study.bat"
+      ],
+      "excluded_from_sources": [
+        ".gitignore",
+        "AGENTS.md"
+      ],
+      "table_sha256": "960b659e66bda8c06b22490aada8f5f4e12bf1bdd5ee7c30de579cda3eee49d6"
+    },
+    "revision": "bd25dde53d5fb73ee792424074b23d3e5e712def",
+    "portable_inventory": "7c069fafee6872614d343124dc135d8d75f0241d1ade8a5d67a5a5cf92a7f9e0",
+    "runtime_files": 259,
+    "runtime_changes": [
+      "Stockfish Overlay.exe"
+    ],
+    "scope": "Projected launcher checked against both sealed inventories. Seven files removed. Other shared runtime files unchanged. Application source, REVISION, inventory and notices are verified separately."
+  },
+  "post_seal_reproductions": {
+    "locator-gaps-red-02": {
+      "failures": 8,
+      "sha256": "40f0efcead98291208208884332e9a79aa42e38cfc5f4aa4bcf51c0dba9622cd",
+      "failed_cases": [
+        "test_failed_manual_reread_does_not_display_ready",
+        "test_periodic_check_keeps_a_contradictory_intermediate_board",
+        "test_periodic_crop_clears_stale_analysis_without_confirming_a_move",
+        "test_periodic_retry_cannot_reuse_en_passant_after_a_knight_cycle",
+        "test_reimported_reference_cannot_erase_evidence_of_a_covered_bishop",
+        "test_relocated_crop_keeps_a_contradictory_intermediate_board",
+        "test_saved_reference_keeps_pending_retry_suspended_until_clear",
+        "test_throttled_retry_cannot_reuse_en_passant_after_a_knight_cycle"
+      ]
+    },
+    "metadata-red-01": {
+      "failures": 5,
+      "sha256": "45ed9384d82b0e6ed5b2c4c150f2e562b607360de0d14b82b1453483bb4e51db",
+      "failed_cases": [
+        "test_automatic_draw_corrects_only_the_supplied_completion_tags",
+        "test_imported_unfinished_marker_is_consistent_when_mate_is_already_on_the_board",
+        "test_mainline_ply_count_is_relative_to_the_recorded_start",
+        "test_checkmate_refreshes_optional_metadata_in_both_saved_formats",
+        "test_checkmate_refreshes_optional_metadata_in_both_saved_formats"
+      ]
+    }
+  },
+  "qualification": {
+    "decision": "Hold. The independent reviews found correctness defects after the seal.",
+    "reasons": [
+      "Skipped intermediate diagrams in periodic and repositioned board checks can give the wrong turn.",
+      "A stale correction can survive a reversible sequence during the retry interval.",
+      "Selecting an equivalent template bank erases obstruction evidence. An unsuccessful reread can retain the Ready label.",
+      "Supplied PGN count and termination metadata can be stale after extending a game."
+    ],
+    "completed": "Five source suites, two private builds from Git and extracted sources, portable diagnostic and twelve packaged workloads. Windows SDK and offline cabinet checks.",
+    "omitted": "No full recording or screenshot campaign, coverage measurement or performance qualification for this superseded build.",
+    "deferred": "Visible Windows desktop, clean install and maintenance in isolation, signing, redistribution and durable source delivery.",
+    "endurance_24h": "Skipped at the owner's request."
+  }
+}

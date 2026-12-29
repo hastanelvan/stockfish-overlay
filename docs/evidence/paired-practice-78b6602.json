@@ -1,0 +1,166 @@
+{
+  "scope": "Local CPython 3.15.2, Qt offscreen. Same generated frame streams at the practice window boundary. The clock, selected display, geometry proposals and engine delivery were simulated. No screen capture, global input or engine process. Both runs used the same external tools/practice_matrix.py driver.",
+  "before": {
+    "revision": "bd25dde53d5fb73ee792424074b23d3e5e712def",
+    "inputs": 217,
+    "source_archive": "93d1ce8cbe8eebeb151a302c42ea5fff133337406f39d0a73068db8df1b67316",
+    "driver": "45a5c91a78efc8f13d43e2ceccdfffdb187464ca7f8fb153c97993c2c1a53821",
+    "log": "2f68e3668c6ebd10d3fd9c159706b855e7e97941ddea8d300c1c17607aaff41b",
+    "raw": "b04370f910bdbf780ee33fcc5da409ce9a821b61989dcdb0a1b549ca106bb7a3",
+    "exit": 1,
+    "summary": {
+      "stale": 256,
+      "confirmed": 256,
+      "incorrect_final": 256
+    },
+    "cases": 512
+  },
+  "updated": {
+    "revision": "78b6602b69d4d8428ffaa176a60733f4d7ce994d",
+    "inputs": 218,
+    "source_archive": "c06a3be6db0033640500aecd7183321c411ba601ffd5532ec148b1c6a4ca6f13",
+    "driver": "45a5c91a78efc8f13d43e2ceccdfffdb187464ca7f8fb153c97993c2c1a53821",
+    "log": "09f19cc0d3e8f2978d6e5fbecede761eb55947c89fee3665a505aab31abcd49c",
+    "raw": "ff08cf5b6a607e8c4c1bfbccc6cf6413108697a96766fa28dfc5c8cf6205988f",
+    "exit": 0,
+    "summary": {
+      "confirmed": 256,
+      "suspended": 256
+    },
+    "cases": 512
+  },
+  "pair_checks": {
+    "legal_controls": 256,
+    "stale_cleared": 256,
+    "wrong_turn_suspended": 256,
+    "overlap": 128
+  },
+  "distinct_frame_sequences": 224,
+  "input_index_sha256": "e58c369c4d3ad72391a3bf8d1fbc4b6a8139a146fdfd200517d55cd9a4a22101",
+  "rows_per_mode": 256,
+  "frame_count": 4608,
+  "examples": [
+    {
+      "before": {
+        "white": true,
+        "file": "a",
+        "flipped": false,
+        "trusted": false,
+        "mode": "periodic",
+        "kind": "direct",
+        "input_sha256": "df88589392ac5aa4aeef3e8bb5fd14db97634d8470f367ea4f67f99dcf750dc1",
+        "captures": 8,
+        "stale": true,
+        "premature": false,
+        "expected_source": "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR w KQkq - 1 2",
+        "retained": "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR w KQkq - 1 2",
+        "state": "READY",
+        "history": "1. a4 Nf6",
+        "requests": [
+          "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR w KQkq - 1 2"
+        ],
+        "correct_final": true
+      },
+      "after": {
+        "white": true,
+        "file": "a",
+        "flipped": false,
+        "trusted": false,
+        "mode": "periodic",
+        "kind": "direct",
+        "input_sha256": "df88589392ac5aa4aeef3e8bb5fd14db97634d8470f367ea4f67f99dcf750dc1",
+        "captures": 8,
+        "stale": false,
+        "premature": false,
+        "expected_source": "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR w KQkq - 1 2",
+        "retained": "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR w KQkq - 1 2",
+        "state": "READY",
+        "history": "1. a4 Nf6",
+        "requests": [
+          "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR w KQkq - 1 2"
+        ],
+        "correct_final": true
+      }
+    },
+    {
+      "before": {
+        "white": true,
+        "file": "a",
+        "flipped": false,
+        "trusted": false,
+        "mode": "periodic",
+        "kind": "first",
+        "input_sha256": "4063c5e87f247d89eb1afd77eac62359e56b17462eb7dbd2b65926f3afe1180d",
+        "captures": 8,
+        "stale": true,
+        "premature": false,
+        "expected_source": "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR b KQkq - 0 2",
+        "retained": "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR w KQkq - 1 2",
+        "state": "READY",
+        "history": "1. a4 Nf6",
+        "requests": [
+          "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR w KQkq - 1 2"
+        ],
+        "correct_final": false
+      },
+      "after": {
+        "white": true,
+        "file": "a",
+        "flipped": false,
+        "trusted": false,
+        "mode": "periodic",
+        "kind": "first",
+        "input_sha256": "4063c5e87f247d89eb1afd77eac62359e56b17462eb7dbd2b65926f3afe1180d",
+        "captures": 8,
+        "stale": false,
+        "premature": false,
+        "expected_source": "rnbqkb1r/pppppppp/5n2/8/P7/8/1PPPPPPP/RNBQKBNR b KQkq - 0 2",
+        "retained": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "state": "CONFIRM",
+        "history": "",
+        "requests": [],
+        "correct_final": true
+      }
+    },
+    {
+      "before": {
+        "white": false,
+        "file": "h",
+        "flipped": true,
+        "trusted": true,
+        "mode": "moved",
+        "kind": "second",
+        "input_sha256": "3e5eef987eb1d3be5118568796686d7ca484289d821eaf676a4c9d5e1b75ac26",
+        "captures": 10,
+        "stale": false,
+        "premature": false,
+        "expected_source": "rnbqkbnr/ppppppp1/8/7p/8/2N2N2/PPPPPPPP/R1BQKB1R w KQkq - 0 3",
+        "retained": "rnbqkbnr/ppppppp1/8/7p/8/2N2N2/PPPPPPPP/R1BQKB1R b KQkq - 1 2",
+        "state": "READY",
+        "history": "1. Nf3 h5 2. Nc3",
+        "requests": [
+          "rnbqkbnr/ppppppp1/8/7p/8/2N2N2/PPPPPPPP/R1BQKB1R b KQkq - 1 2"
+        ],
+        "correct_final": false
+      },
+      "after": {
+        "white": false,
+        "file": "h",
+        "flipped": true,
+        "trusted": true,
+        "mode": "moved",
+        "kind": "second",
+        "input_sha256": "3e5eef987eb1d3be5118568796686d7ca484289d821eaf676a4c9d5e1b75ac26",
+        "captures": 10,
+        "stale": false,
+        "premature": false,
+        "expected_source": "rnbqkbnr/ppppppp1/8/7p/8/2N2N2/PPPPPPPP/R1BQKB1R w KQkq - 0 3",
+        "retained": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1",
+        "state": "CONFIRM",
+        "history": "1. Nf3",
+        "requests": [],
+        "correct_final": true
+      }
+    }
+  ]
+}
