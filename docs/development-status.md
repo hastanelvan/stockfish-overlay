@@ -19,7 +19,13 @@ The final-version launcher retained rc.9's executable code section. The
 new resource sets 1.0.0 with the prerelease flag cleared. Pinned Ruff
 passed. Fourteen focused checks passed in 2.48 s, zero skips, covering
 versioning, archive pairing, source selection and the castling fixture.
-Next check the Windows PR, then package the merged revision.
+The first Windows PR run exposed a redirected installer encoding error,
+aliased temporary paths, an animation timing assumption and stale test
+assumptions about opening metadata. The installer now escapes unprintable
+paths. The fixtures verify the confirmation and two-ply opening boundaries
+without changing the accepted tracker. Of 26 focused cases, 25 passed
+and the corrected confirmation assertion passed on its isolated recheck.
+Next check the updated Windows PR, then package the merged revision.
 
 **29 December 2026 · Compact automatic tracker · rc.9 accepted**
 

@@ -10,7 +10,7 @@ from unittest.mock import patch
 import chess
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFontMetrics, QImage
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication
 
 from analysis import Evaluation, Line, Snapshot
@@ -120,7 +120,8 @@ class BoardViewTests(unittest.TestCase):
         view.set_snapshot(example(board, scores=(Evaluation(mate=-5), 110, None)))
         self.assertEqual([m.text for m in view.markers], ['-M5', '+1.1', '—'])
         self.assertEqual(view.transition.endValue(), 0.0)
-        QTest.qWait(55)
+        # Wait for an actual animation tick, even on a loaded Windows runner.
+        self.assertTrue(QSignalSpy(view.transition.valueChanged).wait(1000))
         self.assertLess(view.fraction, 0.5)
         view.set_snapshot(None)
         self.assertIsNone(view.fraction)

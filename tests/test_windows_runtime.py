@@ -32,7 +32,9 @@ from tools.windows_vision import KIT, NUMPY_HEADERS, SOURCE
 class RuntimeTests(unittest.TestCase):
     def setUp(self):
         self.inputs = manifest()
-        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        # Hosted Windows runners can expose TEMP through an 8.3 alias.
+        # Give the build the canonical root its receipt policy requires.
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve(strict=True)
 
     def item(self, prefix):
         return next(item for item in self.inputs.values() if item.filename.startswith(prefix))

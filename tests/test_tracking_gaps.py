@@ -565,7 +565,7 @@ class TrackingGapTests(unittest.TestCase):
         self.assertTrue(window.tracker.board.has_legal_en_passant())
         self.assertEqual(self.starts.call_count, requests + 1)
 
-    def test_unusable_first_capture_cannot_leave_settings_for_a_different_board(self):
+    def lose_first_capture_with_answers(self):
         window = self.window
         window.stop_tracking()
         window.new_game_button.click()
@@ -583,6 +583,22 @@ class TrackingGapTests(unittest.TestCase):
         self.assertFalse(window.castling.text())
         self.board.push_san('e4')
         self.board.push_san('e5')
+
+    def test_unusable_first_capture_does_not_override_a_declared_opening(self):
+        self.lose_first_capture_with_answers()
+        calls = self.starts.call_count
+        self.relocalize()
+        self.sample(4)
+        self.assertEqual(self.starts.call_count, calls + 1)
+        self.assertEqual(self.window.worker.position.fen(), self.board.fen())
+        self.assertEqual(self.window.worker.position.move_stack, self.board.move_stack)
+
+    def test_unusable_first_capture_cannot_leave_settings_for_a_different_board(self):
+        self.lose_first_capture_with_answers()
+        window = self.window
+        # Outside the two-ply opening window, no initial answers may transfer.
+        self.board.push_san('Nf3')
+        self.board.push_san('Nc6')
         calls = self.starts.call_count
         self.relocalize()
         self.sample(4)

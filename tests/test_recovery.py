@@ -1639,6 +1639,18 @@ class RecoveryTests(unittest.TestCase):
         with patch.object(window, '_screenshot', return_value=opening):
             window.resync_position()
         self.feed(opening, 3)
+        # The rewound diagram alone cannot restore the opening rights.
+        self.assertTrue(window.tracker.turn_assumed)
+        self.assertEqual(window.tracker.castling_options, 'KQkq')
+        self.assertEqual(window.state, State.CONFIRM)
+        self.assertFalse(window.overlay.moves)
+        self.assertEqual(self.start.call_count, starts)
+        self.assertEqual(window.history.path.read_bytes(), saved)
+        window.resync_turn.setCurrentIndex(1)
+        window.castling.setText('KQkq')
+        with patch.object(window, '_screenshot', return_value=opening):
+            window.resync_position()
+        self.feed(opening, 3)
         self.assertEqual(window.tracker.board.fen(), chess.STARTING_FEN)
         self.assertTrue(window.last_capture_ok)
         self.assertEqual(window.history.path.read_bytes(), saved)
@@ -1678,7 +1690,11 @@ class RecoveryTests(unittest.TestCase):
     def test_discarded_earlier_frame_conflicts_with_an_unseen_continuation(self):
         for gap in ('none', 'covered', 'interrupted', 'one current'):
             with self.subTest(gap=gap):
+                # Each case starts a separate recording with a known root.
+                self.window.resync_turn.setCurrentIndex(1)
+                self.window.castling.setText('KQkq')
                 self.window.read_position(render_svg(chess.Board()))
+                self.assertEqual(self.window.tracker.board.fen(), chess.STARTING_FEN)
                 self.window.history = GameHistory()
                 verified, (_, first, second) = self.knight_opening()
                 later = verified.copy()

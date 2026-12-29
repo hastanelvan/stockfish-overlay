@@ -180,6 +180,13 @@ def reusable_base():
         return None
 
 
+def display_path(path):
+    # Redirected Windows stdout can use a code page that cannot represent
+    # the checkout. A progress message must not interrupt backup or setup.
+    encoding = getattr(sys.stdout, 'encoding', None) or 'utf-8'
+    return str(path).encode(encoding, errors='backslashreplace').decode(encoding)
+
+
 def install(options):
     backup = None
     existing = None
@@ -196,14 +203,14 @@ def install(options):
             # Windows venv launchers embed absolute paths. Build at the final
             # location. Restore even if the status output is interrupted.
             backup = ENV.rename(ENV.with_name('.venv.backup-' + uuid4().hex))
-            print(f'Previous environment preserved at {backup}', flush=True)
+            print(f'Previous environment preserved at {display_path(backup)}', flush=True)
         for base, version in options:
             if existing and base.resolve() == existing.resolve():
                 backup.rename(ENV)
                 installed = True
-                print(f'Reusing the verified .venv with {base}.')
+                print(f'Reusing the verified .venv with {display_path(base)}.')
                 return True
-            print(f"Installing with Python {'.'.join(map(str, version))} at {base}", flush=True)
+            print(f"Installing with Python {'.'.join(map(str, version))} at {display_path(base)}", flush=True)
             ENV.mkdir()
             created = ENV.lstat()
             try:
