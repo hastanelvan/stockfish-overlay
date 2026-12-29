@@ -1,6 +1,36 @@
 # Changes
 
-## Unreleased · 1.0.0-rc.8
+## 1.0.0 · Windows x64
+
+The Windows EXE opens the compact automatic tracker. Stockfish 19,
+Python and the GUI runtime are included. Select one authorized practice
+display. Use **Settings** for startup preferences, history, engine
+options and corrections. Choose **TR** or **EN** for the language.
+
+* Follow a standard opening, including an early move or reply. Track
+  legal castling as one move while the king and rook finish animating.
+* Compare up to three numbered moves with individual scores. The
+  evaluation bar stays available on both turns. Positive favors White.
+* Pause and resume the verified game. On reopening, the tracker checks
+  a saved session against the selected source and a fresh board.
+* Use **Re-detect** on the current position after an interruption. The
+  tracker can reconcile up to two half-moves. Larger or ambiguous gaps
+  can require confirmation and begin a separate history section.
+* Use `--study` for offline PGN, FEN, saved studies and variations.
+  The portable ZIP starts in Study. Launch it with `--tracking` for the
+  same automatic tracker.
+
+**Limits.** Board themes, occlusion and scaling affect recognition.
+Earlier history cannot be recovered from a still image. Windows may
+show a warning for the unsigned EXE. Keep security protections enabled.
+The owner accepted rc.9 on their own desktop. Independent clean-machine
+verification remains open.
+
+See [Windows instructions](docs/windows.md) and [licenses and corresponding
+source](THIRD_PARTY_NOTICES.md). Use engine assistance only for offline
+study or analysis where it is expressly permitted.
+
+## Eighth private candidate · 1.0.0-rc.8
 
 Private Windows candidate for offline review. See the
 [qualification checklist](docs/development-status.md).

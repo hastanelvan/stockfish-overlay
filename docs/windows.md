@@ -1,9 +1,10 @@
-# Windows review builds
+# Windows builds
 
-## Run a local review build
+## Run the Windows application
 
-Use only a trusted local build. No public 1.0.0 binary has been published by
-this work. The review files are unsigned. If Windows blocks a file, keep the
+Use the [1.0.0 release files](https://github.com/hastanelvan/stockfish-overlay/releases/tag/v1.0.0)
+and check their hashes against `SHA256SUMS`. These files are unsigned.
+If Windows blocks a file, keep the
 protection enabled and stop. Check the supplier and artifact independently.
 An adjacent checksum detects damage. A malicious replacement could also
 replace its checksum.
@@ -12,7 +13,7 @@ Target a serviced Windows 10 or 11 x64 desktop with the inbox
 [ICU library](https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-)
 required by Qt.
 
-**Single-file EXE.** Double-click `Stockfish-Overlay-1.0.0-rc.9-windows-x64.exe`
+**Single-file EXE.** Double-click `Stockfish-Overlay-1.0.0-windows-x64.exe`
 to launch automatic tracking. It carries the portable files as Windows
 resources and prepares its own cache under
 `%LOCALAPPDATA%\OverlayLab\Portable\<inventory prefix>` on a fixed drive.
@@ -289,6 +290,9 @@ optional and never supply a DLL, binding or Python module to this package.
 
 ## Per-user installer
 
+The installer recipe is for separate maintainer testing. The 1.0.0
+downloads use the standalone EXE and portable ZIP.
+
 The MSI is an **unsigned local review artifact**. Use a disposable Windows
 x64 system for installation tests. The install UI is English. Study supports
 English and Turkish. The installer targets Windows 10 build 19041 or newer
@@ -350,8 +354,9 @@ warnings visible and review deployment scope again if that policy changes.
 
 ### Disposable Windows acceptance
 
-The candidate label `1.0.0-rc.8` uses Windows Installer version `0.99.8`
-to leave room for a final 1.0.0. Product identity includes the payload
+The final version maps to Windows Installer version `1.0.0`. Historical
+candidate labels such as `1.0.0-rc.8` map to lower versions such as
+`0.99.8`. Product identity includes the payload
 inventory. Two builds of the same version are unsuitable as upgrade peers.
 For an upgrade rehearsal, use two independently verified packages with
 increasing internal versions and the same upgrade code. Check a successful

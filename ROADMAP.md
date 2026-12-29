@@ -2,25 +2,18 @@
 
 The release target is a local Windows x64 chess study application. Its own board, recorded games,
 saved positions, screenshots and explicitly authorized practice sources are in scope. Never use
-an engine in a game that prohibits assistance. Publication, signing and hosted tests that require a
-push need a separate owner decision. [Current evidence and blockers](docs/development-status.md)
-determine release readiness.
+an engine in a game that prohibits assistance.
 
-**Current milestone · preserve draw history across a view change.**
-Keep [rc.8 on hold](docs/evidence/hold-a4198fa.json). A fivefold
-draw must reopen as terminal in Study after a blank read, a flip,
-an interrupted capture, a delay or invalid text. Verify the two
-intentional resets independently. Recheck all
-[16 combinations](docs/evidence/castling-and-rewinds.json), the
-[practice controls](docs/evidence/paired-practice-78b6602.json) and
-[compressed stills](docs/evidence/compressed-ink.json).
-Repeat the [Windows SHA-256 checks](docs/evidence/digest-comparison.json)
-and verify [seven exclusions](docs/evidence/native-and-profile-review.json)
-after extraction. Compare the packaged recognizer against the
-[color changes and angled marks](docs/evidence/piece-copies.json) and
-the [paired recordings](docs/evidence/sequence-check-c925eae.json),
-verify the embedded engine and inspect visual output. Physical Windows desktop,
-installer lifecycle, security and redistribution checks remain open.
+**Current milestone · 1.0.0 distribution.** The owner accepted the rc.9
+tracker on Windows and authorized publication. Preserve that behavior.
+Use the normal release PR, Windows checks and one final build at the main
+commit. Verify the EXE, portable copy, matching source and checksums.
+Confirm redistribution terms for the shipped components before uploading.
+See [current evidence](docs/development-status.md) and
+[third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Historical development gates
+
 The owner removed all mandatory long-duration soak, endurance and
 stress tests from release acceptance. The 24-hour test was skipped
 at the owner's request. Preserve the four cancelled runs as partial
@@ -43,7 +36,7 @@ evidence and do not restart them.
 | 12 · Security and licenses | Review inputs, dependency records, third-party notices, source obligations, temporary files, workflows and provenance. Block distribution on unresolved obligations. |
 | 13 · Windows delivery | Build and verify local portable and installer artifacts. Exercise clean install, upgrade, interruption, reinstall and uninstall in a disposable Windows environment. |
 | 14 · QA | Check supported interpreters, negative fixtures, engine integration, bounded resource cleanup and visual behavior. Obtain independent review. Target 90% critical logic coverage. |
-| 15 · Release | Reconcile documentation with artifacts, checksums, measurements and open risks. Prepare local commits only. Report each unverified gate. |
+| 15 · Release | Reconcile documentation with artifacts, checksums, measurements and open risks. Record release decisions and report each unverified gate. |
 
 Measurements precede optimization. Study and presentation depend on the state and engine contracts.
 Security review and independent testing run throughout. The [engineering log](docs/engineering-log.md)

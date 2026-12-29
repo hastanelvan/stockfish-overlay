@@ -25,6 +25,9 @@ def initialize(diagnostic: bool):
         DLL_DIRS.append(os.add_dll_directory(path))
     from PySide6.QtCore import QCoreApplication
 
+    from release_info import VERSION
+
+    QCoreApplication.setApplicationVersion(VERSION)
     QCoreApplication.setLibraryPaths([str(QT / 'plugins')])
 
 

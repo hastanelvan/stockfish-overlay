@@ -4,16 +4,45 @@
 [![python-chess licensed under GPL-3.0-or-later](https://img.shields.io/badge/python--chess-GPL--3.0--or--later-blue)](THIRD_PARTY_NOTICES.md)
 [![Windows x64 source targets](https://img.shields.io/badge/Windows%20x64-Python%203.11%E2%80%933.15-315669)](TECHNICAL_NOTES.md#python-compatibility-on-windows)
 
-Study a recorded game, play out a variation or import a position on a local
-Windows chessboard. Compare up to three Stockfish lines, follow their scores
-and save the position you want to revisit. The study board works without a
-screen capture, an account or a network connection after setup.
-
-**Local review build · 1.0.0-rc.9.** Work on this branch has no published
-1.0.0 release. The [release checklist](docs/development-status.md) separates
-local results from native desktop, clean installation, security and
-distribution checks that remain open. Use the program only for offline
+Review a recorded game on a supported board or explore variations in the
+offline study window. The compact tracker shows up to three numbered moves
+and a White-perspective evaluation on both turns. Use it only for offline
 training and environments that explicitly allow engine assistance.
+
+## Start on Windows
+
+**[Download Stockfish Overlay 1.0.0 for Windows x64](https://github.com/hastanelvan/stockfish-overlay/releases/download/v1.0.0/Stockfish-Overlay-1.0.0-windows-x64.exe)**
+· [Release notes, checksums, portable ZIP and corresponding source](https://github.com/hastanelvan/stockfish-overlay/releases/tag/v1.0.0)
+
+Check [published releases](https://github.com/hastanelvan/stockfish-overlay/releases)
+for availability. A source revision may precede the corresponding Windows files.
+
+1. Check the EXE against **SHA256SUMS** on the release page. The application
+   is unsigned. Leave Windows protections enabled. The [distribution
+   terms](THIRD_PARTY_NOTICES.md) include the Microsoft runtime terms.
+2. Double-click **Stockfish-Overlay-1.0.0-windows-x64.exe**. Python,
+   Qt and Stockfish 19 are included. Allow space for a per-user copy
+   of the program files on the first launch.
+3. Open one authorized analysis board on a display free of unrelated
+   content. Select that display or choose **Start automatic tracking**.
+   Leave **Standard opening** enabled for a new standard game. A midgame
+   diagram may need confirmation of the turn or remaining rights.
+4. Use **Pause** and **Resume** for a break. If tracking loses the game,
+   leave the current position visible and select **Re-detect**. A gap
+   that cannot be verified starts a separate history section. **Settings**
+   includes automatic startup, the engine, history and corrections.
+
+Recognition depends on the visible theme, board geometry and obstructions.
+Check the position against your recording. A still image cannot establish
+earlier repetitions. [Tracking details](#optional-practice-tools) ·
+[Windows instructions](docs/windows.md) · [English and Turkish guide](windows/README.txt)
+
+### Offline study
+
+For a local board without screen capture, start the EXE with `--study`
+or extract the entire portable ZIP and open **Stockfish Overlay.exe**.
+You can import PGN, FEN and supported images, play out a variation and
+save your work without an account or network connection.
 
 ![The English study window shows the Italian Game after 4...Nf6, with a vertical evaluation bar, numbered arrows, three lines and the move history.](docs/study.png)
 
@@ -25,14 +54,6 @@ hashes. A new search can differ.*
 [Turkish light theme with Black at the bottom](docs/study-tr.png) ·
 [Line inspector](docs/line.png) · [Windows guide in English and Turkish](windows/README.txt)
 
-## Start on Windows
-
-For a verified private build, follow the [Windows instructions](docs/windows.md#run-an-extracted-build).
-Extract the complete portable archive to a new local directory. Launch
-**Stockfish Overlay.exe** to start Study with its bundled engine. The
-portable copy includes its runtime. These review builds are unsigned.
-Keep Windows protections enabled.
-
 ### Start from source on Windows
 
 1. Extract a **trusted copy of this revision** to a writable local folder.
@@ -43,7 +64,8 @@ Keep Windows protections enabled.
    3.11 through 3.15 with the launcher or Python on PATH, `venv` and
    `ensurepip`. Run `install.bat`. First setup needs the packages pinned
    in [requirements.txt](requirements.txt) and [requirements-build.txt](requirements-build.txt).
-3. Run **`run_study.bat`**. Explore a game immediately or select **Choose
+3. Run **`run_auto.bat`** for tracking or **`run_study.bat`** for study.
+   In Study, explore a game immediately or select **Choose
    engine** and point it at a trusted, extracted
    [Stockfish for Windows](https://stockfishchess.org/download/) executable.
    Selecting an engine runs a local program. Source setup leaves that choice
@@ -56,10 +78,8 @@ Keep Windows protections enabled.
 if ($LASTEXITCODE -eq 0) { .\run_study.bat }
 ```
 
-The private [portable and MSI builds](docs/windows.md) include a runtime
-and Stockfish 19. They are unsigned and still under evaluation. Keep Windows
-protections enabled. See [security and privacy](SECURITY.md) before running
-a build or sharing a diagnostic.
+See [security and privacy](SECURITY.md) before running a build or sharing
+a diagnostic.
 
 ## Try a study
 
@@ -290,6 +310,11 @@ people whose games and images you study.
 - Utku Yiğit Güneş and contributors, including omuratlihan and hastanelvan, developed Stockfish Overlay. The original application code retains its [MIT license](LICENSE).
 - **python-chess.** This separate Python library by Niklas Fiekas provides legal move generation, board state, and the UCI connection to Stockfish. It is installed as the `chess` package and is licensed under the GNU GPL version 3 or later. [Library and license](https://github.com/niklasf/python-chess#license)
 - **Chess pieces.** The built-in recognition templates use Colin M. L. Burnett's Cburnett piece designs through `chess.svg`. The legacy overlay preview adds an example board and arrows and retains CC BY-SA 3.0. The new study screenshots render the same artwork in the application. [Artwork source](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent) · [SVG rendering credits](https://python-chess.readthedocs.io/en/latest/svg.html) · [Preview license](https://creativecommons.org/licenses/by-sa/3.0/)
-- **Stockfish.** The engine is a separate GPLv3 project. This source release and the Windows batch files leave the engine download to the user. [Stockfish license](https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt)
+- **Stockfish.** The Windows EXE and portable ZIP include Stockfish 19 as a separate GPLv3 UCI engine. Source users select their own executable. [Stockfish license](https://github.com/official-stockfish/Stockfish/blob/sf_19/Copying.txt)
+- **Qt and Qt for Python.** The app uses dynamically linked Qt, PySide6 and Shiboken6 under LGPLv3. The portable ZIP supports replacement of compatible libraries.
 
-Dependencies retain their respective licenses. Read the [third-party notices and open distribution requirements](THIRD_PARTY_NOTICES.md) before redistributing a combined application or engine binary.
+The combined application with python-chess is distributed under GPLv3.
+Individual components retain their licenses. Read the [third-party notices](THIRD_PARTY_NOTICES.md).
+The [corresponding source archive](https://github.com/hastanelvan/stockfish-overlay/releases/download/v1.0.0/Stockfish-Overlay-1.0.0-sources.zip)
+includes application and engine sources, the NNUE network and dependency
+sources. GitHub's automatic repository archives contain only the project.

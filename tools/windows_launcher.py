@@ -47,11 +47,19 @@ def icon_bytes(svg: Path) -> bytes:
     return bytes(table + data)
 
 
-def version_header(version: str) -> str:
-    match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)-rc\.(\d+)', version)
-    if not match or any(int(part) > 65535 for part in match.groups()):
-        raise ValueError('Expected a release candidate version.')
-    return f'#define RELEASE_VERSION {",".join(match.groups())}\n#define RELEASE_DISPLAY "{version}\\0"\n'
+def version_header(version: str, *, standalone: bool = False) -> str:
+    field = r'(0|[1-9][0-9]{0,4})'
+    match = re.fullmatch(r'\.'.join([field] * 3) + r'(?:-rc\.([1-9][0-9]{0,4}))?', version)
+    if not match or any(int(part) > 65535 for part in match.groups('0')):
+        raise ValueError('Expected a release or release candidate version.')
+    flags = 'VS_FF_PRERELEASE' if match[4] else '0'
+    filename = f'Stockfish-Overlay-{version}-windows-x64.exe' if standalone else EXE
+    return (
+        f'#define RELEASE_VERSION {",".join(match.groups("0"))}\n'
+        f'#define RELEASE_DISPLAY "{version}\\0"\n'
+        f'#define RELEASE_FLAGS {flags}\n'
+        f'#define RELEASE_FILENAME "{filename}\\0"\n'
+    )
 
 
 def build(work: Path, *, payload: Path | None = None) -> Path:
@@ -67,7 +75,8 @@ def build(work: Path, *, payload: Path | None = None) -> Path:
 
         embed(payload, work)
         shutil.copyfile(ROOT / 'windows/portable.c', work / 'portable.c')
-    (work / 'version.h').write_text(version_header(VERSION), encoding='ascii', newline='\n')
+    header = version_header(VERSION, standalone=payload is not None)
+    (work / 'version.h').write_text(header, encoding='ascii', newline='\n')
     (work / 'overlay.ico').write_bytes(icon_bytes(ROOT / 'assets/overlay.svg'))
     steps = [
         [sdk / 'rc.exe', '/nologo', '/c65001', '/fo', 'launcher.res', 'launcher.rc'],

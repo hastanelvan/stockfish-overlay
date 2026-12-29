@@ -76,6 +76,8 @@ def short_name(prefix: str, path: str) -> str:
 
 def version_number(release: str) -> str:
     """Leave 1.0.0 above every internal 1.0.0 prerelease in Windows Installer."""
+    if release == '1.0.0':
+        return release
     match = re.fullmatch(r'1\.0\.0-rc\.([1-9][0-9]{0,4})', release)
     if not match or int(match[1]) > 65535:
         raise ValueError('Review Windows Installer version ordering for this release.')
@@ -151,7 +153,7 @@ def properties(release, seal):
         'Manufacturer': PRODUCER,
         'ARPPRODUCTICON': ICON,
         'ARPHELPLINK': 'https://github.com/hastanelvan/stockfish-overlay',
-        'ARPCOMMENTS': 'Local review build for offline chess study.',
+        'ARPCOMMENTS': 'Offline chess study and authorized practice.',
         'INSTALLLEVEL': '1',
         'SecureCustomProperties': 'SFO_PREVIOUS;SFO_CURRENT',
         'MSIRESTARTMANAGERCONTROL': 'DisableShutdown',
@@ -183,7 +185,7 @@ def properties(release, seal):
             ),
             (
                 'Installed OR NOT SFO_CURRENT',
-                'This or a newer build is already installed. Remove it before installing this review build.',
+                'This or a newer build is already installed. Remove it before installing this build.',
             ),
         ],
     }
@@ -359,7 +361,7 @@ def ui_tables():
         'Welcome',
         'Install Stockfish Overlay',
         'Study recorded games and positions offline with Stockfish 19. '
-        'Use engine assistance only where permitted. This local review build '
+        'Use engine assistance only where permitted. This installer '
         'adds a Start menu shortcut for the current user.\r\n\r\n[OverlayFolder]',
         [('Install', '&Install', [proceed]), cancel],
     )

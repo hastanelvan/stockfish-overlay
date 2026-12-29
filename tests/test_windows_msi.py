@@ -108,7 +108,8 @@ class SetupDatabaseTests(unittest.TestCase):
     def test_version_range_and_component_identity(self):
         self.assertEqual(setup.version_number(RELEASE), '0.99.1')
         self.assertEqual(setup.version_number('1.0.0-rc.65535'), '0.99.65535')
-        for bad in ('1.0.0', '1.0.0-rc.0', '1.0.0-rc.01', '1.0.0-rc.65536', '../rc.1'):
+        self.assertEqual(setup.version_number('1.0.0'), '1.0.0')
+        for bad in ('1.0', '1.0.1', '1.0.0-rc.0', '1.0.0-rc.01', '1.0.0-rc.65536', '../rc.1'):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 setup.version_number(bad)
         future = setup.payload_tables(self.payload, self.files, '1.0.0-rc.2')

@@ -1,4 +1,4 @@
-"""Shared review-build metadata. No update checks or remote version lookup."""
+"""Shared release metadata. No update checks or remote version lookup."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from engine import EngineBinary
 
-VERSION = '1.0.0-rc.9'
+VERSION = '1.0.0'
 ENGINE_DIGEST = '45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0'
 
 

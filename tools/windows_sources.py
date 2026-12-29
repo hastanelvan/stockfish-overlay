@@ -1,4 +1,4 @@
-"""Prepare corresponding sources alongside the local Windows review build."""
+"""Prepare corresponding sources alongside the Windows application."""
 
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ STOCKFISH_SOURCES = 'a251ffcc4316cf8f72c76ec51b61ac1f579bfafeaf778b7db3c0bd0139a
 # Re-audit the corresponding sources before updating this digest.
 UPSTREAM_SOURCES = 'cfd26e1fe0b2c4f6ad2a5640b9d149333be686f9f8fa2600c9bfdb3772cf0af6'
 COMPANION_INFO = (
-    'Stockfish Overlay source companion for local review\n'
-    'Read project/THIRD_PARTY_NOTICES.md and project/docs/windows.md before distribution.\n'
+    f'Stockfish Overlay {VERSION} corresponding source\n'
+    'Read project/THIRD_PARTY_NOTICES.md and project/docs/windows.md for terms and build steps.\n'
     'Project sources and build scripts are under project. REVISION records their Git commit.\n'
     'Upstream source archives and the CPython inventory are under upstream.\n'
     'Stockfish 19 sources, scripts, credits and the original NNUE weights are under stockfish.\n'
@@ -169,8 +169,8 @@ def check_sources(sources: dict, files: dict):
 def check_pair(build: Path, report: dict, files: dict):
     """Before authoring an MSI, re-read both ZIPs and bind the inputs to each other."""
     release = report['diagnostic']['version']
-    if release != VERSION or not re.fullmatch(r'1\.0\.0-rc\.[1-9][0-9]{0,4}', release):
-        raise ValueError('Unexpected review release.')
+    if release != VERSION or not re.fullmatch(r'1\.0\.0(?:-rc\.[1-9][0-9]{0,4})?', release):
+        raise ValueError('Unexpected release.')
     prefix = 'Stockfish-Overlay-' + release
     portable, sources = prefix + '-windows-x64-portable.zip', prefix + '-sources.zip'
     folder = build / 'artifacts'

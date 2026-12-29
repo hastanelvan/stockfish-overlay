@@ -97,8 +97,8 @@ NATIVE = {
     'qt': '6ab0685d1aa2c031ea0e513eece0647a8a1a398f035e539461b899334dd6b0f1',
 }
 # The compiled launcher embeds VERSION. Review both pins together on each release.
-RUNTIME_VERSION = '1.0.0-rc.9'
-RUNTIME_SHA256 = '369a656f48bccfc0c2e36820e125ef20b375c58b79e58de320f594b12eebc6f4'
+RUNTIME_VERSION = '1.0.0'
+RUNTIME_SHA256 = 'cc7237c4aa7ab7eb513e297812e34aaccccebc27612eeeb79debf324cf5e8f2b'
 
 
 def native(output: Destination, work: Path, component: str):

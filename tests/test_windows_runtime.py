@@ -222,7 +222,18 @@ class RuntimeTests(unittest.TestCase):
             end += length
         self.assertEqual(len(data), end)
         self.assertIn(VERSION, version_header(VERSION))
-        for invalid in ('1.0.0', '1.0.0-rc.65536', '1.0.0-rc.1\n', '1.0.0-rc.01"'):
+        final = version_header('1.0.0', standalone=True)
+        self.assertIn('#define RELEASE_VERSION 1,0,0,0\n', final)
+        self.assertIn('#define RELEASE_FLAGS 0\n', final)
+        self.assertIn('Stockfish-Overlay-1.0.0-windows-x64.exe', final)
+        self.assertIn('Stockfish Overlay.exe', version_header('1.0.0'))
+        rc = version_header('1.0.0-rc.9')
+        self.assertIn('#define RELEASE_VERSION 1,0,0,9\n', rc)
+        self.assertIn('#define RELEASE_FLAGS VS_FF_PRERELEASE\n', rc)
+        invalid_versions = (
+            '1.0', '1.00.0', '65536.0.0', '1.0.0-rc.0', '1.0.0-rc.65536', '1.0.0-rc.1\n', '1.0.0-rc.01"',
+        )
+        for invalid in invalid_versions:
             with self.subTest(value=invalid), self.assertRaises(ValueError):
                 version_header(invalid)
 

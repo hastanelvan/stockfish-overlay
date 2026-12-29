@@ -1,14 +1,27 @@
 # Third-party software and artwork
 
-This Windows review build is for local evaluation. Public redistribution is
-on hold pending the checks below. A checksum is useful for comparing files.
-It does not grant distribution rights or authenticate a publisher.
+## Windows 1.0.0 distribution
 
-The single-file Windows candidate embeds the same portable tree, including
-the licenses and notices. It checks the extracted files against its embedded
-copies at launch. Use the matching portable ZIP for the library replacement
-procedure below. Keep that ZIP and the matching source companion available
-with the single-file build.
+This application includes **python-chess under GPLv3**, **Stockfish 19
+under GPLv3** as a separate process, and **Qt and Qt for Python under
+LGPLv3**. These components come without warranty to the extent permitted
+by law. Read the respective license texts for your rights. Separate
+[Microsoft runtime terms](#microsoft-runtime-components) apply only to
+Microsoft components.
+
+The [release files](https://github.com/hastanelvan/stockfish-overlay/releases/tag/v1.0.0)
+include [corresponding source](https://github.com/hastanelvan/stockfish-overlay/releases/download/v1.0.0/Stockfish-Overlay-1.0.0-sources.zip)
+and the [portable ZIP](https://github.com/hastanelvan/stockfish-overlay/releases/download/v1.0.0/Stockfish-Overlay-1.0.0-windows-x64-portable.zip).
+The separate source archive includes the exact project revision, build
+scripts, selected upstream source archives, patches and engine network.
+Use `project/docs/windows.md` to build or install a modified version.
+The automatic GitHub source archives cover the repository alone.
+
+The single EXE contains the portable files and notices. It verifies the
+extracted files under `%LOCALAPPDATA%\OverlayLab\Portable\<inventory prefix>`
+at launch. The root of that folder and the ZIP both contain `LICENSE`,
+`THIRD_PARTY_NOTICES.md`, `licenses`, `engine` and `REVISION`. Use the ZIP
+for replacement of compatible libraries as described below.
 
 ## Project and chess rules
 
@@ -21,10 +34,10 @@ The app imports [python-chess](https://github.com/niklasf/python-chess/blob/v1.1
 by Niklas Fiekas and contributors, distributed as `chess` 1.11.2 under
 GPL-3.0-or-later. The complete package accompanies the build in the source
 archive. The Windows package includes the GPL text at
-`licenses/chess/GPL-3.0.txt`. Plan for GPLv3 obligations on the combined
-application, including corresponding source, required notices and installation
-information where applicable. Review any restrictions on downstream use,
-modification and redistribution of all linked components before release.
+`licenses/chess/GPL-3.0.txt`. The combined application with python-chess
+is conveyed under GPLv3. The MIT permission for the original project
+files remains in force. The independent libraries and separate runtime
+components retain their respective terms.
 See the [GNU GPLv3](https://www.gnu.org/licenses/gpl-3.0.html).
 
 The study board and recognition templates use Colin M. L. Burnett's Cburnett
@@ -40,11 +53,14 @@ rendering the pieces on an offline board with example moves.
 ## Separate engine
 
 [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19)
-runs as a separate UCI process under GPLv3. Its executable is unchanged and
-renamed to `engine/stockfish.exe`. Read `engine/AUTHORS`, `engine/README.md`
+runs as a separate UCI process under GPLv3. The upstream Windows x86-64
+universal executable is unchanged and renamed to `engine/stockfish.exe`.
+Its SHA-256 is `45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0`.
+Read `engine/AUTHORS`, `engine/README.md`
 and `engine/Copying.txt`. The source companion contains the release's
 `stockfish/src`, `stockfish/scripts`, authors, license, original instructions,
 and the embedded `nn-1a298aa575a0.nnue` exported byte-for-byte for rebuilding.
+The network SHA-256 is `1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2`.
 The [Stockfish networks project](https://github.com/official-stockfish/networks)
 records the CC0 grant for distributed networks. Stockfish acknowledges training
 data provided by [Leela Chess Zero](https://storage.lczero.org/files/training_data)
@@ -53,7 +69,7 @@ Maintain access to the matching sources alongside any public binary.
 
 ## Qt and Qt for Python
 
-The Windows rc.2 through rc.8 recipe builds Qt Base, SVG and Image Formats 6.12.1
+The Windows 1.0.0 recipe builds Qt Base, SVG and Image Formats 6.12.1
 plus PySide6 and Shiboken6 6.12.1 from source. These libraries are by
 The Qt Company and other contributors. This product uses Qt and Qt for
 Python under the **GNU Lesser General Public License version 3** for
@@ -73,14 +89,16 @@ See `project/tools/windows_qt.py` for the selected modules, build options
 and adjustments to generated resource compiler rules. Local builds do
 not carry Qt's vendor signatures.
 
-Users may replace compatible shared libraries and reverse engineer the
-application for debugging modifications to the LGPL-covered libraries.
-Close the application, work on a separate portable copy, replace the relevant
+Users may modify the LGPL-covered libraries, replace compatible shared
+libraries and reverse engineer the application to debug those changes.
+Close the application, extract the full portable ZIP and replace the relevant
 ABI-compatible DLLs, bindings or plugins in `runtime/Lib/site-packages/PySide6`
 or `shiboken6`, and keep the relative filenames. The diagnostic command in
 `README.txt` can exercise the replacement. Expected hashes will differ for
-modified copies. Preserve your changes before an installer repair or upgrade.
-No launcher check locks these libraries to a particular binary.
+modified copies. Start the extracted `Stockfish Overlay.exe --tracking`
+for automatic practice or omit the argument for Study. This folder
+launcher accepts modified libraries. The single EXE checks its cache
+against embedded originals and will reject changes there.
 
 In the portable and installed copies, `licenses/qt` contains upstream
 license texts, attributions and referenced notices for selected and
@@ -134,21 +152,38 @@ Qt's gray rasterizer incorporates FreeType code. See
   SoftFloat, DLPack and zlib notices. Project scripts block unpinned downloads,
   remove the forced debug path, set build options and normalize generated
   build paths. The upstream archive is preserved in full.
-* **Microsoft runtimes** include six app-local VC145.CRT files from the
-  Visual Studio 2026 x64 redistributable directory and the native
-  launcher's statically linked runtime. Ordinary CRT copies from the
-  Python archive are excluded. Review the
-  [redistribution conditions](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files),
-  [VS 2026 list](https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution)
-  and applicable toolchain license before sharing any build. Confirm the
-  distributor's eligibility, rights to convey these particular files,
-  ongoing servicing plan and compatibility with other obligations.
 
-## Release review
+## Microsoft runtime components
+
+The x64 build includes the native launcher's statically linked runtime
+and six unmodified VC145.CRT files from the Visual Studio 2026 x64
+redistributable directory. Those files are `concrt140.dll`, `msvcp140.dll`,
+`msvcp140_1.dll`, `msvcp140_2.dll`, `vcruntime140.dll` and
+`vcruntime140_1.dll`. The build excludes the copies from the Python archive.
+The files are copyright Microsoft Corporation. They are separate compiler
+runtime components and are excluded from the open-source license grants.
+
+Before using these Microsoft components, read and agree to the
+[Microsoft Visual C++ V14 Redistributable and Runtime terms](https://visualstudio.microsoft.com/license-terms/vs2026-ga-visualcpp-v14-redist-runtime/).
+The Microsoft code linked into CPython is also covered by the Microsoft
+distribution section of `runtime/LICENSE.txt`. Preserve its copyright,
+patent and trademark notices. Do not imply Microsoft endorsement. Use that
+code on the specified Microsoft platforms and only for lawful purposes.
+Redistribution requires applicable rights under
+the [Visual Studio license terms](https://visualstudio.microsoft.com/license-terms/)
+and the [2026 distributable list](https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution).
+Require distributors and end users to agree to the applicable protections
+for Microsoft code. Keep unmodified runtime files with the application.
+These conditions concern Microsoft components only. They impose no
+additional restriction on the GPL, LGPL or MIT components. For servicing,
+use a verified updated application package.
+
+## Redistributing a build
 
 Check the pinned inputs in `windows/inputs.json` (also packaged as
-`licenses/input-lock.json`) and both archive inventories.
-Keep all relevant notices with the binaries. Verify the final sources,
-rights to distribute, recipient rights and durable source access before
-publishing. Treat the licensing analysis as a release gate requiring qualified
-review. The source archive and these notices alone do not resolve it.
+`licenses/input-lock.json`) and both archive inventories. Retain all
+applicable notices, provide the matching corresponding source with
+equivalent access for as long as binaries are offered, and preserve a
+working route to run modified compatible libraries. Separate permissions
+may be needed for proprietary runtime components. The checksums identify
+files and cannot establish a distributor's license or publisher identity.

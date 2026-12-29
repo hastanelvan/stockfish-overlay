@@ -1,12 +1,15 @@
-Stockfish Overlay  |  Windows x64  |  Local review build
+Stockfish Overlay 1.0.0  |  Windows x64
 
 For offline study, training and explicitly permitted analysis only.
-Engine assistance in restricted games is prohibited. Publication of this
-unsigned build is on hold. License rights are unchanged. Keep Windows protections on.
+Engine assistance in restricted games is prohibited. This application is
+unsigned. Keep Windows protections on. See THIRD_PARTY_NOTICES.md before
+use, including the separate Microsoft runtime terms.
+https://github.com/hastanelvan/stockfish-overlay/releases/tag/v1.0.0
 
 Single EXE
 
-Verify the EXE against the trusted SHA256SUMS. Double-click it to open the
+Verify Stockfish-Overlay-1.0.0-windows-x64.exe against the trusted
+SHA256SUMS. Double-click it to open the
 compact automatic tracker with Stockfish 19 included. Choose the authorized
 display or start with the one shown. Keep Standard opening enabled for a
 fresh game. Turn it off for a later return to the starting layout.
@@ -55,18 +58,21 @@ If a component is missing, extract a verified copy in a new folder. Do not
 download loose DLLs or disable antivirus or Smart App Control.
 
 Read LICENSE, THIRD_PARTY_NOTICES.md and licenses before any distribution.
-The build includes GPL software and dynamically linked Qt, PySide and
+The combined application uses python-chess under GPLv3 and dynamically linked Qt, PySide and
 Shiboken under LGPLv3. On 27 December 2026 the build applied Qt's font
 loading fix and adapted Shiboken's source embedding. You can replace the
 compatible libraries. See THIRD_PARTY_NOTICES.md for changes, source
-information, terms and the portable replacement procedure.
+information, terms and the portable replacement procedure. The release's
+Stockfish-Overlay-1.0.0-sources.zip includes the corresponding application
+and Stockfish sources, the network, dependencies and build scripts.
+The single EXE extracts the notices and license files with the program.
 
-Türkçe  |  Windows x64  |  Yerel inceleme sürümü
+Türkçe  |  Stockfish Overlay 1.0.0  |  Windows x64
 
 Yalnızca çevrimdışı çalışma, eğitim ve açıkça izin verilen analiz için
 kullanın. Motor desteğinin yasak olduğu oyunlarda kullanmayın. Bu sürüm
-imzasızdır. Dağıtım incelemesi sürüyor. Lisans hakları saklıdır.
-Windows korumalarını açık tutun.
+imzasızdır. Windows korumalarını açık tutun. Kullanmadan önce ayrı
+Microsoft çalışma zamanı koşulları için THIRD_PARTY_NOTICES.md dosyasını okuyun.
 
 Tek EXE
 
@@ -111,3 +117,5 @@ PySide ve Shiboken kütüphanelerini içerir. 27 Aralık 2026 tarihinde Qt
 yazı tipi yükleme düzeltmesi uygulandı ve Shiboken kaynak gömme işlemi
 uyarlandı. Uyumlu kütüphaneleri değiştirebilirsiniz. Kaynaklar, koşullar ve
 değiştirme adımları için THIRD_PARTY_NOTICES.md ve licenses klasörüne bakın.
+Uygulama ve Stockfish kaynak kodu, sinir ağı, bağımlılıklar ve derleme
+betikleri sürüm sayfasındaki Stockfish-Overlay-1.0.0-sources.zip içindedir.

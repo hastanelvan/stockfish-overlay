@@ -1,6 +1,27 @@
 # Current engineering checkpoint
 
-**29 December 2026 · Compact automatic tracker · rc.9 awaiting owner test**
+**29 December 2026 · 1.0.0 release preparation**
+
+The owner accepted the rc.9 Windows EXE on their desktop. They authorized
+the release PR, integration, tag and publication. The accepted baseline
+is `9776d32` with evidence at `1200a50`. Independent clean-machine and
+other Windows configurations remain unverified. Keep the release limited
+to the unsigned EXE, portable ZIP, matching source, notices and checksums.
+
+The release review confirmed the rc.9 hash, all 301 staged files and
+the 89-file Stockfish source and network inventory. No credentials,
+private captures or packaged binaries were found in outgoing history.
+The build keeps the original MIT grant and supplies the combined
+application's GPL and LGPL materials. Check the separate Microsoft
+runtime distribution entitlement before publishing any Windows binary.
+
+The final-version launcher retained rc.9's executable code section. The
+new resource sets 1.0.0 with the prerelease flag cleared. Pinned Ruff
+passed. Fourteen focused checks passed in 2.48 s, zero skips, covering
+versioning, archive pairing, source selection and the castling fixture.
+Next check the Windows PR, then package the merged revision.
+
+**29 December 2026 · Compact automatic tracker · rc.9 accepted**
 
 At `554a33c` the owner confirmed stable arrows and Windows behavior,
 two-turn evaluation, pause and same-session reopen. The original failure
@@ -24,10 +45,8 @@ Offscreen `--self-test` outside the checkout exited 0 on extraction and
 reuse (10.77 and 3.97 s). All 301 files matched. An unexpected file in
 the isolated cache produced exit 13 before launch.
 
-Next run **one owner test with this EXE** on an authorized local board.
-Check the opening, both turns, opponent castling and follow-up, interruption
-and Re-detect, compact controls and native Windows behavior. Clean-machine
-verification remains open. Unsigned private candidate. Hold publication.
+These results document rc.9. Verify the final package independently against
+its tagged source, file version and SHA-256.
 
 **29 December 2026 · Automatic overlay · Opening and reconnection**
 
@@ -117,19 +136,15 @@ is preserved at `7b7f6cc` in Git.
 | rc.2 | [f40ec69](evidence/candidate-f40ec69.json) | Includes the Qt source patch. Earlier [timings](evidence/timings-f40ec69.json) and [UI review](benchmarks.md#keyboard-focus-and-crowded-score-labels). |
 | rc.1 | [51330ea](evidence/candidate-51330ea.json) | Earlier Qt wheels. [Source setup](evidence/source-setup.json), [UCI deadlines](evidence/uci-watch-windows.json) and [recorded diagrams](evidence/recorded-51330ea.json). |
 
-## Remaining gates
+## Release checks and known limitations
 
-1. Complete broader history and castling qualification before release. Use
-   a new seal for the [practice](benchmarks.md#locator-crops-during-practice),
-   [recording](benchmarks.md#new-paint-inside-one-piece),
-   [compressed image](benchmarks.md#compressed-diagrams), visual,
-   engine and resource checks. Compare against matched inputs.
-   Recognition still misses some small obstructions.
-2. Use a disposable Windows environment for [native acceptance](windows.md#disposable-windows-acceptance).
-   Test display changes, focus, keyboard access, installation, upgrade,
-   rollback and uninstall. Offscreen tests cannot establish those results.
-3. Keep the [Qt source patch](../SECURITY.md) and review the remaining
-   dependency and [redistribution obligations](../THIRD_PARTY_NOTICES.md).
-   The private build is unsigned. Signing would require fresh checks.
-4. Hosted CI that needs a push, publication, integration, tags and
-   releases require separate authorization.
+1. Check the release PR on Windows. Build from the resulting main revision.
+   Verify both inventories, the bundled engine and a short recovery path.
+2. Keep the [Qt patch](../SECURITY.md), [terms and notices](../THIRD_PARTY_NOTICES.md)
+   and corresponding source available together. Use the same revision for
+   the tag, EXE and source archive. Verify uploaded bytes before announcing.
+3. Small obstructions can escape detection. See the [recording](benchmarks.md#new-paint-inside-one-piece)
+   and [compressed image](benchmarks.md#compressed-diagrams) evidence.
+   The earlier [installer qualification](windows.md#disposable-windows-acceptance)
+   is outside this portable release. Do not infer independent desktop results
+   from offscreen diagnostics.

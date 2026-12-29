@@ -33,13 +33,13 @@ Older betas and local candidates have no guaranteed support period.
   checks continuity of an initial choice. It cannot verify the publisher or
   defend against malicious code running as the same user. Uncheck the
   option to remove this authorization. **Pause** suspends automatic startup.
-  The private build checks the bundled engine against
+  The Windows build checks the bundled engine against
   its expected SHA-256. Selecting another name for the same file, including
   a hard link, keeps the bundled path and digest across engine restarts.
   If a custom path becomes an alias of the packaged file, select it again.
   This check does not authenticate the whole program or prevent a local
   writer from replacing files between verification and process creation.
-* Review builds are **unsigned**. Check a package against independently
+* The 1.0.0 EXE is **unsigned**. Check a package against independently
   trusted hashes before extracting it into a new local folder. Stop on a
   warning, a mismatch or a missing component. Keep Smart App Control,
   Defender and other system protections enabled.
@@ -188,7 +188,7 @@ range of [Qt's font loading advisory CVE-2026-124650](https://www.qt.io/blog/sec
 Study does not import user fonts. The Windows offscreen fallback loads
 specific system font files only. These precautions do not fix Qt.
 
-The Windows rc.2 through rc.8 recipe builds Qt and the Python bindings from pinned
+The Windows 1.0.0 recipe builds Qt and the Python bindings from pinned
 sources. It checks the [official 6.12 diff](https://download.qt.io/official_releases/qt/6.12/CVE-2026-124650-qtbase-6.12.diff.mirrorlist),
 applies its five production changes, verifies a reverse check and compares
 each changed source digest before and after compilation. The upstream test
@@ -206,9 +206,10 @@ CVE-2026-105943 target Qt Network or its tests. The standalone recipe
 disables that module. This scope assessment does not cover other Qt
 installations, arbitrary plugins or all third-party libraries.
 
-Keep public distribution on hold. Prefer a serviced upstream release for
-all supported interpreters when available. Review the native toolchain,
-sources, licenses and hashes again, rebuild and repeat affected tests.
-Record any residual risk for an explicit
-release decision. See the [current checkpoint](docs/development-status.md)
-and [Windows build procedure](docs/windows.md) for other gates.
+The Windows package carries this patch. The source setup still uses the
+upstream wheels. Keep input files trusted. The six app-local Microsoft
+runtime DLLs and the private Qt libraries require servicing by the
+distributor. Review upstream notices, update affected pins and receipts,
+rebuild and publish replacement packages and checksums for security updates.
+See the [current checkpoint](docs/development-status.md) and
+[Windows build procedure](docs/windows.md).

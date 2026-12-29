@@ -4,8 +4,8 @@ from unittest.mock import patch
 
 import chess
 from PySide6.QtWidgets import QCheckBox
-from test_practice_overlay import PracticeHarness, example, render_svg
 from test_piece_copies import coordinate_board
+from test_practice_overlay import PracticeHarness, example, render_svg
 
 from recognition import State
 
@@ -314,7 +314,7 @@ class RecoveryFlowTests(PracticeHarness):
             for notation in (('O-O', 'O-O-O'), ('O-O-O', 'O-O')):
                 with self.subTest(flip=flip, notation=notation):
                     board = self.castle_start(flip)
-                    for san, part in zip(notation, ('rook', 'king')):
+                    for san, part in zip(notation, ('rook', 'king'), strict=True):
                         move = board.parse_san(san)
                         old = w.worker
                         old.snapshot.emit(example(board, (move.uci(),), (30,)))
