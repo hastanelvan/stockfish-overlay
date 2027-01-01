@@ -307,7 +307,7 @@ people whose games and images you study.
 
 ## Licensing and credits
 
-- Utku Yiğit Güneş and contributors, including omuratlihan and hastanelvan, developed Stockfish Overlay. The original application code retains its [MIT license](LICENSE).
+- Hastanelvan and contributors, omuratlihan, developed Stockfish Overlay. The original application code retains its [MIT license](LICENSE).
 - **python-chess.** This separate Python library by Niklas Fiekas provides legal move generation, board state, and the UCI connection to Stockfish. It is installed as the `chess` package and is licensed under the GNU GPL version 3 or later. [Library and license](https://github.com/niklasf/python-chess#license)
 - **Chess pieces.** The built-in recognition templates use Colin M. L. Burnett's Cburnett piece designs through `chess.svg`. The legacy overlay preview adds an example board and arrows and retains CC BY-SA 3.0. The new study screenshots render the same artwork in the application. [Artwork source](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent) · [SVG rendering credits](https://python-chess.readthedocs.io/en/latest/svg.html) · [Preview license](https://creativecommons.org/licenses/by-sa/3.0/)
 - **Stockfish.** The Windows EXE and portable ZIP include Stockfish 19 as a separate GPLv3 UCI engine. Source users select their own executable. [Stockfish license](https://github.com/official-stockfish/Stockfish/blob/sf_19/Copying.txt)
